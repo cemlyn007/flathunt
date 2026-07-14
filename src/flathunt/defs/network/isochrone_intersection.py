@@ -3,17 +3,11 @@ import logging
 from typing import cast
 
 import dagster as dg
-import networkx as nx
 from shapely.geometry.polygon import Polygon
 
 from flathunt.defs.resources import QueriesResource
-from flathunt.isochrone import (
-    EDGE_BUFFER,
-    NODE_BUFFER,
-    get_intersection,
-    lookup,
-    make_poly,
-)
+from flathunt.graph import GraphIndex, TransportGraph, intersect, isochrone, make_poly
+from flathunt.isochrone import EDGE_BUFFER, NODE_BUFFER
 
 logger = logging.getLogger(__name__)
 
@@ -22,27 +16,12 @@ class Config(dg.Config):
     station_cost_offset: float = 0.0
 
 
-def _apply_station_cost_offset(graph: nx.Graph, station_cost_offset: float) -> nx.Graph:
-    """Apply a cost offset to edges connected to station nodes."""
-    if station_cost_offset == 0.0:
-        return graph
-
-    graph_copy = graph.copy()
-    for n_fr, n_to in graph_copy.edges():
-        if (
-            "station_name" in graph_copy.nodes[n_fr]
-            or "station_name" in graph_copy.nodes[n_to]
-        ):
-            graph_copy.edges[n_fr, n_to]["duration"] += station_cost_offset
-    return graph_copy
-
-
 @dg.asset(group_name="network_data", io_manager_key="fs_io_manager")
 def isochrone_intersection(
     context: dg.AssetExecutionContext,
     config: Config,
     queries: QueriesResource,
-    roads_and_transport: nx.Graph,
+    roads_and_transport: TransportGraph,
 ) -> list[Polygon]:
     """Compute the isochrone intersection polygons for a set of commute destinations.
 
@@ -53,10 +32,9 @@ def isochrone_intersection(
     Polygons in British National Grid (EPSG:27700).
 
     Args:
-        config: Asset configuration containing commute destinations and an
-            optional station penalty.
-        roads_and_transport: The merged road + transit NetworkX graph produced
-            by the ``roads_and_transport`` asset.
+        config: Asset configuration containing an optional station penalty.
+        queries: The configured commute destinations.
+        roads_and_transport: The merged road + transit graph.
 
     Returns:
         A list of non-empty BNG Polygons representing the intersection area.
@@ -66,15 +44,15 @@ def isochrone_intersection(
         logger.warning("No commute queries configured; returning empty intersection.")
         return []
 
-    graph = _apply_station_cost_offset(roads_and_transport, config.station_cost_offset)
+    index = GraphIndex(roads_and_transport, config.station_cost_offset)
 
     logger.info("Computing isochrones for %d queries.", len(queries.queries))
     isochrone_subgraphs = [
-        lookup(graph, q.lon, q.lat, q.max_duration) for q in queries.queries
+        isochrone(index, q.lon, q.lat, q.max_duration) for q in queries.queries
     ]
 
     logger.info("Computing intersection of isochrone subgraphs.")
-    intersection_subgraphs = get_intersection(graph, isochrone_subgraphs)
+    intersection_subgraphs = intersect(roads_and_transport, isochrone_subgraphs)
 
     if not intersection_subgraphs:
         logger.warning("Isochrone intersection is empty.")
@@ -84,10 +62,14 @@ def isochrone_intersection(
         "Building polygons from %d intersection subgraph(s).",
         len(intersection_subgraphs),
     )
+    # Buffering and unioning happen inside GEOS, which releases the GIL, so threads
+    # genuinely parallelise here -- this is the slowest step of the asset.
     with concurrent.futures.ThreadPoolExecutor() as executor:
         polys = list(
             executor.map(
-                lambda sg: make_poly(sg, EDGE_BUFFER, NODE_BUFFER),
+                lambda subgraph: make_poly(
+                    roads_and_transport, subgraph, EDGE_BUFFER, NODE_BUFFER
+                ),
                 intersection_subgraphs,
             )
         )

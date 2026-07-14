@@ -1,5 +1,4 @@
 import asyncio
-import concurrent.futures
 import logging
 import os
 from collections.abc import Iterable, Sequence
@@ -20,14 +19,13 @@ from flathunt.filters import (
     filter_by_commute,
     filter_properties_by_budget_and_features,
 )
+from flathunt.graph import intersect, isochrone, make_poly
 from flathunt.isochrone import (
     EDGE_BUFFER,
+    GRAPH_PATH,
     NODE_BUFFER,
     bounds_to_polygon,
-    get_intersection,
     load_graph,
-    lookup,
-    make_poly,
 )
 from flathunt.property_search import (
     DEFAULT_JOURNEY_CACHE_TTL,
@@ -104,10 +102,12 @@ def _get_road_and_transport_dependent_cache[T](
     Returns:
         A fresh or loaded ``ModelCache[T]``.
     """
-    if cache.exists():
-        graph_path = Path(".dagster/storage/roads_and_transport")
-        if graph_path.exists() and cache.stat().st_mtime < graph_path.stat().st_mtime:
-            cache.unlink()
+    if (
+        cache.exists()
+        and GRAPH_PATH.exists()
+        and cache.stat().st_mtime < GRAPH_PATH.stat().st_mtime
+    ):
+        cache.unlink()
     return ModelCache(t, cache, ttl=ttl)
 
 
@@ -168,36 +168,19 @@ def _process_isochrone_data(
         reachable from *all* query locations, and ``isochrone_polys`` is a
         nested list (one inner list per query) of per-component polygons.
     """
-    graph = load_graph(offset)
-    with concurrent.futures.ThreadPoolExecutor() as executor:
-        separate_isochrones = list(
-            executor.map(
-                lookup,
-                [graph] * len(queries),
-                [q.lon for q in queries],
-                [q.lat for q in queries],
-                [q.max_duration for q in queries],
-            )
-        )
-        polys_futures = [
-            [
-                executor.submit(make_poly, sg, EDGE_BUFFER, NODE_BUFFER)
-                for sg in subgraphs
-            ]
-            for subgraphs in separate_isochrones
-        ]
-        intersection_graphs = get_intersection(
-            graph, separate_isochrones, executor=executor
-        )
-        intersections_polys_futures = [
-            executor.submit(make_poly, sg, EDGE_BUFFER, NODE_BUFFER)
-            for sg in intersection_graphs
-        ]
-        isochrone_polys = [
-            [future.result() for future in poly_futures]
-            for poly_futures in polys_futures
-        ]
-        polys = [future.result() for future in intersections_polys_futures]
+    index = load_graph(offset)
+    graph = index.graph
+    separate_isochrones = [
+        isochrone(index, q.lon, q.lat, q.max_duration) for q in queries
+    ]
+    isochrone_polys = [
+        [make_poly(graph, sg, EDGE_BUFFER, NODE_BUFFER) for sg in subgraphs]
+        for subgraphs in separate_isochrones
+    ]
+    polys = [
+        make_poly(graph, sg, EDGE_BUFFER, NODE_BUFFER)
+        for sg in intersect(graph, separate_isochrones)
+    ]
     return polys, isochrone_polys
 
 
@@ -297,13 +280,7 @@ def render_property_search_section() -> None:
         st.session_state.pop("properties", None)
 
     if st.button("Get property IDs in area", key="get_property_ids_button"):
-        graph = load_graph(0)
-        bounding_polygon = bounds_to_polygon((
-            min(data["lon"] for data in graph.nodes.values()),
-            min(data["lat"] for data in graph.nodes.values()),
-            max(data["lon"] for data in graph.nodes.values()),
-            max(data["lat"] for data in graph.nodes.values()),
-        ))
+        bounding_polygon = bounds_to_polygon(load_graph(0).graph.wgs84_bounds)
 
         async def _collect_properties():
             all_props = []

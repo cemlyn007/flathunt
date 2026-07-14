@@ -5,18 +5,19 @@ import logging
 from collections import Counter
 
 import dagster as dg
-import networkx as nx
+import numpy as np
+import numpy.typing as npt
 import tqdm
 import tqdm.asyncio
 from pydantic import Field
-from shapely.geometry import LineString
 
 import tfl.api
 import tfl.exceptions
 import tfl.models
 from flathunt.defs.network.sources import tfl_network_topology
 from flathunt.defs.resources import TflResource
-from flathunt.geometry import wgs84_to_bng
+from flathunt.geometry import wgs84_to_bng_array
+from flathunt.graph import Bounds, TransportGraph, build_graph
 
 logger = logging.getLogger(__name__)
 
@@ -77,81 +78,80 @@ async def _query_journey(
     return line_id, stop_point.id, other_stop_point.id, min_duration
 
 
-def _add_transport_nodes(
-    graph: nx.Graph,
+def _locate_stop_points(
     line_id_stop_points: dict[str, list[tfl.models.StopPointDetail]],
-) -> None:
-    """Add all transit stop nodes to the graph."""
-    for line_id in line_id_stop_points:
-        for stop_point in line_id_stop_points[line_id]:
-            if stop_point.lon is None or stop_point.lat is None:
-                continue
-            x, y = wgs84_to_bng(stop_point.lon, stop_point.lat)
-            if (x, y) not in graph:
-                graph.add_node(
-                    (x, y),
-                    x=x,
-                    y=y,
-                    lat=stop_point.lat,
-                    lon=stop_point.lon,
-                    station_name=stop_point.common_name,
-                )
+) -> tuple[npt.NDArray[np.float64], dict[str, int], Bounds]:
+    """Project every located stop point to BNG and assign it a node index.
 
-
-def _add_transport_edges(
-    graph: nx.Graph,
-    line_id_stop_points: dict[str, list[tfl.models.StopPointDetail]],
-    all_station_durations: dict[str, dict[str, dict[str, float]]],
-) -> list[tuple[str, str, str]]:
-    """Add transit line edges to the graph and return list of missing pairs.
+    Stops sharing a coordinate collapse onto a single node.
 
     Args:
-        graph: NetworkX graph to modify.
         line_id_stop_points: Mapping of line IDs to their stop points.
-        all_station_durations: Cached journey durations indexed by line, from, and to station.
 
     Returns:
-        List of (line_id, from_id, to_id) tuples for missing duration pairs.
+        A tuple of the ``(N, 2)`` BNG node coordinates, a mapping from NaPTAN ID to
+        node index, and the WGS84 bounds of the stops.
     """
-    missing_pairs = []
+    located = {
+        stop_point.naptan_id: (stop_point.lon, stop_point.lat)
+        for stop_points in line_id_stop_points.values()
+        for stop_point in stop_points
+        if stop_point.lon is not None and stop_point.lat is not None
+    }
+    naptan_ids = list(located)
+    lons = [located[naptan_id][0] for naptan_id in naptan_ids]
+    lats = [located[naptan_id][1] for naptan_id in naptan_ids]
 
-    for line_id in line_id_stop_points:
+    projected = wgs84_to_bng_array(lons, lats)  # pyright: ignore[reportArgumentType]
+    xy, inverse = np.unique(projected, axis=0, return_inverse=True)
+    node_of_stop = dict(zip(naptan_ids, inverse.ravel().tolist(), strict=True))
+
+    bounds = (min(lons), min(lats), max(lons), max(lats))
+    return xy, node_of_stop, bounds
+
+
+def _transport_edges(
+    line_id_stop_points: dict[str, list[tfl.models.StopPointDetail]],
+    all_station_durations: dict[str, dict[str, dict[str, float]]],
+    node_of_stop: dict[str, int],
+) -> tuple[list[int], list[int], list[float], list[tuple[str, str, str]]]:
+    """Resolve every same-line stop pair to a weighted edge between station nodes.
+
+    Args:
+        line_id_stop_points: Mapping of line IDs to their stop points.
+        all_station_durations: Journey durations indexed by line, from, and to station.
+        node_of_stop: Mapping from NaPTAN ID to node index.
+
+    Returns:
+        A tuple of the edge source nodes, target nodes, durations in minutes, and the
+        ``(line_id, from_id, to_id)`` tuples whose duration could not be resolved.
+    """
+    sources: list[int] = []
+    targets: list[int] = []
+    durations: list[float] = []
+    missing_pairs: list[tuple[str, str, str]] = []
+
+    for line_id, stop_points in line_id_stop_points.items():
         line_durations = all_station_durations.get(line_id, {})
 
-        for stop_point, other_stop_point in itertools.combinations(
-            line_id_stop_points[line_id], 2
-        ):
+        for stop_point, other_stop_point in itertools.combinations(stop_points, 2):
             stop_id = stop_point.naptan_id
             other_id = other_stop_point.naptan_id
-
-            if stop_point.lon is None or stop_point.lat is None:
+            if stop_id not in node_of_stop or other_id not in node_of_stop:
                 continue
-            if other_stop_point.lon is None or other_stop_point.lat is None:
-                continue
-            x1, y1 = wgs84_to_bng(stop_point.lon, stop_point.lat)
-            x2, y2 = wgs84_to_bng(other_stop_point.lon, other_stop_point.lat)
 
-            duration = None
-            if stop_id in line_durations and other_id in line_durations[stop_id]:
-                duration = line_durations[stop_id][other_id]
-            elif other_id in line_durations and stop_id in line_durations[other_id]:
-                duration = line_durations[other_id][stop_id]
-
+            duration = line_durations.get(stop_id, {}).get(other_id)
+            if duration is None:
+                duration = line_durations.get(other_id, {}).get(stop_id)
             if duration is None:
                 missing_pairs.append((line_id, stop_id, other_id))
                 continue
 
-            graph.add_edge(
-                (x1, y1),
-                (x2, y2),
-                duration=duration,
-                geometry=LineString([
-                    (x1, y1),
-                    (x2, y2),
-                ]),
-            )
+            sources.append(node_of_stop[stop_id])
+            targets.append(node_of_stop[other_id])
+            durations.append(duration)
 
-    return missing_pairs
+    return sources, targets, durations, missing_pairs
 
 
 @dg.asset(
@@ -161,20 +161,20 @@ def _add_transport_edges(
 )
 async def transport(
     context: dg.AssetExecutionContext, config: Config, tfl_resource: TflResource
-) -> nx.Graph:
+) -> TransportGraph:
     """Build a public transit network graph from TfL data.
 
     Fetches current TfL line and stop point information, queries journey times
-    between all stop combinations on each line, and constructs a NetworkX graph
-    with stations as nodes and transit connections as weighted edges.
+    between all stop combinations on each line, and constructs a graph with
+    stations as nodes and transit connections as weighted edges.
 
     Args:
         config: Asset configuration with allowed transit modes.
         tfl_resource: TfL API resource providing the API key.
 
     Returns:
-        A NetworkX Graph representing the TfL transit network with time-based
-        edge weights and station metadata.
+        A :class:`TransportGraph` of the TfL transit network with time-based edge
+        weights. Every node is a station.
     """
     tf_client = tfl.api.Tfl(app_key=tfl_resource.api_key)
     lines = await tf_client.get_all_lines_routes()
@@ -218,10 +218,17 @@ async def transport(
                 from_station_id, {}
             )[to_station_id] = min_duration
 
-    transport_graph = nx.Graph()
-    _add_transport_nodes(transport_graph, line_id_stop_points)
-    missing_pairs = _add_transport_edges(
-        transport_graph, line_id_stop_points, all_station_durations
+    xy, node_of_stop, bounds = _locate_stop_points(line_id_stop_points)
+    sources, targets, durations, missing_pairs = _transport_edges(
+        line_id_stop_points, all_station_durations, node_of_stop
+    )
+    transport_graph = build_graph(
+        xy=xy,
+        u=np.asarray(sources, dtype=np.int32),
+        v=np.asarray(targets, dtype=np.int32),
+        durations=np.asarray(durations, dtype=np.float64),
+        is_station=np.ones(len(xy), dtype=bool),
+        wgs84_bounds=bounds,
     )
 
     logger.info("Missing pairs: %d", len(missing_pairs))
@@ -231,7 +238,7 @@ async def transport(
         for line_id, count in line_counts.most_common():
             logger.info("  %s: %d", line_id, count)
     context.add_output_metadata({
-        "node_count": transport_graph.number_of_nodes(),
-        "edge_count": transport_graph.number_of_edges(),
+        "node_count": transport_graph.num_nodes,
+        "edge_count": transport_graph.num_edges,
     })
     return transport_graph

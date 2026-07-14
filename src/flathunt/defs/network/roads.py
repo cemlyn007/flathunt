@@ -1,14 +1,15 @@
-import itertools
 import os
 
 import dagster as dg
 import geopandas as gpd
-import networkx as nx
-import tqdm
-from shapely.geometry import LineString
+import numpy as np
+import shapely
 
 from flathunt.defs.network.sources import roads_shapefile
-from flathunt.geometry import euclidean, wgs84_to_bng
+from flathunt.geometry import BNG
+from flathunt.graph import TransportGraph, build_graph
+
+_LINESTRING_TYPE_ID = 1
 
 
 class Config(dg.Config):
@@ -21,35 +22,55 @@ class Config(dg.Config):
 
 def create_roads_graph(
     roads_gdf: gpd.GeoDataFrame, meters_per_minute: float
-) -> nx.Graph:
-    """Build a NetworkX graph from road geometries with time-based edge weights.
+) -> TransportGraph:
+    """Build a graph from road geometries with time-based edge weights.
+
+    Each consecutive pair of vertices within a road becomes an edge, and vertices
+    shared between roads collapse into a single node.
 
     Args:
-        roads_gdf: GeoDataFrame of road geometries with LineString coordinates.
-        meters_per_minute: Conversion factor to compute traversal duration.
+        roads_gdf: GeoDataFrame of WGS84 road LineStrings.
+        meters_per_minute: Walking speed used to convert edge length to duration.
 
     Returns:
-        A NetworkX Graph with nodes for road endpoints and edges with length and duration.
+        A :class:`TransportGraph` of the road network, with no station nodes.
+
+    Raises:
+        ValueError: If any geometry is not a LineString, since vertices would then
+            be joined across parts that are not actually connected.
     """
-    graph = nx.Graph()
-    for _, road in tqdm.tqdm(roads_gdf.iterrows(), total=len(roads_gdf)):
-        for (lon1, lat1), (lon2, lat2) in itertools.pairwise(road.geometry.coords):
-            x1, y1 = wgs84_to_bng(lon1, lat1)
-            x2, y2 = wgs84_to_bng(lon2, lat2)
-            if (x1, y1) not in graph:
-                graph.add_node((x1, y1), x=x1, y=y1, lat=lat1, lon=lon1)
-            if (x2, y2) not in graph:
-                graph.add_node((x2, y2), x=x2, y=y2, lat=lat2, lon=lon2)
-            if not graph.has_edge((x1, y1), (x2, y2)):
-                length = euclidean(x1, y1, x2, y2).item()
-                graph.add_edge(
-                    (x1, y1),
-                    (x2, y2),
-                    length=length,
-                    duration=length / meters_per_minute,
-                    geometry=LineString([(x1, y1), (x2, y2)]),
-                )  # in meters
-    return graph
+    wgs84_bounds = roads_gdf.total_bounds
+    geometries = roads_gdf.to_crs(BNG).geometry.to_numpy()
+
+    if not np.all(shapely.get_type_id(geometries) == _LINESTRING_TYPE_ID):
+        raise ValueError("Expected every road geometry to be a LineString")
+
+    coords, road_index = shapely.get_coordinates(geometries, return_index=True)
+
+    # Pair each vertex with its successor, except across a road boundary.
+    within_road = road_index[:-1] == road_index[1:]
+    starts = coords[:-1][within_road]
+    ends = coords[1:][within_road]
+
+    xy, inverse = np.unique(np.vstack([starts, ends]), axis=0, return_inverse=True)
+    inverse = inverse.ravel()
+    u = inverse[: len(starts)].astype(np.int32)
+    v = inverse[len(starts) :].astype(np.int32)
+
+    lengths = np.hypot(xy[u, 0] - xy[v, 0], xy[u, 1] - xy[v, 1])
+    return build_graph(
+        xy=xy,
+        u=u,
+        v=v,
+        durations=lengths / meters_per_minute,
+        is_station=np.zeros(len(xy), dtype=bool),
+        wgs84_bounds=(
+            float(wgs84_bounds[0]),
+            float(wgs84_bounds[1]),
+            float(wgs84_bounds[2]),
+            float(wgs84_bounds[3]),
+        ),
+    )
 
 
 @dg.asset(
@@ -57,11 +78,11 @@ def create_roads_graph(
     automation_condition=dg.AutomationCondition.eager(),
     group_name="network_data",
 )
-def roads(context: dg.AssetExecutionContext, config: Config) -> nx.Graph:
+def roads(context: dg.AssetExecutionContext, config: Config) -> TransportGraph:
     roads_gdf = gpd.read_file(config.file_path)
     graph = create_roads_graph(roads_gdf, config.meters_per_minute)
     context.add_output_metadata({
-        "node_count": graph.number_of_nodes(),
-        "edge_count": graph.number_of_edges(),
+        "node_count": graph.num_nodes,
+        "edge_count": graph.num_edges,
     })
     return graph
