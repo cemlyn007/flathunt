@@ -21,6 +21,7 @@ from flathunt.defs.resources import (
     SearchCriteriaResource,
     SmtpResource,
     TflResource,
+    ZooplaResource,
 )
 from flathunt.defs.rightmove_email import (
     rightmove_email_candidate_properties,
@@ -91,6 +92,9 @@ all_resources = {
     "smtp": SmtpResource(**_resources_cfg["smtp"]),
     "imap": ImapResource(),
     "search_criteria": SearchCriteriaResource(**_resources_cfg["search_criteria"]),
+    # Optional block: the stock timeouts are fine on x86, so only slow hardware
+    # needs to write a `zoopla:` key into its resources.yaml.
+    "zoopla": ZooplaResource(**_resources_cfg.get("zoopla", {})),
     "fs_io_manager": dg.FilesystemIOManager(
         base_dir=str(Path(_resources_cfg["cache"]["data_dir"]) / "dagster_io")
     ),

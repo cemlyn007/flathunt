@@ -20,7 +20,13 @@ COPY pyproject.toml uv.lock README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
 
-RUN uv run playwright install --with-deps chromium
+# Only the headless shell, not the full Chromium. ZooplaClient always launches
+# with headless=True, which Playwright resolves to the chromium-headless-shell
+# binary, so installing the full browser as well is a 179MB download and ~380MB
+# of image for something nothing ever launches — dead weight on any host, and
+# slowest to pay for on the Pi, which builds this natively on four ARM cores.
+# Anything that needs headless=False (or channel="chromium") must drop this flag.
+RUN uv run playwright install --with-deps --only-shell chromium
 
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \

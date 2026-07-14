@@ -38,6 +38,25 @@ class ImapResource(dg.ConfigurableResource):
     mailbox: str = "[Gmail]/All Mail"
 
 
+class ZooplaResource(dg.ConfigurableResource):
+    """Playwright timeouts for fetching Zoopla listing detail pages.
+
+    These defaults suit a desktop x86 machine. Slower hardware (a Raspberry Pi,
+    say) needs larger values: Chromium is slower to start and Zoopla's RSC
+    payload slower to hydrate, so the stock timeouts can expire before the
+    listing data lands and the page is written off as unparsed. Raise them in
+    ``resources.yaml`` under a ``zoopla:`` key rather than editing here, since
+    that file is per-machine.
+
+    Note the ceiling cuts both ways: a bot-walled page that dodges the title
+    check burns ``data_ready_timeout_ms`` in full before giving up, so raising
+    it also raises the cost of every page Zoopla refuses to serve.
+    """
+
+    page_load_timeout_ms: int = 30_000
+    data_ready_timeout_ms: int = 25_000
+
+
 class SearchCriteriaResource(dg.ConfigurableResource):
     channel: Literal["RENT", "BUY"] = "BUY"
     min_budget: float = 400_000

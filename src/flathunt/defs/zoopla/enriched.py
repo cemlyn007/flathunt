@@ -6,7 +6,7 @@ from pathlib import Path
 import dagster as dg
 
 from flathunt.cache import ModelCache
-from flathunt.defs.resources import CacheResource
+from flathunt.defs.resources import CacheResource, ZooplaResource
 from flathunt.property_search import DEFAULT_JOURNEY_CACHE_TTL
 from zoopla.client import ZooplaClient
 from zoopla.models import ZooplaListingDetail, ZooplaProperty, ZooplaPropertyAlert
@@ -30,6 +30,7 @@ def _looks_unparsed(detail: ZooplaListingDetail) -> bool:
 def zoopla_enriched_properties(
     context: dg.AssetExecutionContext,
     cache: CacheResource,
+    zoopla: ZooplaResource,
     zoopla_property_alerts: list[ZooplaPropertyAlert],
 ) -> list[ZooplaListingDetail]:
     deduped_props: dict[str, ZooplaProperty] = {}
@@ -73,7 +74,10 @@ def zoopla_enriched_properties(
 
         async def _fetch_all() -> list[ZooplaListingDetail]:
             fetched: list[ZooplaListingDetail] = []
-            async with ZooplaClient() as client:
+            async with ZooplaClient(
+                page_load_timeout_ms=zoopla.page_load_timeout_ms,
+                data_ready_timeout_ms=zoopla.data_ready_timeout_ms,
+            ) as client:
                 for i, prop in enumerate(to_fetch):
                     if i > 0:
                         await asyncio.sleep(random.uniform(1.0, 3.0))

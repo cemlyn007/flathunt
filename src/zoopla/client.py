@@ -60,15 +60,19 @@ class ZooplaClient:
     """
 
     def __init__(
-        self, page_load_timeout: int = 30_000, data_ready_timeout_ms: int = 25_000
+        self, page_load_timeout_ms: int = 30_000, data_ready_timeout_ms: int = 25_000
     ) -> None:
-        self._page_load_timeout = page_load_timeout
+        self._page_load_timeout_ms = page_load_timeout_ms
         self._data_ready_timeout_ms = data_ready_timeout_ms
         self._playwright = None
         self._browser: Browser | None = None
 
     async def __aenter__(self) -> "ZooplaClient":
         self._playwright = await async_playwright().start()
+        # headless=True resolves to the chromium-headless-shell binary, which is
+        # the only Chromium the image installs (see --only-shell in the
+        # Dockerfile). Passing channel="chromium" here would ask for the full
+        # browser and fail at launch.
         self._browser = await self._playwright.chromium.launch(headless=True)
         return self
 
@@ -128,7 +132,7 @@ class ZooplaClient:
                 await page.goto(
                     clean_url,
                     wait_until="domcontentloaded",
-                    timeout=self._page_load_timeout,
+                    timeout=self._page_load_timeout_ms,
                 )
                 title = (await page.title()) or ""
                 if any(m in title.lower() for m in _BOT_WALL_TITLE_MARKERS):
