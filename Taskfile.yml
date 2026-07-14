@@ -57,6 +57,18 @@ tasks:
     cmds:
       - docker compose down
 
+  deploy-pi:
+    desc: |
+      Deploy Dagster to the Raspberry Pi (builds natively on the Pi's arm64,
+      runs the baked image, keeps state in named volumes). See
+      docker-compose.pi.yml.
+      Ordinary redeploy by default: ships build context, rebuilds, restarts.
+      Pass `-- --cutover` for the initial migration -- that also stops the
+      local stack and loads cache/ (notified_properties.db) into the
+      flathunt_cache volume, so the Pi does not re-email every matched property.
+    cmds:
+      - ./scripts/deploy_pi.sh {{.CLI_ARGS}}
+
   recover-failed-emails:
     desc: |
       Dry-run by default. Pass `-- --apply` to actually clear \Seen.

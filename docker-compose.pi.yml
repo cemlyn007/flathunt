@@ -1,0 +1,47 @@
+# Raspberry Pi deployment: Dagster only, fully containerised.
+#
+# This is a STANDALONE compose file, not an override of docker-compose.yml. It
+# differs from the dev compose in two deliberate ways:
+#
+#   1. It runs the code baked into the image -- there is no ./src or ./scripts
+#      bind mount shadowing it, so the running container is exactly the image
+#      that was built and nothing else.
+#   2. Mutable state lives in Docker-managed named volumes (flathunt_cache,
+#      flathunt_dagster_home), not host directories.
+#
+# Only docker-compose.pi.yml is shipped to the Pi, so a bare `docker compose`
+# there fails rather than silently falling back to the dev config (which uses
+# bind mounts and would start Streamlit). Always drive it explicitly:
+#   docker compose -f docker-compose.pi.yml <cmd>
+# deploy_pi.sh does this for you.
+services:
+  dagster:
+    build: .
+    image: flathunt:pi
+    command: sh -c "python /app/scripts/fail_orphaned_runs.py && exec dagster dev --host 0.0.0.0 --port 3000"
+    ports:
+      - "3000:3000"
+    environment:
+      DAGSTER_HOME: /app/.dagster
+    env_file:
+      - .env
+    volumes:
+      # Mutable state -- Docker-managed named volumes, not host paths.
+      # cache/ holds notified_properties.db (the de-dupe ledger that stops
+      # repeat emails) and the Zoopla detail cache.
+      - flathunt_cache:/app/cache
+      - flathunt_dagster_home:/app/.dagster
+      # Read-only inputs. The road dataset is a 674MB external download and
+      # resources.yaml is per-host config; neither is code, so both stay bind
+      # mounts (shipped to the host by deploy_pi.sh) rather than baked in.
+      - ./greater-london-251126-free:/app/greater-london-251126-free:ro
+      - ./resources.yaml:/app/resources.yaml:ro
+    restart: unless-stopped
+
+volumes:
+  # Explicit names (no compose project prefix) so deploy_pi.sh can load the
+  # migrated cache into exactly the volume this service mounts.
+  flathunt_cache:
+    name: flathunt_cache
+  flathunt_dagster_home:
+    name: flathunt_dagster_home

@@ -32,4 +32,11 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
+# Bake the operational scripts into the image so the container is self-contained:
+# docker-compose.pi.yml runs /app/scripts/fail_orphaned_runs.py at boot without a
+# ./scripts bind mount. Placed after the dependency sync so editing a script only
+# rebuilds this thin final layer. The local docker-compose.yml still bind-mounts
+# ./scripts over this with identical content, so dev is unaffected.
+COPY scripts ./scripts
+
 EXPOSE 3000 8501
