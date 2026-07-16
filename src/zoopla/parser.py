@@ -328,8 +328,13 @@ def _parse_real_estate_ld(soup: BeautifulSoup) -> dict:
             blob = json.loads(sc.string or "")
         except json.JSONDecodeError:
             continue
-        if blob.get("@type") == "RealEstateListing":
-            return blob
+        # A single ld+json block may hold one object or a top-level array of
+        # entities (both are valid JSON-LD). A delisted listing that redirects to
+        # a search/category page emits the array form, so guard the shape rather
+        # than assuming a dict.
+        for entity in blob if isinstance(blob, list) else [blob]:
+            if isinstance(entity, dict) and entity.get("@type") == "RealEstateListing":
+                return entity
     return {}
 
 

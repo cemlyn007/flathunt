@@ -82,16 +82,29 @@ def zoopla_enriched_properties(
                     if i > 0:
                         await asyncio.sleep(random.uniform(1.0, 3.0))
                     context.log.info("Fetching %s", prop.url)
-                    detail = await client.get_listing_detail(prop.url)
-                    if _looks_unparsed(detail):
-                        backoff = random.uniform(2.0, 5.0)
-                        context.log.warning(
-                            "Listing %s returned unparsed; retrying after %.1fs.",
-                            prop.listing_id,
-                            backoff,
-                        )
-                        await asyncio.sleep(backoff)
+                    try:
                         detail = await client.get_listing_detail(prop.url)
+                        if _looks_unparsed(detail):
+                            backoff = random.uniform(2.0, 5.0)
+                            context.log.warning(
+                                "Listing %s returned unparsed; retrying after %.1fs.",
+                                prop.listing_id,
+                                backoff,
+                            )
+                            await asyncio.sleep(backoff)
+                            detail = await client.get_listing_detail(prop.url)
+                    except Exception:
+                        # One malformed page must not fail the whole run. A
+                        # delisted listing can redirect to a search page whose
+                        # payload breaks a parser assumption; log it, skip this
+                        # listing, and let the next run retry it (it is never
+                        # cached, so nothing is lost).
+                        context.log.exception(
+                            "Listing %s (%s) raised while fetching/parsing; skipping.",
+                            prop.listing_id,
+                            prop.url,
+                        )
+                        continue
                     if _looks_unparsed(detail):
                         context.log.warning(
                             "Listing %s returned unparsed after retry (no address/coords).",
