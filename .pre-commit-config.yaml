@@ -16,6 +16,24 @@ repos:
       - id: ruff-format
   - repo: local
     hooks:
+      - id: cargo-fmt
+        name: cargo-fmt
+        entry: cargo fmt --all --check
+        language: system
+        files: (\.rs|Cargo\.(toml|lock))$
+        pass_filenames: false
+      - id: cargo-clippy
+        name: cargo-clippy
+        entry: cargo clippy --workspace --all-targets --locked -- -D warnings
+        language: system
+        files: (\.rs|Cargo\.(toml|lock))$
+        pass_filenames: false
+      - id: cargo-test
+        name: cargo-test
+        entry: cargo test --workspace --locked
+        language: system
+        files: (\.rs|Cargo\.(toml|lock))$
+        pass_filenames: false
       - id: ty-check
         name: ty-check
         entry: uvx ty check
@@ -25,8 +43,9 @@ repos:
         name: pytest-check
         entry: uv run pytest -m "not regression"
         language: system
-        types: [python]
-        files: ^tests/
+        # Rust changes run it too: pytest is the only coverage of the PyO3
+        # bindings, and `uv run` rebuilds the extension first.
+        files: ^(tests/.*\.py|crates/.*\.rs|(.*/)?Cargo\.(toml|lock))$
         pass_filenames: false
       - id: vulture-dead-code
         name: vulture-dead-code
