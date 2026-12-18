@@ -63,4 +63,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ./scripts over this with identical content, so dev is unaffected.
 COPY scripts ./scripts
 
+# The daemon and webserver's workspace file (see docker-compose.pi.yml).
+COPY deploy ./deploy
+
 EXPOSE 3000 8501

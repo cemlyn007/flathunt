@@ -1,0 +1,13 @@
+# Workspace for the Pi's daemon and webserver containers (docker-compose.pi.yml).
+# It lives under deploy/, not the repo root, so a local `dagster dev` does not
+# pick it up.
+load_from:
+  - grpc_server:
+      host: code
+      port: 4000
+      # Must stay exactly this. Dagster keys sensor state (cursors, on/off) by
+      # code location name, and this is the name `dagster dev` gave the location
+      # before the services were split. Change it and every sensor starts from
+      # an empty cursor -- the graph-update sensor would then re-run the whole
+      # pipeline.
+      location_name: flathunt.definitions

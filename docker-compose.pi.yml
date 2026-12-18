@@ -1,5 +1,11 @@
 # Raspberry Pi deployment: Dagster only, fully containerised.
 #
+# Dagster runs in its production layout -- a code server, the daemon and the
+# webserver as separate services -- rather than `dagster dev`. `dagster dev`
+# puts a second, proxy code server in front of the real one so it can hot-reload
+# code, and that proxy relays every sensor tick. Nothing reloads here (the code
+# is baked into the image), so it was idle CPU the Pi paid for all day.
+#
 # This is a STANDALONE compose file, not an override of docker-compose.yml. It
 # differs from the dev compose in two deliberate ways:
 #
@@ -14,20 +20,27 @@
 # bind mounts and would start Streamlit). Always drive it explicitly:
 #   docker compose -f docker-compose.pi.yml <cmd>
 # deploy_pi.sh does this for you.
+x-dagster: &dagster
+  image: flathunt:pi
+  init: true
+  environment:
+    DAGSTER_HOME: /app/.dagster
+  restart: unless-stopped
+
 services:
-  dagster:
+  # Loads flathunt.definitions and serves it over gRPC. Sensors are evaluated
+  # here and runs execute here, as subprocesses of this server, so this is the
+  # only service that needs the secrets, the cache and the read-only inputs.
+  code:
+    <<: *dagster
     build: .
-    image: flathunt:pi
-    # Run tini as PID 1. Headless Chrome's helper processes get orphaned when
-    # a browser closes and are reparented to PID 1; `dagster dev` never
-    # reaps them, so without an init they pile up as zombies until the
-    # process limit is hit.
-    init: true
-    command: sh -c "python /app/scripts/fail_orphaned_runs.py && exec dagster dev --host 0.0.0.0 --port 3000"
-    ports:
-      - "3000:3000"
-    environment:
-      DAGSTER_HOME: /app/.dagster
+    # Run workers die with this container, leaving their runs marked STARTED
+    # forever, so they are failed before the server comes back. See
+    # scripts/fail_orphaned_runs.py.
+    command: >
+      sh -c "python /app/scripts/fail_orphaned_runs.py &&
+      exec dagster api grpc --host 0.0.0.0 --port 4000
+      --module-name flathunt.definitions --location-name flathunt.definitions"
     env_file:
       - .env
     volumes:
@@ -41,7 +54,38 @@ services:
       # mounts (shipped to the host by deploy_pi.sh) rather than baked in.
       - ./greater-london-251126-free:/app/greater-london-251126-free:ro
       - ./resources.yaml:/app/resources.yaml:ro
-    restart: unless-stopped
+    healthcheck:
+      # The port only opens once the definitions have loaded. A bare socket
+      # connect keeps the check cheap: importing dagster for the official
+      # health-check command costs seconds of CPU on the Pi every time.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 4000), 2)"]
+      interval: 5m
+      timeout: 5s
+      start_period: 2m
+      start_interval: 5s
+
+  # Ticks sensors and schedules and launches runs, all through the code server.
+  daemon:
+    <<: *dagster
+    command: dagster-daemon run --workspace /app/deploy/workspace.yaml
+    volumes:
+      - flathunt_dagster_home:/app/.dagster
+    depends_on:
+      code:
+        condition: service_healthy
+
+  # The UI. Nothing depends on it: `docker compose -f docker-compose.pi.yml stop
+  # webserver` turns it off without affecting sensors or runs.
+  webserver:
+    <<: *dagster
+    command: dagster-webserver --host 0.0.0.0 --port 3000 --workspace /app/deploy/workspace.yaml
+    ports:
+      - "3000:3000"
+    volumes:
+      - flathunt_dagster_home:/app/.dagster
+    depends_on:
+      code:
+        condition: service_healthy
 
 volumes:
   # Explicit names (no compose project prefix) so deploy_pi.sh can load the
