@@ -1,16 +1,23 @@
 from collections.abc import Sequence
-from itertools import starmap
 
-import geopandas as gpd
 import numpy as np
 import numpy.typing as npt
-from shapely import Point, Polygon
+import shapely
+from pyproj import Transformer
+from shapely import Polygon
 
 from flathunt.coords import LatLon
 
 # Coordinate system constants
 WGS84 = "EPSG:4326"
 BNG = "EPSG:27700"
+
+# pyproj is used directly rather than through geopandas: these conversions run in
+# the email-alert jobs, and importing geopandas (and with it pandas) costs every
+# Dagster process a noticeable share of its start-up time on the Pi. geopandas'
+# own to_crs builds exactly these transformers, so the results are unchanged.
+_WGS84_TO_BNG = Transformer.from_crs(WGS84, BNG, always_xy=True)
+_BNG_TO_WGS84 = Transformer.from_crs(BNG, WGS84, always_xy=True)
 
 
 # ============================================================================
@@ -28,9 +35,8 @@ def wgs84_to_bng(lon: float, lat: float) -> tuple[float, float]:
     Returns:
         A tuple of (easting, northing) in BNG (EPSG:27700), in metres.
     """
-    point_wgs84 = gpd.GeoSeries([Point(lon, lat)], crs=WGS84)
-    point_bng = point_wgs84.to_crs(BNG)
-    return point_bng.x.item(), point_bng.y.item()
+    easting, northing = _WGS84_TO_BNG.transform(lon, lat)
+    return float(easting), float(northing)
 
 
 def wgs84_to_bng_array(
@@ -45,16 +51,21 @@ def wgs84_to_bng_array(
     Returns:
         An ``(N, 2)`` array of (easting, northing) pairs in BNG (EPSG:27700), in metres.
     """
-    points = gpd.GeoSeries(
-        gpd.points_from_xy(lons, lats),
-        crs=WGS84,  # pyright: ignore[reportArgumentType]
-    ).to_crs(BNG)
-    return np.column_stack([points.x.to_numpy(), points.y.to_numpy()])
+    eastings, northings = _WGS84_TO_BNG.transform(
+        np.asarray(lons, dtype=np.float64), np.asarray(lats, dtype=np.float64)
+    )
+    return np.column_stack([eastings, northings])
 
 
 # ============================================================================
 # Polygon Conversions
 # ============================================================================
+
+
+def _bng_to_wgs84_coords(coords: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Reproject an ``(N, 2)`` array of BNG coordinates to WGS84 lon/lat."""
+    lons, lats = _BNG_TO_WGS84.transform(coords[:, 0], coords[:, 1])
+    return np.column_stack([lons, lats])
 
 
 def poly_bng_to_wgs84(poly: Polygon) -> Polygon:
@@ -65,16 +76,8 @@ def poly_bng_to_wgs84(poly: Polygon) -> Polygon:
 
     Returns:
         The reprojected Polygon in WGS84 (EPSG:4326).
-
-    Raises:
-        ValueError: If reprojection yields a number of geometries other than one.
     """
-    converted = gpd.GeoSeries([poly], crs=BNG).to_crs(WGS84)
-    if len(converted) != 1:
-        raise ValueError(
-            f"Expected 1 geometry after reprojection, got {len(converted)}"
-        )
-    return converted.iloc[0]  # pyright: ignore[reportReturnType]
+    return shapely.transform(poly, _bng_to_wgs84_coords)
 
 
 def poly_bng_to_wgs84_coords(poly: Polygon) -> list[LatLon]:
@@ -87,7 +90,8 @@ def poly_bng_to_wgs84_coords(poly: Polygon) -> list[LatLon]:
         A list of ``LatLon`` coordinates in WGS84 (EPSG:4326).
     """
     xs, ys = poly.exterior.coords.xy
-    points_wgs84 = gpd.GeoSeries(
-        list(starmap(Point, zip(xs, ys, strict=True))), crs=BNG
-    ).to_crs(WGS84)
-    return [LatLon(lat=p.y, lon=p.x) for p in points_wgs84]  # pyright: ignore[reportAttributeAccessIssue]
+    lons, lats = _BNG_TO_WGS84.transform(np.asarray(xs), np.asarray(ys))
+    return [
+        LatLon(lat=float(lat), lon=float(lon))
+        for lon, lat in zip(lons, lats, strict=True)
+    ]

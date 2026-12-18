@@ -109,8 +109,15 @@ all_sensors = [
     rightmove_email_sensor,
 ]
 
+# The email-alert jobs run dozens of times a day and each step does a few seconds
+# of work. Dagster's default multiprocess executor starts a fresh interpreter per
+# step, and every one of them re-imports this module -- about 9.5s of CPU on the
+# Pi, several times the cost of the steps themselves. Running the steps inside
+# the run process pays for that import once. The steps form a linear chain, so
+# nothing is lost by not running them in parallel.
 zoopla_job = dg.define_asset_job(
     name="zoopla",
+    executor_def=dg.in_process_executor,
     selection=dg.AssetSelection.assets(
         "zoopla_property_alerts",
         "zoopla_enriched_properties",
@@ -124,6 +131,7 @@ zoopla_job = dg.define_asset_job(
 
 rightmove_email_job = dg.define_asset_job(
     name="rightmove_email",
+    executor_def=dg.in_process_executor,
     selection=dg.AssetSelection.assets(
         "rightmove_property_alerts",
         "rightmove_email_property_details",
