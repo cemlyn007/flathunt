@@ -1,6 +1,56 @@
 # CHANGELOG
 
 
+## v0.20.1 (2026-12-18)
+
+### Performance Improvements
+
+- Cut idle Dagster CPU on the Pi ([#24](https://github.com/cemlyn007/flathunt/pull/24),
+  [`30b2fe6`](https://github.com/cemlyn007/flathunt/commit/30b2fe60ecd6bfb92e97d957dddfb8198b0c2be2))
+
+* perf: tick the graph-update sensors every 15 minutes
+
+flathunt_automation_sensor and flathunt_on_graph_update ran on Dagster's default 30-second interval,
+  5,760 ticks a day between them, yet they only react to a network graph rebuild, whose source
+  sensors tick every 15 minutes. Match that interval to cut the daemon's idle CPU on the Pi.
+
+Also records the 0.20.0 version in uv.lock, which the release left stale.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+
+* perf: run Dagster on the Pi as separate services, not dagster dev
+
+dagster dev puts a proxy code server in front of the real one so it can hot-reload code. The Pi runs
+  code baked into the image, so the proxy only added idle CPU (about 3.5% of a core) by relaying
+  every sensor tick.
+
+docker-compose.pi.yml now runs three services from the same image: code (dagster api grpc), daemon
+  and webserver. The workspace file pins the code location name to flathunt.definitions, the name
+  dagster dev used, because Dagster keys sensor cursors by it.
+
+* fix: retry queued runs while the code server is unreachable
+
+With the daemon in its own container it can now be up while the code server is not: when `code`
+  restarts alone, or after a host reboot. The daemon still dequeues runs then, and with Dagster's
+  default of zero user-code retries it marks them FAILED.
+
+Ship a dagster.yaml (mounted into DAGSTER_HOME for all three services) that retries such launches
+  ten times, 30 seconds apart, so the run goes back in the queue instead.
+
+* ci: retry the Rust toolchain install after clearing a partial one
+
+The test (3.12) job failed in 8s with rustup reporting "detected conflict: 'bin/cargo-clippy'" while
+  the 3.13 job, on the same step, passed. The old step ran `rustup show active-toolchain`, which
+  auto-installs, and then `rustup toolchain install` on top of whatever that left behind. Use the
+  one install command, and clear the toolchain directory and retry once if it fails.
+
+Also notes the Docker version the compose health check needs.
+
+---------
+
+Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+
+
 ## v0.20.0 (2026-12-18)
 
 ### Bug Fixes
