@@ -18,72 +18,80 @@ An automated property search pipeline built on Dagster that searches Rightmove l
 
 - Python 3.12+
 - A TfL API key (free from [TfL Open Data](https://tfl.gov.uk/info-for-developers/))
-- A GitHub personal access token with `models:read` scope (for Claude API usage)
+- An Anthropic API key (for extracting property details with Claude)
+- A mailbox reachable over IMAP that receives Rightmove and Zoopla property alerts, and SMTP credentials for sending notifications
 - (Optional) OSM shapefile for London road networks
 
 ### Installation
 
 1. Clone the repository and install dependencies:
 ```bash
-pip install -e .
+uv sync
 ```
 
-2. Create a `.env` file with required variables (see `.env.example`):
+2. Create a `.env` file with your secrets (see `.env.example`):
 ```bash
 FLATHUNT__TFL_API_KEY=your_tfl_api_key
-GITHUB_TOKEN=your_github_token
+ANTHROPIC_API_KEY=your_anthropic_api_key
 ```
 
-3. Configure your search parameters in `flathunt_run_config.yaml`:
+3. Create `resources.yaml` in the repository root with your search parameters. It is gitignored because it holds personal data, and Dagster will not load without it:
 ```yaml
-ops:
-  isochrone_intersection:
-    config:
-      queries:
-        - lon: -0.1299217
-          lat: 51.5194938
-          max_duration: 30  # Maximum commute time in minutes
-  candidate_properties:
-    config:
-      channel: BUY
-      min_budget: 400000
-      max_budget: 775000
-      has_floorplans: true
-      has_images: true
-      min_square_meters: 75.0
-  notified_properties:
-    config:
-      smtp_to_addresses:
-        - your-email@example.com
+cache:
+  data_dir: cache
+queries:
+  queries:
+    - lon: -0.1299217
+      lat: 51.5194938
+      max_duration: 30  # Maximum commute time in minutes
+smtp:
+  to_addresses:
+    - your-email@example.com
+search_criteria:
+  channel: BUY
+  min_budget: 400000
+  max_budget: 775000
+  has_floorplans: true
+  has_images: true
+  min_square_meters: 75.0
 ```
+An optional `zoopla:` block (`page_load_timeout_ms`, `data_ready_timeout_ms`) raises the Playwright timeouts on slow hardware.
 
 ## Running the Pipeline
 
 ### Start Dagster UI for development:
 ```bash
-flathunt-dagster-dev
+task dagster
 ```
 Then visit `http://localhost:3000` to view and trigger asset runs.
 
 ### Start Streamlit dashboard:
 ```bash
-streamlit run src/flathunt/streamlit_app.py
+task streamlit
 ```
 
 ### Run the complete pipeline once:
 ```bash
-dagster job execute -f src/flathunt/definitions.py -j flathunt
+dagster job execute -m flathunt.definitions -j flathunt
 ```
+
+### Deploy to a Raspberry Pi:
+```bash
+task deploy-pi
+```
+Builds the image on the Pi and runs Dagster there from `docker-compose.pi.yml`. See `scripts/deploy_pi.sh` for the first-time `--cutover` migration.
 
 ## Environment Variables
 
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `FLATHUNT__TFL_API_KEY` | Yes | TfL Open Data API key |
-| `GITHUB_TOKEN` | Yes | GitHub token for Claude API calls (models:read scope) |
+| `ANTHROPIC_API_KEY` | Yes | Anthropic API key for Claude extraction |
+| `FLATHUNT__IMAP_HOST`, `FLATHUNT__IMAP_USERNAME`, `FLATHUNT__IMAP_PASSWORD` | Yes | Mailbox the property-alert sensors read |
+| `FLATHUNT__SMTP_HOST`, `FLATHUNT__SMTP_USERNAME`, `FLATHUNT__SMTP_PASSWORD`, `FLATHUNT__SMTP_FROM` | Yes | SMTP settings for email notifications |
 | `FLATHUNT__DAILY_CRON` | No | Cron schedule for pipeline (default: `0 22 * * *` - 10pm daily) |
 | `FLATHUNT_ROADS_FILE_PATH` | No | Path to OSM shapefile for road network |
-| `FLATHUNT__SMTP_*` | No | SMTP settings for email notifications (all or none) |
+| `FLATHUNT__QUERIES` | No | Commute destinations for the Streamlit dashboard, as JSON `[[lon, lat, max_minutes], ...]` |
 | `FLATHUNT__STREAMLIT_*` | No | Streamlit server configuration |
 
 ## Architecture
