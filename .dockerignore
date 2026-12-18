@@ -20,3 +20,5 @@ TODO_*.txt
 tests
 notebooks
 *.ipynb
+target
+**/*.so

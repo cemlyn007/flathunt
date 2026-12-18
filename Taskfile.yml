@@ -6,15 +6,18 @@ version: '3'
 tasks:
   test:
     cmds:
+      - cargo test --workspace
       - uv run pytest
 
   lint:
     cmds:
       - uv run ruff check --fix
+      - cargo clippy --workspace --all-targets -- -D warnings
 
   format:
     cmds:
       - uv run ruff format
+      - cargo fmt --all
 
   type-check:
     cmds:

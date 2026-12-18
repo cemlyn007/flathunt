@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/flathunt-core", "crates/flathunt-py"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.83"
+publish = false
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+# The Pi builds this natively and runs it for hours, so spend compile time on
+# runtime speed: one codegen unit and fat LTO let the optimiser inline across
+# the core/binding crate boundary.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

@@ -15,3 +15,5 @@ resources.yaml
 .claude/agent-memory/tdd-feature-builder/MEMORY.md
 .claude/agent-memory/tdd-feature-builder/project_zoopla_rsc_parser.md
 docs/superpowers
+/target
+*.so

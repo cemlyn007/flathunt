@@ -1,0 +1,6 @@
+# Pinned so development, CI and the Pi image (see the rust stage in the
+# Dockerfile) all compile with the same toolchain. Bump both together.
+[toolchain]
+channel = "1.91.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

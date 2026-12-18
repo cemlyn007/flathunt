@@ -90,21 +90,24 @@ else
 fi
 
 log "Shipping build context"
-# Only what the image build needs. src and scripts are the build context (the
-# Dockerfile COPYs both into the image); they are not runtime-mounted. .dockerignore
+# Only what the image build needs. src, scripts and crates are the build context
+# (the Dockerfile COPYs them into the image); they are not runtime-mounted. .dockerignore
 # must ride along or the Pi build would ship the 674MB road dir to the daemon.
 # README.md is not documentation here -- the Dockerfile COPYs it and the build
 # fails without it. Only the Pi compose file is shipped, so a bare `docker
 # compose` on the Pi fails rather than falling back to the dev config.
 rsync -az --info=stats1 \
     Dockerfile .dockerignore "$COMPOSE" pyproject.toml uv.lock README.md \
+    Cargo.toml Cargo.lock \
     "$PI_HOST:$PI_DIR/"
 # --delete prunes code deleted since the last deploy. It is scoped to the
-# directories named here (src, scripts); the named volumes are not on the host
-# filesystem at all, so nothing of value is in reach of it.
+# directories named here (src, scripts, crates); the named volumes are not on
+# the host filesystem at all, so nothing of value is in reach of it.
+# *.so is excluded because src/flathunt/ holds the locally built Rust extension,
+# compiled for this machine's architecture; the Pi builds its own in the image.
 rsync -az --delete --info=stats1 \
-    --exclude='__pycache__' --exclude='*.egg-info' \
-    src scripts "$PI_HOST:$PI_DIR/"
+    --exclude='__pycache__' --exclude='*.egg-info' --exclude='*.so' \
+    src scripts crates "$PI_HOST:$PI_DIR/"
 
 log "Shipping secrets and config (0600)"
 # Never committed; they only exist on a developer machine.
