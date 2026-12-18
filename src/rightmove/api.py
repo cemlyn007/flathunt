@@ -139,9 +139,9 @@ class Rightmove:
     def __init__(self, retrying: AsyncRetrying | None = None) -> None:
         self._raw_api = _RawRightmove()
         if retrying is not None:
-            self._raw_api.lookup = retrying.wraps(self._raw_api.lookup)  # type: ignore
-            self._raw_api.listing_search = retrying.wraps(self._raw_api.listing_search)  # type: ignore
-            self._raw_api.map_search = retrying.wraps(self._raw_api.map_search)  # type: ignore
+            self._raw_api.lookup = retrying.wraps(self._raw_api.lookup)
+            self._raw_api.listing_search = retrying.wraps(self._raw_api.listing_search)
+            self._raw_api.map_search = retrying.wraps(self._raw_api.map_search)
 
     async def lookup(
         self,
