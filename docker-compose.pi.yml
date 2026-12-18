@@ -61,6 +61,9 @@ services:
       # The port only opens once the definitions have loaded. A bare socket
       # connect keeps the check cheap: importing dagster for the official
       # health-check command costs seconds of CPU on the Pi every time.
+      # start_interval needs Docker Engine 25+ and Compose 2.20+ (the Pi runs
+      # 29 / 5). An older Engine ignores it and checks only every `interval`,
+      # so the daemon and webserver would wait five minutes on each deploy.
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 4000), 2)"]
       interval: 5m
       timeout: 5s
