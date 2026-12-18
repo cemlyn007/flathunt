@@ -90,7 +90,7 @@ else
 fi
 
 log "Shipping build context"
-# Only what the image build needs. src, scripts and crates are the build context
+# Only what the image build needs. src, scripts, crates and deploy are the build context
 # (the Dockerfile COPYs them into the image); they are not runtime-mounted. .dockerignore
 # must ride along or the Pi build would ship the 674MB road dir to the daemon.
 # README.md is not documentation here -- the Dockerfile COPYs it and the build
@@ -101,13 +101,13 @@ rsync -az --info=stats1 \
     Cargo.toml Cargo.lock \
     "$PI_HOST:$PI_DIR/"
 # --delete prunes code deleted since the last deploy. It is scoped to the
-# directories named here (src, scripts, crates); the named volumes are not on
+# directories named here (src, scripts, crates, deploy); the named volumes are not on
 # the host filesystem at all, so nothing of value is in reach of it.
 # *.so is excluded because src/flathunt/ holds the locally built Rust extension,
 # compiled for this machine's architecture; the Pi builds its own in the image.
 rsync -az --delete --info=stats1 \
     --exclude='__pycache__' --exclude='*.egg-info' --exclude='*.so' \
-    src scripts crates "$PI_HOST:$PI_DIR/"
+    src scripts crates deploy "$PI_HOST:$PI_DIR/"
 
 log "Shipping secrets and config (0600)"
 # Never committed; they only exist on a developer machine.
@@ -123,7 +123,7 @@ pi 'sudo systemctl enable --now docker >/dev/null 2>&1 || true'
 pi 'systemctl is-enabled docker' | sed 's/^/docker at boot: /'
 
 log "Building image on the Pi (native arm64 -- slow first time)"
-pi "cd '$PI_DIR' && docker compose -f '$COMPOSE' build dagster"
+pi "cd '$PI_DIR' && docker compose -f '$COMPOSE' build code"
 
 if (( CUTOVER )); then
     log "Loading pipeline state into the $CACHE_VOL volume"
@@ -141,7 +141,9 @@ fi
 log "Starting Dagster"
 # A fresh flathunt_dagster_home volume is fine: every sensor is
 # default_status=RUNNING, so they self-start. Only cache/ carries real state.
-pi "cd '$PI_DIR' && docker compose -f '$COMPOSE' up -d dagster"
+# --remove-orphans clears containers of services this file no longer defines,
+# which would otherwise keep running and hold port 3000.
+pi "cd '$PI_DIR' && docker compose -f '$COMPOSE' up -d --remove-orphans"
 pi "cd '$PI_DIR' && docker compose -f '$COMPOSE' ps --format '  {{.Name}}  {{.Status}}'"
 
 log "Deployed"

@@ -1,0 +1,14 @@
+# Dagster instance config for the Pi, mounted read-only into DAGSTER_HOME by
+# docker-compose.pi.yml. Everything not set here keeps Dagster's defaults
+# (SQLite storage under DAGSTER_HOME, the queued run coordinator).
+#
+# The daemon outlives the code server: `code` can restart on its own, and after
+# a host reboot the two start together because restart policies ignore
+# depends_on. While the code server is unreachable the daemon still tries to
+# launch queued runs, and with Dagster's default of zero retries it marks them
+# FAILED. With retries it pauses dequeuing for the location and puts the run
+# back in the queue instead. Ten attempts 30 seconds apart cover five minutes;
+# the code server takes well under one to load.
+run_queue:
+  max_user_code_failure_retries: 10
+  user_code_failure_retry_delay: 30

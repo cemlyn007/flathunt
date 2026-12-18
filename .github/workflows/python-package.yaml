@@ -28,8 +28,15 @@ jobs:
         run: pip install uv
       - name: Install Rust toolchain
         # Installs the version pinned in rust-toolchain.toml. `uv sync` below
-        # compiles the flathunt._core extension with it.
-        run: rustup show active-toolchain || rustup toolchain install
+        # compiles the flathunt._core extension with it. An install that dies
+        # part-way leaves a half-written toolchain directory that every later
+        # attempt then trips over ("detected conflict"), so clear it and retry
+        # once before giving up.
+        run: |
+          rustup toolchain install || {
+            rm -rf ~/.rustup/toolchains ~/.rustup/update-hashes
+            rustup toolchain install
+          }
       - uses: actions/cache@v3
         with:
           path: |
@@ -69,7 +76,10 @@ jobs:
         run: |
           git config --global user.name "github-actions"
           git config --global user.email "github-actions@github.com"
-          rustup show active-toolchain || rustup toolchain install
+          rustup toolchain install || {
+            rm -rf ~/.rustup/toolchains ~/.rustup/update-hashes
+            rustup toolchain install
+          }
           pip install uv && uv sync --all-groups --all-extras
           uv run semantic-release -vv version --vcs-release
           uv run semantic-release -vv publish
