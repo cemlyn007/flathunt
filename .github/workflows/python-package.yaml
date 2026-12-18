@@ -83,6 +83,6 @@ jobs:
             rm -rf ~/.rustup/toolchains ~/.rustup/update-hashes
             rustup toolchain install
           }
-          pip install uv && uv sync --all-groups --all-extras
+          pip install uv && uv sync --locked --all-groups --all-extras
           uv run semantic-release -vv version --vcs-release
           uv run semantic-release -vv publish
