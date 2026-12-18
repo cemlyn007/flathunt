@@ -15,8 +15,10 @@ starts** (see ``docker-compose.yml`` and ``docker-compose.pi.yml``). At that
 instant no code server is up, and without one nothing can launch a run, so any
 ``STARTED``/``STARTING`` run is provably a zombie from the previous life of the
 container and is safe to fail. ``QUEUED`` runs are deliberately left untouched:
-they have no worker yet and the coordinator will dequeue them normally once the
-code server is back.
+they have no worker yet and the coordinator will dequeue them once the code
+server is back. On the Pi the daemon can be up while the code server is not; it
+retries a launch that fails for that reason rather than failing the run (see
+``run_queue`` in ``deploy/dagster.yaml``).
 
 The script never blocks boot: operational errors are logged and it still exits
 0, so ``python fail_orphaned_runs.py && dagster dev`` can't be wedged by a

@@ -49,7 +49,10 @@ services:
       # repeat emails) and the Zoopla detail cache.
       - flathunt_cache:/app/cache
       - flathunt_dagster_home:/app/.dagster
-      # Read-only inputs. The road dataset is a 674MB external download and
+      - ./deploy/dagster.yaml:/app/.dagster/dagster.yaml:ro
+      # Read-only inputs. (The dagster.yaml mount above is the instance config,
+      # which Dagster only reads from DAGSTER_HOME; all three services get it.)
+      # The road dataset is a 674MB external download and
       # resources.yaml is per-host config; neither is code, so both stay bind
       # mounts (shipped to the host by deploy_pi.sh) rather than baked in.
       - ./greater-london-251126-free:/app/greater-london-251126-free:ro
@@ -70,6 +73,7 @@ services:
     command: dagster-daemon run --workspace /app/deploy/workspace.yaml
     volumes:
       - flathunt_dagster_home:/app/.dagster
+      - ./deploy/dagster.yaml:/app/.dagster/dagster.yaml:ro
     depends_on:
       code:
         condition: service_healthy
@@ -83,6 +87,7 @@ services:
       - "3000:3000"
     volumes:
       - flathunt_dagster_home:/app/.dagster
+      - ./deploy/dagster.yaml:/app/.dagster/dagster.yaml:ro
     depends_on:
       code:
         condition: service_healthy
