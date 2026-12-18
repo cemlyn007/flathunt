@@ -177,10 +177,19 @@ flathunt_schedule = dg.ScheduleDefinition(
 )
 
 
+# Both sensors below only react to the network graph being rebuilt, which happens
+# when the road or TfL source data changes -- and the sensors watching for that
+# tick every 15 minutes. Dagster's default 30-second interval made these two
+# responsible for most of the daemon's idle CPU on the Pi while noticing nothing
+# sooner in practice, so they tick at the same pace as their sources.
+_GRAPH_SENSOR_INTERVAL = 900  # seconds
+
+
 @dg.asset_sensor(
     asset_key=dg.AssetKey("roads_and_transport"),
     job=flathunt_job,
     default_status=dg.DefaultSensorStatus.RUNNING,
+    minimum_interval_seconds=_GRAPH_SENSOR_INTERVAL,
 )
 def flathunt_on_graph_update(
     context: dg.SensorEvaluationContext,
@@ -215,6 +224,7 @@ defs = dg.Definitions(
             name="flathunt_automation_sensor",
             target=dg.AssetSelection.assets(roads, transport, roads_and_transport),
             default_status=dg.DefaultSensorStatus.RUNNING,
+            minimum_interval_seconds=_GRAPH_SENSOR_INTERVAL,
         ),
         flathunt_on_graph_update,
     ],
