@@ -1,9 +1,10 @@
 import os
 
 import dagster as dg
-import geopandas as gpd
 import numpy as np
+import numpy.typing as npt
 import shapely
+from pyproj import Transformer
 
 from flathunt.defs.network.sources import roads_shapefile
 from flathunt.geometry import BNG
@@ -21,7 +22,7 @@ class Config(dg.Config):
 
 
 def create_roads_graph(
-    roads_gdf: gpd.GeoDataFrame, meters_per_minute: float
+    geometries: npt.NDArray[np.object_], crs: str, meters_per_minute: float
 ) -> TransportGraph:
     """Build a graph from road geometries with time-based edge weights.
 
@@ -29,7 +30,9 @@ def create_roads_graph(
     shared between roads collapse into a single node.
 
     Args:
-        roads_gdf: GeoDataFrame of WGS84 road LineStrings.
+        geometries: Road LineStrings in WGS84 longitude/latitude.
+        crs: The coordinate reference system of ``geometries``, as read from the
+            source file.
         meters_per_minute: Walking speed used to convert edge length to duration.
 
     Returns:
@@ -39,13 +42,15 @@ def create_roads_graph(
         ValueError: If any geometry is not a LineString, since vertices would then
             be joined across parts that are not actually connected.
     """
-    wgs84_bounds = roads_gdf.total_bounds
-    geometries = roads_gdf.to_crs(BNG).geometry.to_numpy()
-
     if not np.all(shapely.get_type_id(geometries) == _LINESTRING_TYPE_ID):
         raise ValueError("Expected every road geometry to be a LineString")
 
-    coords, road_index = shapely.get_coordinates(geometries, return_index=True)
+    wgs84_bounds = shapely.total_bounds(geometries)
+    lon_lat, road_index = shapely.get_coordinates(geometries, return_index=True)
+    eastings, northings = Transformer.from_crs(crs, BNG, always_xy=True).transform(
+        lon_lat[:, 0], lon_lat[:, 1]
+    )
+    coords = np.column_stack([eastings, northings])
 
     # Pair each vertex with its successor, except across a road boundary.
     within_road = road_index[:-1] == road_index[1:]
@@ -79,8 +84,17 @@ def create_roads_graph(
     group_name="network_data",
 )
 def roads(context: dg.AssetExecutionContext, config: Config) -> TransportGraph:
-    roads_gdf = gpd.read_file(config.file_path)
-    graph = create_roads_graph(roads_gdf, config.meters_per_minute)
+    # Imported here, not at module level: pyogrio imports geopandas (and so
+    # pandas) whenever it is installed, and every Dagster process imports this
+    # module whether or not it runs this asset. That import was the largest
+    # single avoidable start-up cost of the frequent email-alert runs.
+    import pyogrio.raw  # noqa: PLC0415
+
+    # Only the geometry is needed, so the attribute table is not read at all.
+    meta, _, wkb, _ = pyogrio.raw.read(config.file_path, columns=[])
+    graph = create_roads_graph(
+        shapely.from_wkb(wkb), meta["crs"], config.meters_per_minute
+    )
     context.add_output_metadata({
         "node_count": graph.num_nodes,
         "edge_count": graph.num_edges,

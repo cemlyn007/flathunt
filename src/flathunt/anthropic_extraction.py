@@ -12,17 +12,11 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import dagster as dg
 import httpx
 import pydantic
-from anthropic.types.message_create_params import (
-    MessageCreateParamsNonStreaming,
-    OutputConfigParam,
-)
-from anthropic.types.message_param import MessageParam
-from anthropic.types.messages.batch_create_params import Request
 
 from flathunt.cache import ModelCache
 from rightmove.anthropic_config import (
@@ -31,6 +25,16 @@ from rightmove.anthropic_config import (
     detect_image_format,
     get_client,
 )
+
+# The Anthropic request types are TypedDicts, so they are only needed by the type
+# checker: at runtime a request is a plain dict. Keeping them out of the runtime
+# imports means loading this module does not load the Anthropic SDK, which every
+# Dagster process would otherwise pay for. The client itself is imported on
+# first use, in ``rightmove.anthropic_config.get_client``.
+if TYPE_CHECKING:
+    from anthropic.types.message_create_params import OutputConfigParam
+    from anthropic.types.message_param import MessageParam
+    from anthropic.types.messages.batch_create_params import Request
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +130,7 @@ class RequestMeta(pydantic.BaseModel):
 @dataclass(frozen=True)
 class ExtractionRequest:
     meta: RequestMeta
-    request: Request
+    request: "Request"
 
 
 class ListingExtractionInput(pydantic.BaseModel):
@@ -205,14 +209,17 @@ def build_floor_plan_request(listing_id: str, images: list[bytes]) -> Extraction
     ]
     content: list[dict[str, Any]] = [{"type": "text", "text": FLOOR_PLAN_PROMPT}]
     content.extend(image_blocks)
-    output_config = cast(OutputConfigParam, build_output_config(FloorPlanExtraction))
-    messages = cast(list[MessageParam], [{"role": "user", "content": content}])
-    request = Request(
-        custom_id=f"fp_{listing_id}",
-        params=MessageCreateParamsNonStreaming(
-            model=MODEL, max_tokens=1024, output_config=output_config, messages=messages
-        ),
-    )
+    output_config = cast("OutputConfigParam", build_output_config(FloorPlanExtraction))
+    messages = cast("list[MessageParam]", [{"role": "user", "content": content}])
+    request: Request = {
+        "custom_id": f"fp_{listing_id}",
+        "params": {
+            "model": MODEL,
+            "max_tokens": 1024,
+            "output_config": output_config,
+            "messages": messages,
+        },
+    }
     return ExtractionRequest(
         meta=RequestMeta(kind=ExtractionKind.FLOOR_PLAN, listing_id=listing_id),
         request=request,
@@ -222,17 +229,22 @@ def build_floor_plan_request(listing_id: str, images: list[bytes]) -> Extraction
 def build_description_request(listing_id: str, description: str) -> ExtractionRequest:
     """Build a typed batch request for property description extraction."""
     clean = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", description)).strip()
-    output_config = cast(OutputConfigParam, build_output_config(ExtractedPropertyInfo))
+    output_config = cast(
+        "OutputConfigParam", build_output_config(ExtractedPropertyInfo)
+    )
     messages = cast(
-        list[MessageParam],
+        "list[MessageParam]",
         [{"role": "user", "content": f"{DESCRIPTION_PROMPT}\n\nDescription:\n{clean}"}],
     )
-    request = Request(
-        custom_id=f"desc_{listing_id}",
-        params=MessageCreateParamsNonStreaming(
-            model=MODEL, max_tokens=256, output_config=output_config, messages=messages
-        ),
-    )
+    request: Request = {
+        "custom_id": f"desc_{listing_id}",
+        "params": {
+            "model": MODEL,
+            "max_tokens": 256,
+            "output_config": output_config,
+            "messages": messages,
+        },
+    }
     return ExtractionRequest(
         meta=RequestMeta(kind=ExtractionKind.DESCRIPTION, listing_id=listing_id),
         request=request,
@@ -240,7 +252,7 @@ def build_description_request(listing_id: str, description: str) -> ExtractionRe
 
 
 def submit_batch(
-    requests: list[Request],
+    requests: "list[Request]",
     context: dg.AssetExecutionContext,
 ) -> str:
     """Submit batch to Anthropic and return batch_id."""

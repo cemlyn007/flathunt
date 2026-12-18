@@ -2,10 +2,12 @@
 
 import logging
 import os
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import anthropic
 import pydantic
+
+if TYPE_CHECKING:
+    import anthropic
 
 logger = logging.getLogger(__name__)
 
@@ -34,11 +36,16 @@ def detect_image_format(image_data: bytes) -> str:
     return "image/jpeg"  # Default fallback
 
 
-def get_client() -> anthropic.Anthropic:
+def get_client() -> "anthropic.Anthropic":
     """Get Anthropic API client.
 
     Reads API key from ANTHROPIC_API_KEY environment variable.
     """
+    # Imported here, not at module level: the SDK is slow to import (over a
+    # second of CPU on the Pi) and every Dagster process loads this module, while
+    # only the few runs that reach an extraction step ever build a client.
+    import anthropic  # noqa: PLC0415
+
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
         raise ValueError(
