@@ -125,7 +125,13 @@ commit_parser = "conventional"
 logging_use_named_masks = false
 major_on_zero = true
 tag_format = "v{version}"
-build_command = "pip install build && python -m build"
+# uv build, not `pip install build && python -m build`: semantic-release runs under
+# `uv run`, where python is the project venv but pip is the system one, so the
+# build module landed in a different interpreter and every release failed.
+build_command = "uv build"
+# The build compiles the Rust extension; pass the toolchain locations through
+# semantic-release's filtered environment in case they are set explicitly.
+build_command_env = ["CARGO_HOME", "RUSTUP_HOME"]
 
 [tool.semantic_release.branches.main]
 match = "(main|master)"
