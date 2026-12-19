@@ -11,10 +11,6 @@ from zoopla.models import ZooplaListingDetail
 
 __all__ = ["zoopla_candidate_properties"]
 
-# Counts of filters that cannot exclude a Zoopla listing: a delisted page is not
-# recognised, and ``from_zoopla`` leaves the floor-plan count unknown.
-_UNUSED_COUNTS = frozenset({"after_delisted", "after_floorplans"})
-
 
 @dg.asset(group_name="zoopla", output_required=False)
 def zoopla_candidate_properties(
@@ -43,8 +39,7 @@ def zoopla_candidate_properties(
         isochrone_intersection,
         context.log,
     )
-    metadata = {k: v for k, v in counts.items() if k not in _UNUSED_COUNTS}
     if not candidates:
-        yield dg.AssetObservation(asset_key=context.asset_key, metadata=metadata)
+        yield dg.AssetObservation(asset_key=context.asset_key, metadata=counts)
         return
-    yield dg.Output(candidates, metadata=metadata)
+    yield dg.Output(candidates, metadata=counts)

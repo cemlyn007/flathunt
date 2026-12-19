@@ -28,7 +28,7 @@ def matched_properties(
 
     Args:
         context: Dagster execution context.
-        search_criteria: The size and below-ground criteria.
+        search_criteria: The floor-plan, size and below-ground criteria.
         matched_property_ids: Listings that passed the commute filter, with
             their durations.
         candidate_properties: The listings that passed the cheap filters.

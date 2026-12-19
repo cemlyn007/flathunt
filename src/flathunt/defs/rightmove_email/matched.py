@@ -25,7 +25,7 @@ def rightmove_email_matched_properties(
 
     Args:
         context: Dagster execution context.
-        search_criteria: The size and below-ground criteria.
+        search_criteria: The floor-plan, size and below-ground criteria.
         rightmove_email_matched_ids: Listings that passed all upstream filters,
             with their commute durations.
         rightmove_email_candidate_properties: The listings that passed the cheap

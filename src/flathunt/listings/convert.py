@@ -1,4 +1,8 @@
-"""Build the common listing model from each site's own data."""
+"""Build the common listing model from each site's own data.
+
+Sites may only differ here, in what they let us know about a listing. What to do
+with that knowledge is decided for all of them in ``flathunt.listings.filters``.
+"""
 
 from typing import Any
 
@@ -26,12 +30,8 @@ def from_zoopla(detail: ZooplaListingDetail) -> Listing:
         price_gbp=detail.price_gbp,
         bedrooms=detail.bedrooms,
         bathrooms=detail.bathrooms,
-        # Zoopla rejects a listing when no photos were parsed. To keep it as
-        # unknown, like Rightmove: ``len(detail.image_urls) or None``.
         photo_count=len(detail.image_urls),
-        # Zoopla ignores ``has_floorplans``, because an unknown count always
-        # passes. To apply it: ``len(detail.floorplan_urls)``.
-        floorplan_count=None,
+        floorplan_count=len(detail.floorplan_urls),
         latitude=detail.latitude,
         longitude=detail.longitude,
         detail_sqm=None
@@ -100,6 +100,9 @@ def with_rightmove_details(
     if (details := fetched.details) is not None:
         costs = details.living_costs
         updates |= {
+            # The page shows the floor plans themselves, so its count replaces
+            # the one on the card or map.
+            "floorplan_count": len(details.floorplans),
             "detail_sqm": details.size_sqm,
             "council_tax_band": costs.council_tax_band,
             "annual_ground_rent": costs.annual_ground_rent,

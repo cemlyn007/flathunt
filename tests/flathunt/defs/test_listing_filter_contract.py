@@ -2,8 +2,8 @@
 
 Every test states listings as site-neutral ``Case`` values and sends them through
 the real assets of a pipeline, from the site's own data to the final matches.
-Where the pipelines agree, one test runs against all three; each place where they
-differ has a test of its own, so a difference can only change on purpose.
+The rules are the same for every site, so one test runs against all pipelines that
+can meet a situation. The few that run against fewer say why.
 
 Replaced by stubs: what comes from the network (alerts, pages, map tiles) and the
 Anthropic extraction. No commute destination is configured, so that the commute
@@ -68,7 +68,9 @@ class Case:
     id: int
     price: int | None = 500_000
     photos: int | None = 5
-    floorplans: int | None = 1
+    # On the advert page, and as the Rightmove card or map states it.
+    floorplans: int = 1
+    card_floorplans: int | None = None
     lat: float | None = 51.5
     lon: float | None = -0.1
     # Floor area in the form each site states it: Zoopla in square feet, the
@@ -126,6 +128,7 @@ def _fetch_result(case: Case) -> rightmove.models.PropertyDetailsFetchResult:
         },
         "bedrooms": case.page_beds,
         "bathrooms": case.page_baths,
+        "floorplans": [{"url": f"https://fp/{i}.jpg"} for i in range(case.floorplans)],
     }
     if case.lat is not None and case.lon is not None:
         page["location"] = {"latitude": case.lat, "longitude": case.lon}
@@ -160,7 +163,7 @@ def _zoopla_detail(case: Case) -> ZooplaListingDetail:
         agent_name=None,
         agent_logo_url=None,
         image_urls=[f"https://img/{i}.jpg" for i in range(case.photos or 0)],
-        floorplan_urls=[f"https://fp/{i}.jpg" for i in range(case.floorplans or 0)],
+        floorplan_urls=[f"https://fp/{i}.jpg" for i in range(case.floorplans)],
         date_posted=None,
         latitude=case.lat,
         longitude=case.lon,
@@ -181,7 +184,7 @@ def _email_card(case: Case) -> RightmoveProperty:
         marketed_by=None,
         agent_phone=None,
         photo_count=case.photos,
-        floorplan_count=case.floorplans,
+        floorplan_count=case.card_floorplans,
     )
 
 
@@ -196,7 +199,7 @@ def _map_property(case: Case) -> rightmove.models.MapProperty:
         if case.price is None
         else rightmove.models.Price(amount=case.price, frequency="not specified"),
         number_of_images=case.photos,
-        number_of_floorplans=case.floorplans,
+        number_of_floorplans=case.card_floorplans,
         bedrooms=case.beds,
         bathrooms=case.baths,
         display_size=case.map_size,
@@ -390,6 +393,23 @@ def test_needs_three_photos_when_images_are_required(
 
 
 @all_pipelines
+def test_needs_a_floor_plan_when_floor_plans_are_required(
+    pipeline: Pipeline, tmp_path: Path
+) -> None:
+    """What the advert page shows decides, not what the card or map says."""
+    cases = [
+        Case(1, floorplans=0),
+        Case(2, floorplans=0, card_floorplans=1),
+        Case(3, floorplans=1),
+        Case(4, floorplans=2, card_floorplans=1),
+    ]
+
+    assert _run(pipeline, cases, tmp_path).final == [3, 4]
+    kept = _run(pipeline, cases, tmp_path, has_floorplans=False)
+    assert kept.final == [1, 2, 3, 4]
+
+
+@all_pipelines
 def test_stated_size_is_filtered_before_extraction(
     pipeline: Pipeline, tmp_path: Path
 ) -> None:
@@ -573,28 +593,10 @@ def test_confirmed_delisted_is_excluded_but_a_failed_fetch_is_not(
 
 
 @rightmove_pipelines
-def test_rightmove_rejects_a_listing_without_floor_plans(
-    pipeline: Pipeline, tmp_path: Path
-) -> None:
-    cases = [Case(1, floorplans=0), Case(2, floorplans=None), Case(3, floorplans=1)]
-
-    assert _run(pipeline, cases, tmp_path).candidates == [2, 3]
-    assert _run(pipeline, cases, tmp_path, has_floorplans=False).candidates == [1, 2, 3]
-
-
-def test_zoopla_ignores_has_floorplans(tmp_path: Path) -> None:
-    assert _run(_ZOOPLA, [Case(1, floorplans=0)], tmp_path).final == [1]
-
-
-@rightmove_pipelines
 def test_rightmove_keeps_an_unknown_photo_count(
     pipeline: Pipeline, tmp_path: Path
 ) -> None:
     assert _run(pipeline, [Case(1, photos=None)], tmp_path).final == [1]
-
-
-def test_zoopla_rejects_a_listing_whose_photos_were_not_parsed(tmp_path: Path) -> None:
-    assert _run(_ZOOPLA, [Case(1, photos=None)], tmp_path).candidates == []
 
 
 def test_rightmove_search_does_not_check_the_price_itself(tmp_path: Path) -> None:
@@ -609,7 +611,7 @@ def test_rightmove_search_does_not_check_the_price_itself(tmp_path: Path) -> Non
 _ONE_FAILURE_PER_FILTER = [
     Case(1, delisted=True),
     Case(2, price=1),
-    Case(3, floorplans=0),
+    Case(3, floorplans=0, card_floorplans=0),
     Case(4, photos=0),
     Case(5, lat=55.0),
     Case(6, sqft=100, map_size="100 sq. ft.", page_sqm=9),
@@ -623,13 +625,16 @@ def test_zoopla_metadata(tmp_path: Path) -> None:
 
     assert outcome.candidate_metadata == {
         "total_count": 8,
+        # A delisted Zoopla page is not recognised, so this one is kept.
+        "after_delisted": 8,
         "after_price": 7,
-        "after_photos": 6,
-        "after_isochrone": 5,
-        "after_size": 4,
-        "candidate_count": 4,
+        "after_floorplans": 6,
+        "after_photos": 5,
+        "after_isochrone": 4,
+        "after_size": 3,
+        "candidate_count": 3,
     }
-    assert outcome.final_metadata == {"total_count": 4, "matched_count": 3}
+    assert outcome.final_metadata == {"total_count": 3, "matched_count": 2}
 
 
 def test_rightmove_email_metadata(tmp_path: Path) -> None:

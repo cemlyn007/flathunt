@@ -25,7 +25,7 @@ def zoopla_matched_properties(
 
     Args:
         context: Dagster execution context.
-        search_criteria: The size and below-ground criteria.
+        search_criteria: The floor-plan, size and below-ground criteria.
         zoopla_matched_ids: Listings that passed all upstream filters, with
             their commute durations.
         zoopla_candidate_properties: The listings that passed the cheap filters.

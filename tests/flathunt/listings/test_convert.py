@@ -29,6 +29,7 @@ _PAGE: dict[str, Any] = {
     "bedrooms": 2,
     "bathrooms": 1,
     "location": {"latitude": 51.5, "longitude": -0.1},
+    "floorplans": [{"url": "https://media.rightmove.co.uk/plan.png"}],
     "sizings": [{"unit": "sqm", "minimumSize": 74.6, "maximumSize": 74.6}],
 }
 # What only the detail page states, under the names the listing uses.
@@ -79,7 +80,7 @@ class TestRightmoveEmail:
             "property_url": "/properties/1",
             "price_gbp": 500_000,
             "photo_count": 12,
-            "floorplan_count": 0,
+            "floorplan_count": 1,
             "bedrooms": 2,
             "bathrooms": 1,
             "latitude": 51.5,
@@ -87,6 +88,19 @@ class TestRightmoveEmail:
             "detail_sqm": 74.6,
             **_PAGE_ONLY,
         }
+
+    @pytest.mark.parametrize("on_card", [None, 0, 1])
+    def test_floor_plans_are_counted_on_the_page(self, on_card: int | None) -> None:
+        card = _card(floorplan_count=on_card)
+
+        with_plan = from_rightmove_email(card, _fetched())
+        assert with_plan.floorplan_count == 1
+        without_plan = from_rightmove_email(card, _fetched(floorplans=[]))
+        assert without_plan.floorplan_count == 0
+        unread = from_rightmove_email(
+            card, rightmove.models.PropertyDetailsFetchResult()
+        )
+        assert unread.floorplan_count == on_card
 
     @pytest.mark.parametrize(
         ("fetched", "is_delisted"),
@@ -150,6 +164,7 @@ class TestRightmoveSearch:
 
         assert listing.model_dump(exclude_defaults=True) == {
             **self._EXPECTED,
+            "floorplan_count": 1,
             "detail_sqm": 74.6,
             "bedrooms": 2,
             "bathrooms": 1,
@@ -217,6 +232,7 @@ class TestZoopla:
             "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
             "price_gbp": 500_000,
             "photo_count": 3,
+            "floorplan_count": 1,
             "bedrooms": 2,
             "bathrooms": 1,
             "latitude": 51.5,
@@ -226,11 +242,12 @@ class TestZoopla:
             "council_tax_band": "C",
         }
 
-    def test_empty_page_counts_as_having_no_photos(self) -> None:
+    def test_page_without_photos_or_floor_plans_is_known_to_have_none(self) -> None:
         assert from_zoopla(_zoopla()).model_dump(exclude_defaults=True) == {
             "id": 1,
             "source": "zoopla",
             "display_address": "",
             "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
             "photo_count": 0,
+            "floorplan_count": 0,
         }

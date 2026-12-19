@@ -10,6 +10,7 @@ from flathunt.listings.filters import (
     apply_checks,
     check_below_ground,
     check_delisted,
+    check_floorplans,
     check_size,
 )
 from flathunt.listings.model import Listing
@@ -35,14 +36,14 @@ def final_matches(
     """Complete the matched listings and drop those the new facts rule out.
 
     The candidate filters ran before the extraction, and for Rightmove's search
-    before the detail page was fetched. Only now can a listing turn out to be
-    delisted, below ground or too small.
+    before the advert page was fetched. Only now can a listing turn out to be
+    delisted, below ground, too small or without a floor plan.
 
     Args:
         matched: Listings that passed the commute filter, with their durations.
         candidates: The listings themselves, matched or not.
         extracted: Attributes read by Claude, keyed by listing ID.
-        criteria: The size and below-ground criteria.
+        criteria: The floor-plan, size and below-ground criteria.
         log: Logger for excluded listings and why.
     """
     by_id = {listing.id: listing for listing in candidates}
@@ -61,6 +62,7 @@ def final_matches(
         merged,
         {
             "delisted": check_delisted,
+            "floor plans": lambda listing: check_floorplans(listing, criteria),
             "below ground": lambda listing: check_below_ground(listing, criteria),
             "size": lambda listing: check_size(listing, criteria.min_square_meters),
         },
