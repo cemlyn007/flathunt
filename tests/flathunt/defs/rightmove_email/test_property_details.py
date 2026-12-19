@@ -1,4 +1,5 @@
 import asyncio
+import time
 from collections.abc import Coroutine
 from datetime import datetime
 from typing import Any, cast
@@ -6,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import dagster as dg
 import httpx
+import pytest
 
 import rightmove.models
 from flathunt.defs.rightmove_email.property_details import (
@@ -258,3 +260,106 @@ def test_rightmove_email_property_details_transient_failure_not_delisted(
 
     assert result["1"].is_delisted is False
     assert result["1"].details is None
+
+
+_DAY = 24 * 3600
+
+
+def _http_error(status: int) -> httpx.HTTPStatusError:
+    request = httpx.Request("GET", "https://www.rightmove.co.uk/properties/1")
+    return httpx.HTTPStatusError(
+        str(status), request=request, response=httpx.Response(status, request=request)
+    )
+
+
+def _run_one(
+    tmp_path, side_effect: Any
+) -> tuple[rightmove.models.PropertyDetailsFetchResult, dict[str, Any], AsyncMock]:
+    """Run the asset for listing '1'; return (its result, metadata, fetch)."""
+    alert = RightmovePropertyAlert(
+        message_id="msg-1",
+        subject="New Rightmove properties",
+        received_at=datetime(2026, 5, 24, 9, 0, 0),
+        properties=[_make_prop("1")],
+    )
+    cache = MagicMock()
+    cache.data_dir = str(tmp_path)
+    client = MagicMock()
+    client.get_property_details = AsyncMock(side_effect=side_effect)
+    context = dg.build_asset_context()
+    with patch("rightmove.api.Rightmove", return_value=client):
+        result = asyncio.run(
+            cast(
+                Coroutine[
+                    Any, Any, dict[str, rightmove.models.PropertyDetailsFetchResult]
+                ],
+                rightmove_email_property_details(
+                    context=context, cache=cache, rightmove_property_alerts=[alert]
+                ),
+            )
+        )
+    return (
+        result["1"],
+        dict(context.get_output_metadata("result") or {}),
+        client.get_property_details,
+    )
+
+
+@pytest.mark.parametrize("status", [404, 410])
+def test_rightmove_email_property_details_delisted_is_not_cached(
+    tmp_path, status: int
+) -> None:
+    result, metadata, _ = _run_one(tmp_path, _http_error(status))
+
+    assert result.is_delisted is True
+    assert metadata == {
+        "alert_count": 1,
+        "total_count": 1,
+        "cache_hit_count": 0,
+        "fetched_count": 0,
+        "failed_count": 0,
+        "delisted_count": 1,
+    }
+
+    _, _, fetch = _run_one(tmp_path, [_make_details("1")])
+    assert fetch.await_count == 1
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        _http_error(403),
+        _http_error(500),
+        httpx.ConnectTimeout("timed out"),
+        ValueError("no PAGE_MODEL in page"),
+    ],
+    ids=["403", "500", "timeout", "parse-error"],
+)
+def test_rightmove_email_property_details_failures_are_empty_and_not_cached(
+    tmp_path, error: Exception
+) -> None:
+    result, metadata, _ = _run_one(tmp_path, error)
+
+    assert result == rightmove.models.PropertyDetailsFetchResult()
+    assert metadata["failed_count"] == 1
+    assert metadata["delisted_count"] == 0
+
+    retried, _, fetch = _run_one(tmp_path, [_make_details("1")])
+    assert fetch.await_count == 1
+    assert retried.details is not None
+
+
+def test_rightmove_email_property_details_cached_for_seven_days(tmp_path) -> None:
+    _run_one(tmp_path, [_make_details("1")])
+    now = time.time()
+
+    with patch("flathunt.cache.time.time", return_value=now + 6.9 * _DAY):
+        result, metadata, fetch = _run_one(tmp_path, [])
+    fetch.assert_not_awaited()
+    assert result.details is not None
+    assert metadata["cache_hit_count"] == 1
+
+    with patch("flathunt.cache.time.time", return_value=now + 7.1 * _DAY):
+        _, metadata, fetch = _run_one(tmp_path, [_make_details("1")])
+    assert fetch.await_count == 1
+    assert metadata["fetched_count"] == 1
