@@ -6,8 +6,7 @@ from shapely.geometry.polygon import Polygon
 
 from flathunt.defs.resources import SearchCriteriaResource
 from flathunt.geometry import wgs84_to_bng
-from flathunt.models import FinalProperty, parse_display_size_sqm
-from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
+from flathunt.listings.model import Listing
 
 __all__ = ["rightmove_email_candidate_properties"]
 
@@ -16,10 +15,9 @@ __all__ = ["rightmove_email_candidate_properties"]
 def rightmove_email_candidate_properties(
     context: dg.AssetExecutionContext,
     search_criteria: SearchCriteriaResource,
-    rightmove_property_alerts: list[RightmovePropertyAlert],
-    rightmove_enriched_properties: list[FinalProperty],
+    rightmove_enriched_properties: list[Listing],
     isochrone_intersection: list[Polygon],
-) -> Iterator[dg.Output[list[FinalProperty]] | dg.AssetObservation]:
+) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
     """Filter enriched Rightmove email properties by cheap criteria.
 
     Applies a delisted filter, then price, floorplan count, photo count, and
@@ -32,26 +30,19 @@ def rightmove_email_candidate_properties(
     Args:
         context: Dagster execution context.
         search_criteria: Budget, image, and floorplan thresholds.
-        rightmove_property_alerts: Raw email alert objects keyed by listing_id.
-        rightmove_enriched_properties: Enriched FinalProperty objects from the
+        rightmove_enriched_properties: Enriched Listing objects from the
             email pipeline.
         isochrone_intersection: BNG polygons defining the reachable area.
 
     Returns:
         Properties that pass all cheap filters.
     """
-    # Build lookup: listing_id → RightmoveProperty (first occurrence wins).
-    email_by_id: dict[str, RightmoveProperty] = {}
-    for alert in rightmove_property_alerts:
-        for prop in alert.properties:
-            email_by_id.setdefault(prop.listing_id, prop)
-
     total = len(rightmove_enriched_properties)
 
     # Filter 0: delisted — NOT null-safe by design. Rightmove returned 404/410 for
     # the detail page, confirming the listing is gone; every other filter below
     # treats missing data as unknown-and-kept, but a confirmed delisting is excluded.
-    delisted_passed: list[FinalProperty] = []
+    delisted_passed: list[Listing] = []
     for prop in rightmove_enriched_properties:
         if prop.is_delisted:
             context.log.info(
@@ -62,9 +53,9 @@ def rightmove_email_candidate_properties(
     after_delisted = len(delisted_passed)
 
     # Filter 1: price — null-safe: unknown price passes (cannot rule out in-budget).
-    price_passed: list[FinalProperty] = []
+    price_passed: list[Listing] = []
     for prop in delisted_passed:
-        amount = prop.price.amount if prop.price else None
+        amount = prop.price_gbp
         if amount is None:
             context.log.info(
                 "Property %s has no price; keeping as price-unknown.", prop.id
@@ -83,11 +74,10 @@ def rightmove_email_candidate_properties(
     after_price = len(price_passed)
 
     # Filter 2: floorplans — null-safe: unknown count passes (cannot confirm absence).
-    floorplan_passed: list[FinalProperty] = []
+    floorplan_passed: list[Listing] = []
     for prop in price_passed:
         if search_criteria.has_floorplans:
-            ep = email_by_id.get(str(prop.id))
-            count = ep.floorplan_count if ep is not None else None
+            count = prop.floorplan_count
             if count is None:
                 context.log.info(
                     "Property %s has unknown floorplan count; keeping as floorplan-unknown.",
@@ -102,11 +92,10 @@ def rightmove_email_candidate_properties(
     after_floorplans = len(floorplan_passed)
 
     # Filter 3: photos — null-safe: unknown count passes (cannot confirm insufficient).
-    photo_passed: list[FinalProperty] = []
+    photo_passed: list[Listing] = []
     for prop in floorplan_passed:
         if search_criteria.has_images:
-            ep = email_by_id.get(str(prop.id))
-            count = ep.photo_count if ep is not None else None
+            count = prop.photo_count
             if count is None:
                 context.log.info(
                     "Property %s has unknown photo count; keeping as photo-unknown.",
@@ -123,7 +112,7 @@ def rightmove_email_candidate_properties(
     after_photos = len(photo_passed)
 
     # Filter 4: isochrone — null-safe: unknown coordinates pass (commute-unknown path).
-    isochrone_passed: list[FinalProperty] = []
+    isochrone_passed: list[Listing] = []
     for prop in photo_passed:
         if prop.latitude is None or prop.longitude is None:
             context.log.info(
@@ -147,9 +136,9 @@ def rightmove_email_candidate_properties(
     after_isochrone = len(isochrone_passed)
 
     # Filter 5: cheap structured size — only reject KNOWN-too-small; unknown passes.
-    size_passed: list[FinalProperty] = []
+    size_passed: list[Listing] = []
     for prop in isochrone_passed:
-        sqm = parse_display_size_sqm(prop.display_size) if prop.display_size else None
+        sqm = prop.size_sqm
         if sqm is not None and sqm < search_criteria.min_square_meters:
             context.log.info(
                 "Property %s structured size %.1f sqm below minimum %.1f; excluding.",

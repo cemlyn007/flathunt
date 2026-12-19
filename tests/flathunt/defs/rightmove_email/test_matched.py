@@ -1,9 +1,9 @@
 """Tests for rightmove_email_matched_properties — merge + size filter.
 
 Strategy:
-- Provides pre-built ``FinalProperty`` candidates (as produced by the candidates
+- Provides pre-built ``Listing`` candidates (as produced by the candidates
   asset) and ``MatchedProperty`` ids (as produced by the matched_ids asset).
-- Exercises the merge of ``ExtractedAttributes`` into the candidate ``FinalProperty``.
+- Exercises the merge of ``ExtractedAttributes`` into the candidate ``Listing``.
 - Exercises the null-safe size filter (display_size takes precedence, then
   extracted_sqm; unknown size → KEPT).
 
@@ -21,8 +21,8 @@ from flathunt.anthropic_extraction import (
 )
 from flathunt.defs.resources import SearchCriteriaResource
 from flathunt.defs.rightmove_email.matched import rightmove_email_matched_properties
-from flathunt.models import FinalProperty, MatchedProperty
-from rightmove.models import Price
+from flathunt.listings.model import Listing
+from flathunt.models import MatchedProperty
 from tests.flathunt.defs.gate_helpers import drain_gate
 
 # ---------------------------------------------------------------------------
@@ -43,12 +43,12 @@ def _make_search_criteria(
     )
 
 
-def _base_candidate(prop_id: int = 1) -> FinalProperty:
-    return FinalProperty(
+def _base_candidate(prop_id: int = 1) -> Listing:
+    return Listing(
         id=prop_id,
         source="rightmove",
         display_address="x",
-        price=Price(amount=500_000, frequency="static"),
+        price_gbp=500_000,
         bedrooms=None,
         bathrooms=None,
         council_tax_band=None,
@@ -60,11 +60,11 @@ def _base_candidate(prop_id: int = 1) -> FinalProperty:
 
 def _run_asset(
     matched_ids: list[MatchedProperty],
-    candidates: list[FinalProperty],
+    candidates: list[Listing],
     extracted: dict[str, ExtractedAttributes],
     min_sqm: float = 30.0,
     exclude_below_ground: bool = True,
-) -> list[FinalProperty]:
+) -> list[Listing]:
     search_criteria = _make_search_criteria(
         min_square_meters=min_sqm, exclude_below_ground=exclude_below_ground
     )
@@ -78,11 +78,11 @@ def _run_asset(
             rightmove_email_extracted_attributes=extracted,
         )
     )
-    return cast(list[FinalProperty], value)
+    return cast(list[Listing], value)
 
 
 # ---------------------------------------------------------------------------
-# Merge: extracted attributes are applied to the candidate FinalProperty
+# Merge: extracted attributes are applied to the candidate Listing
 # ---------------------------------------------------------------------------
 
 

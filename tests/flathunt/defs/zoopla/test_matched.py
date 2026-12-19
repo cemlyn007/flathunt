@@ -23,7 +23,8 @@ from flathunt.defs.zoopla.matched import (
     _to_final_property,
     zoopla_matched_properties,
 )
-from flathunt.models import FinalProperty, MatchedProperty
+from flathunt.listings.model import Listing
+from flathunt.models import MatchedProperty
 from tests.flathunt.defs.gate_helpers import drain_gate
 from zoopla.models import ZooplaListingDetail
 
@@ -86,7 +87,7 @@ def _make_listing(
 # ---------------------------------------------------------------------------
 
 
-class TestToFinalPropertyStructuredFloorArea:
+class TestToListingStructuredFloorArea:
     def test_uses_structured_floor_area_when_present(self) -> None:
         """Structured floor_area_sqft takes priority; attrs are ignored for size."""
         detail = _make_listing("111", floor_area_sqft=637)
@@ -98,7 +99,7 @@ class TestToFinalPropertyStructuredFloorArea:
         assert result.extracted_sqm_breakdown is None
 
 
-class TestToFinalPropertyFallbackToExtractedSqm:
+class TestToListingFallbackToExtractedSqm:
     def test_falls_back_to_extracted_sqm_when_structured_missing(self) -> None:
         """When floor_area_sqft is None and attrs has a floor_plan total, use it."""
         detail = _make_listing("222", floor_area_sqft=None)
@@ -110,7 +111,7 @@ class TestToFinalPropertyFallbackToExtractedSqm:
         assert result.extracted_sqm_breakdown is None
 
 
-class TestToFinalPropertyExtractedBreakdownPassedThrough:
+class TestToListingExtractedBreakdownPassedThrough:
     def test_extracted_sqm_breakdown_passed_through(self) -> None:
         """When extraction has only a breakdown (no total), breakdown is passed through."""
         detail = _make_listing("333", floor_area_sqft=None)
@@ -124,7 +125,7 @@ class TestToFinalPropertyExtractedBreakdownPassedThrough:
         assert result.extracted_sqm_breakdown == "30.0,35.0"
 
 
-class TestToFinalPropertyBothTotalAndBreakdown:
+class TestToListingBothTotalAndBreakdown:
     def test_extracted_sqm_with_both_total_and_breakdown(self) -> None:
         """When extraction has both total and breakdown, both are set on the result."""
         detail = _make_listing("444", floor_area_sqft=None)
@@ -138,7 +139,7 @@ class TestToFinalPropertyBothTotalAndBreakdown:
         assert result.extracted_sqm_breakdown == "40.0,40.0"
 
 
-class TestToFinalPropertyNoSizeDataAnywhere:
+class TestToListingNoSizeDataAnywhere:
     def test_no_size_data_anywhere_returns_none(self) -> None:
         """When floor_area_sqft is None and attrs is None, size fields are None."""
         detail = _make_listing("555", floor_area_sqft=None)
@@ -149,7 +150,7 @@ class TestToFinalPropertyNoSizeDataAnywhere:
         assert result.extracted_sqm_breakdown is None
 
 
-class TestToFinalPropertyStructuredWinsOverExtracted:
+class TestToListingStructuredWinsOverExtracted:
     def test_extracted_size_ignored_when_structured_size_present(self) -> None:
         """Structured size wins; extraction is not consulted when floor_area_sqft is set."""
         detail = _make_listing("666", floor_area_sqft=637)
@@ -164,7 +165,7 @@ class TestToFinalPropertyStructuredWinsOverExtracted:
         assert result.extracted_sqm_breakdown is None
 
 
-class TestToFinalPropertyExtractedAttributesMerge:
+class TestToListingExtractedAttributesMerge:
     def test_extracted_description_fields_populated(self) -> None:
         """extracted_* fields come from ExtractedAttributes.description."""
         detail = _make_listing(
@@ -300,7 +301,7 @@ def _run_asset(
     extracted: dict[str, ExtractedAttributes],
     min_square_meters: float = 30.0,
     exclude_below_ground: bool = True,
-) -> list[FinalProperty]:
+) -> list[Listing]:
     value, _ = drain_gate(
         zoopla_matched_properties(
             context=dg.build_asset_context(),
@@ -313,12 +314,12 @@ def _run_asset(
             zoopla_extracted_attributes=extracted,
         )
     )
-    return cast(list[FinalProperty], value)
+    return cast(list[Listing], value)
 
 
 class TestZooplaMatchedPropertiesAsset:
     def test_extracted_attributes_merged_into_final_property(self) -> None:
-        """Extracted ExtractedAttributes fields are merged into FinalProperty correctly.
+        """Extracted ExtractedAttributes fields are merged into Listing correctly.
 
         listing_id is "99001"; all structured detail fields (bedrooms, bathrooms,
         council_tax_band, tenure) are None so they must be filled from attrs.

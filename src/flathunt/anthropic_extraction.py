@@ -19,6 +19,7 @@ import httpx
 import pydantic
 
 from flathunt.cache import ModelCache
+from flathunt.models import SQFT_TO_SQM
 from rightmove.anthropic_config import (
     MODEL,
     build_output_config,
@@ -37,8 +38,6 @@ if TYPE_CHECKING:
     from anthropic.types.messages.batch_create_params import Request
 
 logger = logging.getLogger(__name__)
-
-SQFT_TO_SQM = 0.09290304
 
 FLOOR_PLAN_CACHE_TTL = 30 * 24 * 3600  # 30 days
 DESCRIPTION_CACHE_TTL = 30 * 24 * 3600  # 30 days

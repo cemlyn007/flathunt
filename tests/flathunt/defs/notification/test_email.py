@@ -5,12 +5,16 @@ from typing import Any
 import pytest
 
 from flathunt.defs.notification.email import build_html_email
-from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing
 
 
-def _prop(**overrides: Any) -> FinalProperty:
-    fields: dict[str, Any] = {"id": 1, "display_address": "1 Test Street"}
-    return FinalProperty(**(fields | overrides))
+def _prop(**overrides: Any) -> Listing:
+    fields: dict[str, Any] = {
+        "id": 1,
+        "source": "rightmove",
+        "display_address": "1 Test Street",
+    }
+    return Listing(**(fields | overrides))
 
 
 @pytest.mark.parametrize(

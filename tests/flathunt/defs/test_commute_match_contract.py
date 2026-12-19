@@ -20,12 +20,13 @@ from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
 from flathunt.defs.rightmove_email.matched_ids import rightmove_email_matched_ids
 from flathunt.defs.rightmove_search.matched import matched_property_ids
 from flathunt.defs.zoopla.matched_ids import zoopla_matched_ids
-from flathunt.models import FinalProperty, MatchedProperty
+from flathunt.listings.model import Listing
+from flathunt.models import MatchedProperty
 from tests.flathunt.defs.gate_helpers import drain_gate
 from zoopla.models import ZooplaListingDetail
 
 # (listing ID, latitude, longitude)
-type Listing = tuple[int, float | None, float | None]
+type Place = tuple[int, float | None, float | None]
 # (from_lon, from_lat, to_lon, to_lat)
 type Journey = tuple[float, float, float, float]
 
@@ -33,25 +34,26 @@ BANK = {"lon": -0.09, "lat": 51.51, "max_duration": 30.0}
 SOHO = {"lon": -0.13, "lat": 51.52, "max_duration": 40.0}
 
 
-def _zoopla(listing: Listing) -> ZooplaListingDetail:
-    listing_id, latitude, longitude = listing
+def _zoopla(place: Place) -> ZooplaListingDetail:
+    listing_id, latitude, longitude = place
     return ZooplaListingDetail.model_construct(
         listing_id=str(listing_id), latitude=latitude, longitude=longitude
     )
 
 
-def _rightmove_email(listing: Listing) -> FinalProperty:
-    listing_id, latitude, longitude = listing
-    return FinalProperty(
+def _rightmove_email(place: Place) -> Listing:
+    listing_id, latitude, longitude = place
+    return Listing(
         id=listing_id,
+        source="rightmove",
         display_address="1 Test Street",
         latitude=latitude,
         longitude=longitude,
     )
 
 
-def _rightmove_search(listing: Listing) -> rightmove.models.MapProperty:
-    listing_id, latitude, longitude = listing
+def _rightmove_search(place: Place) -> rightmove.models.MapProperty:
+    listing_id, latitude, longitude = place
     return rightmove.models.MapProperty.model_construct(
         id=listing_id,
         location=rightmove.models.Location.model_construct(
@@ -60,7 +62,7 @@ def _rightmove_search(listing: Listing) -> rightmove.models.MapProperty:
     )
 
 
-type Pipeline = tuple[Any, str, Callable[[Listing], Any]]
+type Pipeline = tuple[Any, str, Callable[[Place], Any]]
 
 ZOOPLA = pytest.param(
     (zoopla_matched_ids, "zoopla_candidate_properties", _zoopla), id="zoopla"
@@ -88,7 +90,7 @@ email_pipelines = pytest.mark.parametrize("pipeline", [ZOOPLA, RIGHTMOVE_EMAIL])
 
 def _run(
     pipeline: Pipeline,
-    listings: list[Listing],
+    places: list[Place],
     tmp_path: Path,
     *,
     queries: list[dict[str, float]],
@@ -113,7 +115,7 @@ def _run(
                 queries=QueriesResource(queries=queries),
                 tfl_resource=TflResource(api_key="fake-api-key"),
                 cache=CacheResource(data_dir=str(tmp_path)),
-                **{input_name: [build(listing) for listing in listings]},
+                **{input_name: [build(place) for place in places]},
             )
         )
 

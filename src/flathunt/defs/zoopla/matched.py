@@ -3,10 +3,10 @@ from collections.abc import Iterator
 
 import dagster as dg
 
-from flathunt.anthropic_extraction import SQFT_TO_SQM, ExtractedAttributes
+from flathunt.anthropic_extraction import ExtractedAttributes
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.models import FinalProperty, MatchedProperty
-from rightmove.models import Price
+from flathunt.listings.model import Listing
+from flathunt.models import SQFT_TO_SQM, MatchedProperty
 from zoopla.models import ZooplaListingDetail
 
 logger = logging.getLogger(__name__)
@@ -18,12 +18,7 @@ def _to_final_property(
     detail: ZooplaListingDetail,
     commute_durations: list[int | None],
     attrs: ExtractedAttributes | None,
-) -> FinalProperty:
-    price = (
-        Price(amount=detail.price_gbp, frequency="monthly")
-        if detail.price_gbp is not None
-        else None
-    )
+) -> Listing:
     desc = attrs.description if attrs else None
     fp = attrs.floor_plan if attrs else None
 
@@ -44,7 +39,7 @@ def _to_final_property(
         # Extraction attempted but only breakdown (no total).
         extracted_sqm_breakdown = fp.breakdown_csv
 
-    return FinalProperty(
+    return Listing(
         id=int(detail.listing_id),
         source="zoopla",
         display_address=detail.address or "",
@@ -58,7 +53,7 @@ def _to_final_property(
         display_size=display_size,
         extracted_sqm=extracted_sqm,
         extracted_sqm_breakdown=extracted_sqm_breakdown,
-        price=price,
+        price_gbp=detail.price_gbp,
         council_tax_band=detail.council_tax_band,
         tenure_type=detail.tenure,
         extracted_tenure_type=desc.tenure_type if desc else None,
@@ -120,13 +115,13 @@ def zoopla_matched_properties(
     zoopla_matched_ids: list[MatchedProperty],
     zoopla_candidate_properties: list[ZooplaListingDetail],
     zoopla_extracted_attributes: dict[str, ExtractedAttributes],
-) -> Iterator[dg.Output[list[FinalProperty]] | dg.AssetObservation]:
+) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
     """Assemble final Zoopla properties after applying the size filter.
 
     All cheap filters (price, photos, isochrone) and the commute filter have
     already been applied upstream.  This asset applies a final size check that
     can fall back to vision-extracted floor areas, then builds the
-    :class:`FinalProperty` output list.  Mirrors the final filtering step in
+    :class:`Listing` output list.  Mirrors the final filtering step in
     Rightmove's ``enriched_properties`` asset.
 
     Args:

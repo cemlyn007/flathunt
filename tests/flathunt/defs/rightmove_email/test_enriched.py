@@ -5,11 +5,8 @@ import dagster as dg
 import pytest
 
 import rightmove.models
-from flathunt.defs.rightmove_email.enriched import (
-    _to_final_property,
-    rightmove_enriched_properties,
-)
-from flathunt.models import FinalProperty
+from flathunt.defs.rightmove_email.enriched import rightmove_enriched_properties
+from flathunt.listings.model import Listing
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 
 
@@ -20,63 +17,6 @@ def _details(**overrides: Any) -> rightmove.models.PropertyDetails:
     }
     base.update(overrides)
     return rightmove.models.PropertyDetails.model_validate(base)
-
-
-def test_to_final_property_sets_beds_baths_and_api_size() -> None:
-    details = _details(
-        bedrooms=2,
-        bathrooms=2,
-        sizings=[{"unit": "sqm", "minimumSize": 82, "maximumSize": 82}],
-    )
-    fp = _to_final_property(
-        "123",
-        "1 Test St",
-        500000,
-        rightmove.models.PropertyDetailsFetchResult(details=details),
-    )
-    assert fp.bedrooms == 2
-    assert fp.bathrooms == 2
-    assert fp.display_size == "82 sqm"
-    assert fp.extracted_sqm is None
-    assert fp.is_delisted is False
-
-
-def test_to_final_property_uses_extracted_sqm_when_no_api_size() -> None:
-    details = _details(bedrooms=3, bathrooms=1, sizings=[])
-    fp = _to_final_property(
-        "124",
-        "2 Test St",
-        None,
-        rightmove.models.PropertyDetailsFetchResult(details=details),
-        extracted_sqm=70.0,
-    )
-    assert fp.bedrooms == 3
-    assert fp.bathrooms == 1
-    assert fp.display_size is None
-    assert fp.extracted_sqm == pytest.approx(70.0)
-
-
-def test_to_final_property_blank_when_details_missing() -> None:
-    fp = _to_final_property("125", None, None, None)
-    assert fp.bedrooms is None
-    assert fp.bathrooms is None
-    assert fp.display_size is None
-    assert fp.extracted_sqm is None
-    assert fp.is_delisted is False
-
-
-def test_to_final_property_sets_is_delisted_when_confirmed_gone() -> None:
-    """A confirmed-delisted result blanks every field but is distinguishable
-    from a plain unknown/failed fetch via is_delisted."""
-    fp = _to_final_property(
-        "126",
-        "3 Test St",
-        None,
-        rightmove.models.PropertyDetailsFetchResult(is_delisted=True),
-    )
-    assert fp.is_delisted is True
-    assert fp.bedrooms is None
-    assert fp.display_size is None
 
 
 def _make_prop(
@@ -111,7 +51,7 @@ def _make_alerts(props: list[RightmoveProperty]) -> list[RightmovePropertyAlert]
 
 
 def test_rightmove_enriched_properties_assembles_from_details() -> None:
-    """Asset consumes pre-fetched details dict and returns FinalProperty list."""
+    """Asset consumes pre-fetched details dict and returns Listing list."""
     prop1 = _make_prop("1", price_gbp=400000, address="10 Foo Lane")
     prop2 = _make_prop("2", price_gbp=None, address="20 Bar St")
     alerts = _make_alerts([prop1, prop2])
@@ -129,7 +69,7 @@ def test_rightmove_enriched_properties_assembles_from_details() -> None:
     }
 
     result = cast(
-        list[FinalProperty],
+        list[Listing],
         rightmove_enriched_properties(
             context=dg.build_asset_context(),
             rightmove_property_alerts=alerts,
@@ -139,7 +79,7 @@ def test_rightmove_enriched_properties_assembles_from_details() -> None:
 
     assert isinstance(result, list)
     assert len(result) == 2
-    assert all(isinstance(fp, FinalProperty) for fp in result)
+    assert all(isinstance(fp, Listing) for fp in result)
 
     fp_by_id = {fp.id: fp for fp in result}
 
@@ -147,28 +87,27 @@ def test_rightmove_enriched_properties_assembles_from_details() -> None:
     fp1 = fp_by_id[1]
     assert fp1.bedrooms == 2
     assert fp1.bathrooms == 1
-    assert fp1.display_size == "75 sqm"
+    assert fp1.size_sqm == pytest.approx(75)
     assert fp1.extracted_sqm is None  # no extraction in this asset
     assert fp1.latitude == pytest.approx(51.5)
     assert fp1.longitude == pytest.approx(-0.1)
-    assert fp1.price is not None
-    assert fp1.price.amount == 400000
+    assert fp1.price_gbp == 400000
     assert fp1.display_address == "10 Foo Lane"
 
     # listing "2": no details -> fields default to None but address/price from email
     fp2 = fp_by_id[2]
     assert fp2.bedrooms is None
     assert fp2.bathrooms is None
-    assert fp2.display_size is None
+    assert fp2.size_sqm is None
     assert fp2.extracted_sqm is None
     assert fp2.latitude is None
-    assert fp2.price is None
+    assert fp2.price_gbp is None
     assert fp2.display_address == "20 Bar St"
 
 
 def test_rightmove_enriched_properties_empty_alerts() -> None:
     result = cast(
-        list[FinalProperty],
+        list[Listing],
         rightmove_enriched_properties(
             context=dg.build_asset_context(),
             rightmove_property_alerts=[],
@@ -200,7 +139,7 @@ def test_rightmove_enriched_properties_dedupes_across_alerts() -> None:
     }
 
     result = cast(
-        list[FinalProperty],
+        list[Listing],
         rightmove_enriched_properties(
             context=dg.build_asset_context(),
             rightmove_property_alerts=alerts,

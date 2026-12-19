@@ -5,9 +5,9 @@ import dagster as dg
 from shapely.geometry import Point
 from shapely.geometry.polygon import Polygon
 
-from flathunt.anthropic_extraction import SQFT_TO_SQM
 from flathunt.defs.resources import SearchCriteriaResource
 from flathunt.geometry import wgs84_to_bng
+from flathunt.models import SQFT_TO_SQM
 from zoopla.models import ZooplaListingDetail
 
 logger = logging.getLogger(__name__)

@@ -5,7 +5,8 @@ import dagster as dg
 from flathunt.commute.journey_cache import open_journey_cache
 from flathunt.commute.matching import CommuteCandidate, match_by_commute
 from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
-from flathunt.models import FinalProperty, MatchedProperty
+from flathunt.listings.model import Listing
+from flathunt.models import MatchedProperty
 
 
 @dg.asset(group_name="rightmove_email", output_required=False)
@@ -14,7 +15,7 @@ def rightmove_email_matched_ids(
     queries: QueriesResource,
     tfl_resource: TflResource,
     cache: CacheResource,
-    rightmove_email_candidate_properties: list[FinalProperty],
+    rightmove_email_candidate_properties: list[Listing],
 ) -> Iterator[dg.Output[list[MatchedProperty]] | dg.AssetObservation]:
     """Filter candidate Rightmove email listings by TfL commute times.
 

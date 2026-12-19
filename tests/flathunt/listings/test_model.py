@@ -1,8 +1,8 @@
-"""Tests for FinalProperty.size_sqm, the single floor-area precedence rule."""
+"""Tests for Listing.size_sqm, the single floor-area precedence rule."""
 
 import pytest
 
-from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing
 
 
 @pytest.mark.parametrize(
@@ -23,8 +23,9 @@ def test_size_sqm_precedence(
     extracted_sqm: float | None,
     expected: float | None,
 ) -> None:
-    prop = FinalProperty(
+    prop = Listing(
         id=1,
+        source="rightmove",
         display_address="1 Test Street",
         display_size=display_size,
         detail_sqm=detail_sqm,

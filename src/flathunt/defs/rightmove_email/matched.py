@@ -5,7 +5,8 @@ import dagster as dg
 
 from flathunt.anthropic_extraction import ExtractedAttributes
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.models import FinalProperty, MatchedProperty
+from flathunt.listings.model import Listing
+from flathunt.models import MatchedProperty
 
 logger = logging.getLogger(__name__)
 
@@ -13,11 +14,11 @@ __all__ = ["rightmove_email_matched_properties"]
 
 
 def _merge(
-    prop: FinalProperty,
+    prop: Listing,
     attrs: ExtractedAttributes,
     commute_durations: list[int | None],
-) -> FinalProperty:
-    """Merge extracted attributes and commute durations into a candidate FinalProperty."""
+) -> Listing:
+    """Merge extracted attributes and commute durations into a candidate Listing."""
     desc = attrs.description
     fp = attrs.floor_plan
     updates: dict = {
@@ -45,10 +46,10 @@ def rightmove_email_matched_properties(
     context: dg.AssetExecutionContext,
     search_criteria: SearchCriteriaResource,
     rightmove_email_matched_ids: list[MatchedProperty],
-    rightmove_email_candidate_properties: list[FinalProperty],
+    rightmove_email_candidate_properties: list[Listing],
     rightmove_email_extracted_attributes: dict[str, ExtractedAttributes],
-) -> Iterator[dg.Output[list[FinalProperty]] | dg.AssetObservation]:
-    """Merge ExtractedAttributes into candidate FinalProperty objects and apply size filter.
+) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
+    """Merge ExtractedAttributes into candidate Listing objects and apply size filter.
 
     All cheap filters (price, photos, isochrone) and the commute filter have
     already been applied upstream.  This asset merges vision/LLM-extracted
@@ -59,7 +60,7 @@ def rightmove_email_matched_properties(
         search_criteria: Minimum floor area threshold.
         rightmove_email_matched_ids: Listings that passed all upstream filters,
             paired with per-destination commute durations.
-        rightmove_email_candidate_properties: Enriched FinalProperty objects for
+        rightmove_email_candidate_properties: Enriched Listing objects for
             candidates (with extracted_sqm=None; display_size may be set).
         rightmove_email_extracted_attributes: Vision/LLM-extracted attributes
             keyed by listing_id (string).
@@ -69,7 +70,7 @@ def rightmove_email_matched_properties(
     """
     prop_by_id = {p.id: p for p in rightmove_email_candidate_properties}
 
-    merged: list[FinalProperty] = []
+    merged: list[Listing] = []
     for matched in rightmove_email_matched_ids:
         prop = prop_by_id.get(matched.property_id)
         if prop is None:
@@ -84,7 +85,7 @@ def rightmove_email_matched_properties(
         merged.append(_merge(prop, attrs, matched.commute_durations))
 
     # Null-safe size filter: unknown size → KEPT.
-    size_passed: list[FinalProperty] = []
+    size_passed: list[Listing] = []
     for fp in merged:
         if search_criteria.exclude_below_ground and fp.is_below_ground is True:
             context.log.info("Property %s is below ground; excluding.", fp.id)

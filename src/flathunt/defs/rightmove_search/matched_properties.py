@@ -1,5 +1,5 @@
 """Pure merge + size-filter asset: combines matched IDs, candidate properties,
-Rightmove detail, and pre-extracted attributes into a list of FinalProperty.
+Rightmove detail, and pre-extracted attributes into a list of Listing.
 
 All Anthropic batch work has moved to the ``extracted_attributes`` asset.
 """
@@ -12,7 +12,8 @@ import dagster as dg
 import rightmove.models
 from flathunt.anthropic_extraction import ExtractedAttributes
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.models import FinalProperty, MatchedProperty
+from flathunt.listings.model import Listing
+from flathunt.models import MatchedProperty
 
 logger = logging.getLogger(__name__)
 
@@ -22,8 +23,8 @@ def _to_final_property(
     details_result: rightmove.models.PropertyDetailsFetchResult | None,
     attrs: ExtractedAttributes,
     commute_durations: list[int | None],
-) -> FinalProperty:
-    """Build a FinalProperty from structured sources and pre-extracted attributes."""
+) -> Listing:
+    """Build a Listing from structured sources and pre-extracted attributes."""
     structured = details_result.details if details_result else None
     is_delisted = details_result.is_delisted if details_result else False
     lc = structured.living_costs if structured else None
@@ -49,10 +50,11 @@ def _to_final_property(
         else (desc.bathrooms if desc else None)
     )
 
-    return FinalProperty(
+    return Listing(
         id=prop.id,
+        source="rightmove",
         display_address=prop.display_address,
-        price=prop.price,
+        price_gbp=prop.price.amount if prop.price else None,
         bedrooms=bedrooms,
         bathrooms=bathrooms,
         display_size=prop.display_size,
@@ -96,11 +98,11 @@ def matched_properties(
     candidate_properties: list[rightmove.models.MapProperty],
     rightmove_property_details: dict[int, rightmove.models.PropertyDetailsFetchResult],
     extracted_attributes: dict[str, ExtractedAttributes],
-) -> Iterator[dg.Output[list[FinalProperty]] | dg.AssetObservation]:
+) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
     """Merge matched IDs with property details and extracted attributes, then filter by size.
 
     Consumes the output of ``extracted_attributes`` (Anthropic batch extraction) and
-    combines it with structured Rightmove data to produce enriched FinalProperty objects.
+    combines it with structured Rightmove data to produce enriched Listing objects.
 
     Properties where the floor area cannot be determined are kept (unknown != too small).
 
@@ -113,13 +115,13 @@ def matched_properties(
             str(property_id), from the ``extracted_attributes`` asset.
 
     Returns:
-        FinalProperty list for properties that pass the size filter (or have unknown size).
+        Listing list for properties that pass the size filter (or have unknown size).
     """
     matched_set = {m.property_id for m in matched_property_ids}
     props_by_id = {p.id: p for p in candidate_properties if p.id in matched_set}
     durations_by_id = {m.property_id: m.commute_durations for m in matched_property_ids}
 
-    finals: list[FinalProperty] = []
+    finals: list[Listing] = []
     for matched in matched_property_ids:
         prop = props_by_id.get(matched.property_id)
         if prop is None:

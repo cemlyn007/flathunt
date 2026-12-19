@@ -51,7 +51,6 @@ def test_rightmove_email_candidates_skips_when_empty() -> None:
         rightmove_email_candidate_properties(
             context=dg.build_asset_context(),
             search_criteria=_criteria(),
-            rightmove_property_alerts=[],
             rightmove_enriched_properties=[],
             isochrone_intersection=[],
         )
