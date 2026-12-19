@@ -4,7 +4,7 @@ import logging
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, NamedTuple
 
-from flathunt.anthropic_extraction import ExtractedAttributes
+from flathunt.extraction.batch import ExtractedAttributes
 from flathunt.listings.filters import (
     Criteria,
     apply_checks,

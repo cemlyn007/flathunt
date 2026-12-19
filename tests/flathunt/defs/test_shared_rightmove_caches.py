@@ -9,11 +9,6 @@ import dagster as dg
 import pytest
 
 import rightmove.models
-from flathunt.anthropic_extraction import (
-    ExtractedAttributes,
-    ExtractedPropertyInfo,
-    FloorPlanResult,
-)
 from flathunt.defs.rightmove_email.extracted_attributes import (
     rightmove_email_extracted_attributes,
 )
@@ -22,6 +17,11 @@ from flathunt.defs.rightmove_email.property_details import (
 )
 from flathunt.defs.rightmove_search.details import rightmove_property_details
 from flathunt.defs.rightmove_search.extracted_attributes import extracted_attributes
+from flathunt.extraction.batch import (
+    ExtractedAttributes,
+    ExtractedPropertyInfo,
+    FloorPlanResult,
+)
 from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
@@ -151,7 +151,7 @@ def test_attributes_are_extracted_once_for_both_pipelines(
 ) -> None:
     floor_plan = FloorPlanResult(total_sqm=59.0)
     description = ExtractedPropertyInfo(bedrooms=2)
-    module = "flathunt.anthropic_extraction"
+    module = "flathunt.extraction.batch"
     with (
         patch(f"{module}._download_images", AsyncMock(return_value=[b"\xff\xd8\xff"])),
         patch(f"{module}.submit_batch", return_value="b1") as submit,

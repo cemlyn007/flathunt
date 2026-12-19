@@ -3,8 +3,8 @@
 import dagster as dg
 
 import rightmove.models
-from flathunt.anthropic_extraction import ExtractedAttributes, extract_attributes
 from flathunt.defs.resources import CacheResource
+from flathunt.extraction.batch import ExtractedAttributes, extract_attributes
 from flathunt.listings.extraction import (
     open_extraction_caches,
     rightmove_extraction_input,

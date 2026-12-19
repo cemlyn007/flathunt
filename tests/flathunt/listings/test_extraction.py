@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 
 import rightmove.models
-from flathunt.anthropic_extraction import ExtractedPropertyInfo, FloorPlanResult
+from flathunt.extraction.batch import ExtractedPropertyInfo, FloorPlanResult
 from flathunt.listings.extraction import (
     open_extraction_caches,
     rightmove_extraction_input,

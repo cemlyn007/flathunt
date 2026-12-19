@@ -5,12 +5,12 @@ from typing import Any
 
 import pytest
 
-from flathunt.anthropic_extraction import (
+from flathunt.defs.resources import SearchCriteriaResource
+from flathunt.extraction.batch import (
     ExtractedAttributes,
     ExtractedPropertyInfo,
     FloorPlanResult,
 )
-from flathunt.defs.resources import SearchCriteriaResource
 from flathunt.listings.final import FinalMatches, final_matches
 from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty

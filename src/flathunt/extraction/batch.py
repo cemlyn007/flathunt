@@ -18,20 +18,20 @@ import dagster as dg
 import httpx
 import pydantic
 
-from flathunt.models import SQFT_TO_SQM
-from flathunt.storage.cache import ModelCache
-from rightmove.anthropic_config import (
+from flathunt.extraction.client import (
     MODEL,
     build_output_config,
     detect_image_format,
     get_client,
 )
+from flathunt.models import SQFT_TO_SQM
+from flathunt.storage.cache import ModelCache
 
 # The Anthropic request types are TypedDicts, so they are only needed by the type
 # checker: at runtime a request is a plain dict. Keeping them out of the runtime
 # imports means loading this module does not load the Anthropic SDK, which every
 # Dagster process would otherwise pay for. The client itself is imported on
-# first use, in ``rightmove.anthropic_config.get_client``.
+# first use, in ``flathunt.extraction.client.get_client``.
 if TYPE_CHECKING:
     from anthropic.types.message_create_params import OutputConfigParam
     from anthropic.types.message_param import MessageParam

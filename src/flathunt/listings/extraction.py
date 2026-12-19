@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import rightmove.models
-from flathunt.anthropic_extraction import (
+from flathunt.extraction.batch import (
     DESCRIPTION_CACHE_TTL,
     FLOOR_PLAN_CACHE_TTL,
     ExtractedPropertyInfo,

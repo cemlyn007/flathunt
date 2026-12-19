@@ -2,12 +2,12 @@
 
 import dagster as dg
 
-from flathunt.anthropic_extraction import (
+from flathunt.defs.resources import CacheResource
+from flathunt.extraction.batch import (
     ExtractedAttributes,
     ListingExtractionInput,
     extract_attributes,
 )
-from flathunt.defs.resources import CacheResource
 from flathunt.listings.extraction import open_extraction_caches
 from flathunt.models import MatchedProperty
 from zoopla.models import ZooplaListingFetchResult

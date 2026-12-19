@@ -25,11 +25,6 @@ import pytest
 from shapely.geometry import box
 
 import rightmove.models
-from flathunt.anthropic_extraction import (
-    ExtractedAttributes,
-    ExtractedPropertyInfo,
-    FloorPlanResult,
-)
 from flathunt.defs.notification import build_html_email
 from flathunt.defs.resources import (
     CacheResource,
@@ -52,6 +47,11 @@ from flathunt.defs.zoopla import (
     zoopla_candidate_properties,
     zoopla_matched_ids,
     zoopla_matched_properties,
+)
+from flathunt.extraction.batch import (
+    ExtractedAttributes,
+    ExtractedPropertyInfo,
+    FloorPlanResult,
 )
 from flathunt.storage.notified_store import property_key
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert

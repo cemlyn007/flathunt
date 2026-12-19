@@ -1,4 +1,4 @@
-"""Tests for the shared Anthropic-batch helpers in flathunt.anthropic_extraction."""
+"""Tests for the shared Anthropic-batch helpers in flathunt.extraction.batch."""
 
 import asyncio
 import gc
@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import dagster as dg
 import pytest
 
-from flathunt.anthropic_extraction import (
+from flathunt.extraction.batch import (
     BATCH_POLL_BACKOFF,
     BATCH_POLL_INITIAL_DELAY,
     BATCH_POLL_MAX_DELAY,
@@ -199,7 +199,7 @@ class TestRequestBuilders:
 class TestParseBatchResults:
     def _parse(self, results, meta):
         with patch(
-            "flathunt.anthropic_extraction._stream_batch_results",
+            "flathunt.extraction.batch._stream_batch_results",
             return_value=iter(results),
         ):
             return _parse_batch_results("batch", meta, dg.build_asset_context())
@@ -293,16 +293,14 @@ def _run(
     http_client.__aexit__ = AsyncMock(return_value=None)
     http_client.get = AsyncMock(return_value=http_resp)
     with (
+        patch("flathunt.extraction.batch.httpx.AsyncClient", return_value=http_client),
+        patch("flathunt.extraction.batch.submit_batch", return_value="b1") as sub,
         patch(
-            "flathunt.anthropic_extraction.httpx.AsyncClient", return_value=http_client
-        ),
-        patch("flathunt.anthropic_extraction.submit_batch", return_value="b1") as sub,
-        patch(
-            "flathunt.anthropic_extraction.poll_batch_completion",
+            "flathunt.extraction.batch.poll_batch_completion",
             new_callable=AsyncMock,
         ),
         patch(
-            "flathunt.anthropic_extraction._stream_batch_results",
+            "flathunt.extraction.batch._stream_batch_results",
             return_value=iter(batch_results),
         ),
     ):
@@ -385,16 +383,16 @@ class TestExtractAttributes:
         ]
         with (
             patch(
-                "flathunt.anthropic_extraction.httpx.AsyncClient",
+                "flathunt.extraction.batch.httpx.AsyncClient",
                 return_value=http_client,
             ),
-            patch("flathunt.anthropic_extraction.submit_batch") as sub,
+            patch("flathunt.extraction.batch.submit_batch") as sub,
             patch(
-                "flathunt.anthropic_extraction.poll_batch_completion",
+                "flathunt.extraction.batch.poll_batch_completion",
                 new_callable=AsyncMock,
             ),
             patch(
-                "flathunt.anthropic_extraction._stream_batch_results",
+                "flathunt.extraction.batch._stream_batch_results",
                 return_value=iter([]),
             ),
         ):
@@ -539,7 +537,7 @@ class TestStreamBatchResultsKeepsClientAlive:
             return client
 
         with patch(
-            "flathunt.anthropic_extraction.get_client",
+            "flathunt.extraction.batch.get_client",
             side_effect=fake_get_client,
         ):
             iterator = _stream_batch_results("batch_xyz")
