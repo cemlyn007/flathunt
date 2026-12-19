@@ -102,7 +102,7 @@ def _run(
     asset, input_name, build = pipeline
     durations = journeys or {}
 
-    async def fetch(_client: object, *journey: float) -> int | None:  # noqa: RUF029
+    async def fetch(_client: object, *journey: float) -> int | None:  # ruff: ignore[unused-async]
         lon, lat, to_lon, to_lat = journey
         return durations[lon, lat, to_lon, to_lat]
 

@@ -211,7 +211,7 @@ def render_query_section() -> None:
         st.table(
             pd.DataFrame(
                 st.session_state["queries"],
-                columns=["Longitude", "Latitude", "Max Duration"],  # type: ignore
+                columns=["Longitude", "Latitude", "Max Duration"],
             )
         )
         st.button("Clear queries", on_click=lambda: st.session_state.pop("queries"))
@@ -253,7 +253,7 @@ def render_map_section() -> None:
             tuple(polys),
             tuple(tuple(poly for poly in poly_list) for poly_list in isochrone_polys),
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 def _filter_by_commute_time(

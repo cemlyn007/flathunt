@@ -133,7 +133,7 @@ def test_get_commute_durations_reshapes_flat_to_2d():
     # Flat order: origin0->q0, origin0->q1, origin1->q0, origin1->q1
     flat_durations = [10, 20, 30, 40]
 
-    async def mock_gen(*args, **kwargs):  # noqa: RUF029
+    async def mock_gen(*args, **kwargs):  # ruff: ignore[unused-async]
         for i, d in enumerate(flat_durations):
             yield i, d
 
@@ -154,7 +154,7 @@ def test_get_commute_durations_single_origin_single_query():
     origins = [(-0.1, 51.5)]
     queries = [CommuteDest(-0.2, 51.6, 30)]
 
-    async def mock_gen(*args, **kwargs):  # noqa: RUF029
+    async def mock_gen(*args, **kwargs):  # ruff: ignore[unused-async]
         yield 0, 15
 
     with patch(
@@ -171,7 +171,7 @@ def test_get_commute_durations_single_origin_single_query():
 
 
 def test_get_commute_durations_no_origins():
-    async def mock_gen(*args, **kwargs):  # noqa: RUF029
+    async def mock_gen(*args, **kwargs):  # ruff: ignore[unused-async]
         return
         yield  # make it an async generator
 
@@ -197,7 +197,7 @@ def test_get_commute_durations_passes_correct_to_froms():
 
     captured = []
 
-    async def mock_gen(to_froms, cache, tfl_api_key):  # noqa: RUF029
+    async def mock_gen(to_froms, cache, tfl_api_key):  # ruff: ignore[unused-async]
         captured.extend(to_froms)
         yield 0, 10
 

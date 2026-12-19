@@ -37,7 +37,9 @@ def test_nodes_are_projected_to_bng() -> None:
             wgs84_to_bng, [(-0.11, 51.5), (-0.1, 51.5), (-0.09, 51.5), (-0.1, 51.51)]
         )
     )
-    assert sorted(map(tuple, graph.xy.tolist())) == pytest.approx(expected)
+    assert sorted(map(tuple, graph.xy.tolist())) == [
+        pytest.approx(node) for node in expected
+    ]
 
 
 def test_durations_are_edge_length_over_walking_speed() -> None:

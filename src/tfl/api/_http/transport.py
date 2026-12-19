@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 from httpx_limiter.abstract_async_limiter import AbstractAsyncLimiter
-from httpx_limiter.async_rate_limited_transport import AsyncRateLimitedTransport
+from httpx_limiter.httpx import AsyncRateLimitedTransport
 from httpx_limiter.rate import Rate
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
