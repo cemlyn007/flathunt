@@ -1,4 +1,4 @@
-"""Tests for rightmove_email_matched_properties — merge + size filter + matches DB.
+"""Tests for rightmove_email_matched_properties — merge + size filter.
 
 Strategy:
 - Provides pre-built ``FinalProperty`` candidates (as produced by the candidates
@@ -6,15 +6,11 @@ Strategy:
 - Exercises the merge of ``ExtractedAttributes`` into the candidate ``FinalProperty``.
 - Exercises the null-safe size filter (display_size takes precedence, then
   extracted_sqm; unknown size → KEPT).
-- Exercises that matched property IDs are written to the SQLite matches DB.
 
 No real TfL/Anthropic calls; no real cache is required.
 """
 
-import sqlite3
-from pathlib import Path
 from typing import cast
-from unittest.mock import MagicMock
 
 import dagster as dg
 
@@ -47,12 +43,6 @@ def _make_search_criteria(
     )
 
 
-def _make_cache_mock(tmp_path: Path) -> MagicMock:
-    mock = MagicMock()
-    mock.data_dir = str(tmp_path)
-    return mock
-
-
 def _base_candidate(prop_id: int = 1) -> FinalProperty:
     return FinalProperty(
         id=prop_id,
@@ -72,11 +62,9 @@ def _run_asset(
     matched_ids: list[MatchedProperty],
     candidates: list[FinalProperty],
     extracted: dict[str, ExtractedAttributes],
-    tmp_path: Path,
     min_sqm: float = 30.0,
     exclude_below_ground: bool = True,
 ) -> list[FinalProperty]:
-    cache = _make_cache_mock(tmp_path)
     search_criteria = _make_search_criteria(
         min_square_meters=min_sqm, exclude_below_ground=exclude_below_ground
     )
@@ -85,7 +73,6 @@ def _run_asset(
         rightmove_email_matched_properties(
             context=context,
             search_criteria=search_criteria,
-            cache=cache,
             rightmove_email_matched_ids=matched_ids,
             rightmove_email_candidate_properties=candidates,
             rightmove_email_extracted_attributes=extracted,
@@ -100,7 +87,7 @@ def _run_asset(
 
 
 class TestMerge:
-    def test_merge_applies_extracted_attributes(self, tmp_path: Path) -> None:
+    def test_merge_applies_extracted_attributes(self) -> None:
         """Extracted floor_plan and description fields are merged into the candidate."""
         candidate = _base_candidate(prop_id=1)
         matched_ids = [MatchedProperty(property_id=1, commute_durations=[20])]
@@ -115,7 +102,7 @@ class TestMerge:
             )
         }
 
-        result = _run_asset(matched_ids, [candidate], extracted, tmp_path)
+        result = _run_asset(matched_ids, [candidate], extracted)
 
         assert len(result) == 1
         fp = result[0]
@@ -133,7 +120,7 @@ class TestMerge:
 
 
 class TestSizeFilterDropsBelowMinimum:
-    def test_extracted_sqm_below_minimum_dropped(self, tmp_path: Path) -> None:
+    def test_extracted_sqm_below_minimum_dropped(self) -> None:
         """A candidate whose only size signal is extracted_sqm < min is excluded."""
         candidate = _base_candidate(prop_id=2)
         matched_ids = [MatchedProperty(property_id=2, commute_durations=[])]
@@ -143,11 +130,23 @@ class TestSizeFilterDropsBelowMinimum:
             )
         }
 
-        result = _run_asset(matched_ids, [candidate], extracted, tmp_path, min_sqm=50.0)
+        result = _run_asset(matched_ids, [candidate], extracted, min_sqm=50.0)
 
         assert len(result) == 0, (
             "Property with extracted_sqm=30.0 below min=50.0 must be excluded"
         )
+
+    def test_unparseable_display_size_falls_back_to_extracted(self) -> None:
+        """An unparseable display_size must not hide a too-small extracted size."""
+        candidate = _base_candidate(prop_id=2).model_copy(
+            update={"display_size": "approx 430 sq ft"}
+        )
+        matched_ids = [MatchedProperty(property_id=2, commute_durations=[])]
+        extracted = {
+            "2": ExtractedAttributes(floor_plan=FloorPlanResult(total_sqm=40.0))
+        }
+
+        assert _run_asset(matched_ids, [candidate], extracted, min_sqm=75.0) == []
 
 
 # ---------------------------------------------------------------------------
@@ -156,41 +155,18 @@ class TestSizeFilterDropsBelowMinimum:
 
 
 class TestSizeFilterKeepsUnknown:
-    def test_unknown_size_kept(self, tmp_path: Path) -> None:
+    def test_unknown_size_kept(self) -> None:
         """A candidate with no size information at all is kept (null-safe)."""
         candidate = _base_candidate(prop_id=3)
         matched_ids = [MatchedProperty(property_id=3, commute_durations=[])]
         # Empty ExtractedAttributes — no floor_plan, no description
         extracted: dict[str, ExtractedAttributes] = {}
 
-        result = _run_asset(matched_ids, [candidate], extracted, tmp_path, min_sqm=50.0)
+        result = _run_asset(matched_ids, [candidate], extracted, min_sqm=50.0)
 
         assert len(result) == 1, (
             "Property with no size information must be kept (null-safe)"
         )
-
-
-# ---------------------------------------------------------------------------
-# Matches DB: matched IDs are recorded in SQLite
-# ---------------------------------------------------------------------------
-
-
-class TestMatchesDB:
-    def test_matched_ids_written_to_db(self, tmp_path: Path) -> None:
-        """After the asset runs, the matched property IDs appear in the SQLite DB."""
-        candidate = _base_candidate(prop_id=4)
-        matched_ids = [MatchedProperty(property_id=4, commute_durations=[])]
-        extracted: dict[str, ExtractedAttributes] = {}
-
-        _run_asset(matched_ids, [candidate], extracted, tmp_path)
-
-        db_path = tmp_path / "rightmove_email_matches.db"
-        assert db_path.exists(), "rightmove_email_matches.db must be created"
-        with sqlite3.connect(db_path) as conn:
-            rows = conn.execute(
-                "SELECT property_id FROM email_matches WHERE property_id = ?", ("4",)
-            ).fetchall()
-        assert len(rows) == 1, "Property id 4 must be recorded in email_matches table"
 
 
 # ---------------------------------------------------------------------------
@@ -199,7 +175,7 @@ class TestMatchesDB:
 
 
 class TestBelowGroundFilter:
-    def test_below_ground_excluded_by_default(self, tmp_path: Path) -> None:
+    def test_below_ground_excluded_by_default(self) -> None:
         candidate = _base_candidate(prop_id=10)
         matched_ids = [MatchedProperty(property_id=10, commute_durations=[20])]
         extracted = {
@@ -208,10 +184,10 @@ class TestBelowGroundFilter:
                 description=ExtractedPropertyInfo(below_ground=True),
             )
         }
-        result = _run_asset(matched_ids, [candidate], extracted, tmp_path)
+        result = _run_asset(matched_ids, [candidate], extracted)
         assert result == []
 
-    def test_below_ground_kept_when_filter_disabled(self, tmp_path: Path) -> None:
+    def test_below_ground_kept_when_filter_disabled(self) -> None:
         candidate = _base_candidate(prop_id=11)
         matched_ids = [MatchedProperty(property_id=11, commute_durations=[20])]
         extracted = {
@@ -221,12 +197,12 @@ class TestBelowGroundFilter:
             )
         }
         result = _run_asset(
-            matched_ids, [candidate], extracted, tmp_path, exclude_below_ground=False
+            matched_ids, [candidate], extracted, exclude_below_ground=False
         )
         assert len(result) == 1
         assert result[0].is_below_ground is True
 
-    def test_conflicting_below_ground_kept(self, tmp_path: Path) -> None:
+    def test_conflicting_below_ground_kept(self) -> None:
         candidate = _base_candidate(prop_id=12)
         matched_ids = [MatchedProperty(property_id=12, commute_durations=[20])]
         extracted = {
@@ -235,11 +211,11 @@ class TestBelowGroundFilter:
                 description=ExtractedPropertyInfo(below_ground=False),
             )
         }
-        result = _run_asset(matched_ids, [candidate], extracted, tmp_path)
+        result = _run_asset(matched_ids, [candidate], extracted)
         assert len(result) == 1
         assert result[0].is_below_ground is None
 
-    def test_confirmed_above_ground_kept(self, tmp_path: Path) -> None:
+    def test_confirmed_above_ground_kept(self) -> None:
         candidate = _base_candidate(prop_id=13)
         matched_ids = [MatchedProperty(property_id=13, commute_durations=[20])]
         extracted = {
@@ -247,26 +223,6 @@ class TestBelowGroundFilter:
                 floor_plan=FloorPlanResult(below_ground=False),
             )
         }
-        result = _run_asset(matched_ids, [candidate], extracted, tmp_path)
+        result = _run_asset(matched_ids, [candidate], extracted)
         assert len(result) == 1
         assert result[0].is_below_ground is False
-
-    def test_below_ground_not_recorded_in_db(self, tmp_path: Path) -> None:
-        candidate = _base_candidate(prop_id=14)
-        matched_ids = [MatchedProperty(property_id=14, commute_durations=[20])]
-        extracted = {
-            "14": ExtractedAttributes(
-                floor_plan=FloorPlanResult(below_ground=True),
-                description=ExtractedPropertyInfo(below_ground=True),
-            )
-        }
-        _run_asset(matched_ids, [candidate], extracted, tmp_path)
-
-        db_path = tmp_path / "rightmove_email_matches.db"
-        if not db_path.exists():
-            return  # DB not created → property was definitely not recorded
-        with sqlite3.connect(db_path) as conn:
-            rows = conn.execute(
-                "SELECT property_id FROM email_matches WHERE property_id = ?", ("14",)
-            ).fetchall()
-        assert rows == [], "Below-ground property must not be written to matches DB"
