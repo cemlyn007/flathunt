@@ -11,10 +11,15 @@ from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["parse_rightmove_alert_email", "parse_rightmove_alert_html"]
+__all__ = [
+    "linked_rightmove_listing_ids",
+    "parse_rightmove_alert_email",
+    "parse_rightmove_alert_html",
+]
 
 _LISTING_ID = re.compile(r"/properties/(\d+)")
 _PRICE_AMOUNT = re.compile(r"£([\d,]+)")
+_DECLARED_COUNT = re.compile(r"(\d+)\s+(?:new\s+)?propert", re.IGNORECASE)
 
 
 def _parse_price(text: str) -> int | None:
@@ -181,6 +186,21 @@ def parse_rightmove_alert_html(html: str) -> list[RightmoveProperty]:
     return properties
 
 
+def linked_rightmove_listing_ids(html: str) -> list[str]:
+    """Distinct listing IDs linked anywhere in an alert email, in order.
+
+    Deliberately independent of the HTML structure, so it keeps working when
+    the parser does not: an ID here that the parser did not return means the
+    email layout has changed.
+    """
+    return list(dict.fromkeys(_LISTING_ID.findall(html)))
+
+
+def _declared_count(subject: str) -> int | None:
+    match = _DECLARED_COUNT.search(subject)
+    return int(match.group(1)) if match else None
+
+
 def parse_rightmove_alert_email(raw_bytes: bytes) -> RightmovePropertyAlert:
     msg = email.message_from_bytes(raw_bytes, policy=email.policy.default)
 
@@ -218,4 +238,6 @@ def parse_rightmove_alert_email(raw_bytes: bytes) -> RightmovePropertyAlert:
         subject=subject,
         received_at=received_at,
         properties=properties,
+        declared_count=_declared_count(subject),
+        linked_listing_ids=linked_rightmove_listing_ids(html_content),
     )

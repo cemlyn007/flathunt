@@ -39,6 +39,9 @@ class ZooplaPropertyAlert(BaseModel):
     # Distinct listing IDs linked anywhere in the email, counted without
     # relying on its layout. Includes "similar properties" suggestions.
     linked_listing_count: int = 0
+    # Set when the email could not be read at all, so there is nothing to
+    # count; the alert then stands in for the email with no properties.
+    parse_error: str | None = None
 
     @property
     def missing_count(self) -> int:
@@ -46,6 +49,8 @@ class ZooplaPropertyAlert(BaseModel):
 
         Non-zero means the parser no longer matches Zoopla's email layout.
         """
+        if self.parse_error is not None:
+            return 1
         if self.declared_count is not None:
             expected = min(self.declared_count, MAX_LISTINGS_PER_ALERT_EMAIL)
         else:

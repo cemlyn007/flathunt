@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import dagster as dg
 import pytest
 
-from flathunt.defs.resources import ImapResource
+from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.rightmove_email.alerts import rightmove_email_sensor
 from rightmove.imap import RightmoveRawEmail
 
@@ -21,6 +21,11 @@ def fake_imap() -> ImapResource:
         username="user",
         password="pass",
     )
+
+
+@pytest.fixture
+def fake_cache(tmp_path: Path) -> CacheResource:
+    return CacheResource(data_dir=str(tmp_path))
 
 
 @pytest.fixture
@@ -52,6 +57,7 @@ class TestRightmoveEmailSensor:
     def test_no_emails_yields_no_run_requests(
         self,
         fake_imap: ImapResource,
+        fake_cache: CacheResource,
         mock_checker: Callable[[list[RightmoveRawEmail]], MagicMock],
     ) -> None:
         checker = mock_checker([])
@@ -59,8 +65,10 @@ class TestRightmoveEmailSensor:
             "flathunt.defs.rightmove_email.alerts.RightmoveImapChecker",
             return_value=checker,
         ):
-            ctx = dg.build_sensor_context(resources={"imap": fake_imap})
-            result = rightmove_email_sensor(ctx, imap=fake_imap)
+            ctx = dg.build_sensor_context(
+                resources={"imap": fake_imap, "cache": fake_cache}
+            )
+            result = rightmove_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
 
         assert isinstance(result, dg.SensorResult)
         assert result.run_requests == []
@@ -68,6 +76,7 @@ class TestRightmoveEmailSensor:
     def test_run_request_carries_batched_message_ids(
         self,
         fake_imap: ImapResource,
+        fake_cache: CacheResource,
         raw_email: RightmoveRawEmail,
         mock_checker: Callable[[list[RightmoveRawEmail]], MagicMock],
     ) -> None:
@@ -80,8 +89,10 @@ class TestRightmoveEmailSensor:
             "flathunt.defs.rightmove_email.alerts.RightmoveImapChecker",
             return_value=checker,
         ):
-            ctx = dg.build_sensor_context(resources={"imap": fake_imap})
-            result = rightmove_email_sensor(ctx, imap=fake_imap)
+            ctx = dg.build_sensor_context(
+                resources={"imap": fake_imap, "cache": fake_cache}
+            )
+            result = rightmove_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
 
         assert isinstance(result, dg.SensorResult)
         assert result.run_requests is not None
@@ -94,6 +105,7 @@ class TestRightmoveEmailSensor:
     def test_emails_are_marked_seen_in_imap(
         self,
         fake_imap: ImapResource,
+        fake_cache: CacheResource,
         raw_email: RightmoveRawEmail,
         mock_checker: Callable[[list[RightmoveRawEmail]], MagicMock],
     ) -> None:
@@ -102,7 +114,9 @@ class TestRightmoveEmailSensor:
             "flathunt.defs.rightmove_email.alerts.RightmoveImapChecker",
             return_value=checker,
         ):
-            ctx = dg.build_sensor_context(resources={"imap": fake_imap})
-            rightmove_email_sensor(ctx, imap=fake_imap)
+            ctx = dg.build_sensor_context(
+                resources={"imap": fake_imap, "cache": fake_cache}
+            )
+            rightmove_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
 
         checker.mark_seen.assert_called_once_with([raw_email.uid])

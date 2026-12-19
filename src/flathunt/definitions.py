@@ -26,6 +26,9 @@ from flathunt.defs.resources import (
     ZooplaResource,
 )
 from flathunt.defs.rightmove_email import (
+    rightmove_alerts_fully_parsed,
+    rightmove_alerts_yield_listings,
+    rightmove_details_filled,
     rightmove_email_candidate_properties,
     rightmove_email_extracted_attributes,
     rightmove_email_matched_ids,
@@ -46,7 +49,9 @@ from flathunt.defs.rightmove_search import (
 )
 from flathunt.defs.zoopla import (
     zoopla_alerts_fully_parsed,
+    zoopla_alerts_yield_listings,
     zoopla_candidate_properties,
+    zoopla_details_filled,
     zoopla_email_sensor,
     zoopla_enriched_properties,
     zoopla_extracted_attributes,
@@ -102,6 +107,17 @@ all_resources = {
         base_dir=str(Path(_resources_cfg["cache"]["data_dir"]) / "dagster_io")
     ),
 }
+
+# Every check emails the owner when it fails (see flathunt.defs.guards): a site
+# changing its emails or pages must not go unnoticed again.
+all_asset_checks = [
+    zoopla_alerts_fully_parsed,
+    zoopla_alerts_yield_listings,
+    zoopla_details_filled,
+    rightmove_alerts_fully_parsed,
+    rightmove_alerts_yield_listings,
+    rightmove_details_filled,
+]
 
 all_sensors = [
     monitor_roads_shapefile,
@@ -216,7 +232,7 @@ def flathunt_on_graph_update(
 
 defs = dg.Definitions(
     assets=all_assets,
-    asset_checks=[zoopla_alerts_fully_parsed],
+    asset_checks=all_asset_checks,
     resources=all_resources,
     jobs=[flathunt_job, *all_jobs],
     schedules=[flathunt_schedule],
