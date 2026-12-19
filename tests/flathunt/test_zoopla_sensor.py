@@ -8,9 +8,9 @@ import dagster as dg
 import pytest
 
 from flathunt.alert_inbox import RawAlertEmail
+from flathunt.defs.alert_stage import AlertsConfig
 from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.zoopla.alerts import (
-    ZooplaAlertsConfig,
     zoopla_email_sensor,
     zoopla_property_alerts,
 )
@@ -86,9 +86,7 @@ class TestZooplaEmailSensor:
         # When: the sensor runs
         # Then: no run requests are generated
         checker = mock_checker([])
-        with patch(
-            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
-        ):
+        with patch("flathunt.defs.alert_stage.AlertInboxChecker", return_value=checker):
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
             )
@@ -108,9 +106,7 @@ class TestZooplaEmailSensor:
         # When: the sensor runs
         # Then: a single run request is created with the email's message ID in the batch
         checker = mock_checker([raw_email])
-        with patch(
-            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
-        ):
+        with patch("flathunt.defs.alert_stage.AlertInboxChecker", return_value=checker):
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
             )
@@ -136,9 +132,7 @@ class TestZooplaEmailSensor:
         # When: the sensor runs
         # Then: exactly one run request is emitted, batching both message_ids
         checker = mock_checker([raw_email, second_raw_email])
-        with patch(
-            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
-        ):
+        with patch("flathunt.defs.alert_stage.AlertInboxChecker", return_value=checker):
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
             )
@@ -166,9 +160,7 @@ class TestZooplaEmailSensor:
         # When: the sensor processes it
         # Then: the email is marked as seen in the IMAP server
         checker = mock_checker([raw_email])
-        with patch(
-            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
-        ):
+        with patch("flathunt.defs.alert_stage.AlertInboxChecker", return_value=checker):
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
             )
@@ -190,7 +182,7 @@ class TestZooplaPropertyAlertsAsset:
         # When: the asset is executed
         # Then: an empty list of alerts is returned
         ctx = dg.build_asset_context()
-        config = ZooplaAlertsConfig(message_ids=[])
+        config = AlertsConfig(message_ids=[])
         alerts = zoopla_property_alerts(
             ctx, config=config, imap=fake_imap, cache=fake_cache
         )
@@ -212,10 +204,8 @@ class TestZooplaPropertyAlertsAsset:
         checker.fetch_by_message_id.return_value = raw_email
 
         ctx = dg.build_asset_context()
-        config = ZooplaAlertsConfig(message_ids=[raw_email.message_id])
-        with patch(
-            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
-        ):
+        config = AlertsConfig(message_ids=[raw_email.message_id])
+        with patch("flathunt.defs.alert_stage.AlertInboxChecker", return_value=checker):
             alerts = cast(
                 list[ZooplaPropertyAlert],
                 zoopla_property_alerts(
@@ -244,12 +234,10 @@ class TestZooplaPropertyAlertsAsset:
         checker.fetch_by_message_id.side_effect = [raw_email, second_raw_email]
 
         ctx = dg.build_asset_context()
-        config = ZooplaAlertsConfig(
+        config = AlertsConfig(
             message_ids=[raw_email.message_id, second_raw_email.message_id]
         )
-        with patch(
-            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
-        ):
+        with patch("flathunt.defs.alert_stage.AlertInboxChecker", return_value=checker):
             alerts = cast(
                 list[ZooplaPropertyAlert],
                 zoopla_property_alerts(

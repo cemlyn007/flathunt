@@ -5,7 +5,7 @@ IMAP or SMTP.
 """
 
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +14,7 @@ from unittest.mock import patch
 import dagster as dg
 import pytest
 
+import flathunt.defs.alert_stage as alert_stage
 import flathunt.defs.rightmove_email.alerts as rightmove_alerts
 import flathunt.defs.zoopla.alerts as zoopla_alerts
 from flathunt.alert_inbox import RawAlertEmail
@@ -32,8 +33,6 @@ class _Site:
     sensor: Any
     asset: Any
     checks: tuple[Any, ...]
-    config_cls: Any
-    parser_name: str
     eml: Path
 
     @property
@@ -51,8 +50,6 @@ _SITES = [
             zoopla_alerts.zoopla_alerts_fully_parsed,
             zoopla_alerts.zoopla_alerts_yield_listings,
         ),
-        config_cls=zoopla_alerts.ZooplaAlertsConfig,
-        parser_name="parse_zoopla_alert_email",
         eml=_ZOOPLA_EML,
     ),
     _Site(
@@ -64,8 +61,6 @@ _SITES = [
             rightmove_alerts.rightmove_alerts_fully_parsed,
             rightmove_alerts.rightmove_alerts_yield_listings,
         ),
-        config_cls=rightmove_alerts.RightmoveAlertsConfig,
-        parser_name="parse_rightmove_alert_email",
         eml=_RIGHTMOVE_EML,
     ),
 ]
@@ -122,7 +117,7 @@ class _Harness:
     def run(self, message_ids: list[str]) -> list[Any]:
         return self.site.asset(
             dg.build_asset_context(),
-            config=self.site.config_cls(message_ids=message_ids),
+            config=alert_stage.AlertsConfig(message_ids=message_ids),
             imap=self.imap,
             cache=self.cache,
         )
@@ -151,7 +146,7 @@ def make_harness(
 
     def _make(message_ids: list[str]) -> _Harness:
         mailbox = _Mailbox(site, message_ids)
-        patcher = patch.object(site.module, "AlertInboxChecker", return_value=mailbox)
+        patcher = patch.object(alert_stage, "AlertInboxChecker", return_value=mailbox)
         patcher.start()
         patches.append(patcher)
         return _Harness(
@@ -168,14 +163,19 @@ def make_harness(
         patcher.stop()
 
 
+def _with_source(site: _Site, **changes: Any) -> Any:
+    """Replace part of the site's description for the length of a block."""
+    return patch.object(site.module, "_SOURCE", replace(site.module._SOURCE, **changes))
+
+
 def _layout_changed(site: _Site) -> Any:
     """Make the site's parser behave as it does when the email layout changes."""
-    real_parser = getattr(site.module, site.parser_name)
+    real_parser = site.module._SOURCE.parse
 
     def _parse(raw_bytes: bytes) -> Any:
         return real_parser(raw_bytes).model_copy(update={"properties": []})
 
-    return patch.object(site.module, site.parser_name, side_effect=_parse)
+    return _with_source(site, parse=_parse)
 
 
 def test_fully_parsed_email_leaves_nothing_behind(
@@ -227,7 +227,8 @@ def test_kept_email_is_recovered_once_the_parser_is_fixed(
         harness.run_requested(first)
 
     # When   a fixed parser is deployed and the sensor ticks
-    monkeypatch.setattr(site.module, "_PARSER_FINGERPRINT", "fixed-parser")
+    fixed = replace(site.module._SOURCE, fingerprint="fixed-parser")
+    monkeypatch.setattr(site.module, "_SOURCE", fixed)
     (retry,) = harness.tick()
 
     # Then   the email is queued again under a run key Dagster has not seen
@@ -248,7 +249,7 @@ def test_unreadable_email_does_not_cost_the_rest_of_the_batch(
     # Given  two queued emails, the first of which the parser chokes on
     harness = make_harness(["<bad@example.com>", "<good@example.com>"])
     (request,) = harness.tick()
-    real_parser = getattr(site.module, site.parser_name)
+    real_parser = site.module._SOURCE.parse
     calls = iter([ValueError("No HTML part found in email")])
 
     def _parse(raw_bytes: bytes) -> Any:
@@ -257,7 +258,7 @@ def test_unreadable_email_does_not_cost_the_rest_of_the_batch(
         return real_parser(raw_bytes)
 
     # When   the run parses them
-    with patch.object(site.module, site.parser_name, side_effect=_parse):
+    with _with_source(site, parse=_parse):
         bad, good = harness.run_requested(request)
 
     # Then   the good one is parsed and the bad one is reported and kept
