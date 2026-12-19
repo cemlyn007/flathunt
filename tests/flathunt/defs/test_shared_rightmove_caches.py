@@ -24,6 +24,7 @@ from flathunt.defs.rightmove_search.details import rightmove_property_details
 from flathunt.defs.rightmove_search.extracted_attributes import extracted_attributes
 from flathunt.models import MatchedProperty
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
+from tests.rightmove.payloads import living_costs
 
 _ID = 170448896
 _MATCHED = [MatchedProperty(property_id=_ID, commute_durations=[20])]
@@ -34,7 +35,7 @@ _CANDIDATES = [
 ]
 _DETAILS = rightmove.models.PropertyDetails.model_validate({
     "id": str(_ID),
-    "livingCosts": {"councilTaxExempt": False, "councilTaxIncluded": False},
+    "livingCosts": living_costs(),
     "text": {"description": "A flat"},
     "floorplans": [{"url": "http://x/fp.jpg"}],
 })

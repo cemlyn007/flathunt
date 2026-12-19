@@ -16,6 +16,7 @@ from flathunt.defs.rightmove_email.property_details import (
 )
 from flathunt.defs.zoopla.enriched import zoopla_details_filled, zoopla_fill_report
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
+from tests.rightmove.payloads import living_costs
 from zoopla.models import (
     AlertType,
     ZooplaListingDetail,
@@ -300,7 +301,7 @@ def _rightmove_result(
 ) -> rightmove.models.PropertyDetailsFetchResult:
     payload: dict[str, Any] = {
         "id": listing_id,
-        "livingCosts": {"councilTaxExempt": False, "councilTaxIncluded": False},
+        "livingCosts": living_costs(),
         "location": {"latitude": 51.5, "longitude": -0.1},
         "bedrooms": 2,
         "text": {"description": "A bright flat."},

@@ -11,6 +11,7 @@ import pytest
 
 import rightmove.models
 from flathunt.listings.rightmove_details import fetch_property_details
+from tests.rightmove.payloads import living_costs
 
 _DAY = 24 * 3600
 
@@ -18,7 +19,7 @@ _DAY = 24 * 3600
 def _details(listing_id: str) -> rightmove.models.PropertyDetails:
     return rightmove.models.PropertyDetails.model_validate({
         "id": listing_id,
-        "livingCosts": {"councilTaxExempt": False, "councilTaxIncluded": False},
+        "livingCosts": living_costs(),
     })
 
 
