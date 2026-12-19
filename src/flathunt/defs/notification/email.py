@@ -43,6 +43,12 @@ def _format_tenure(prop: Listing) -> str:
     return label
 
 
+_UNREAD_PAGE_NOTE = (
+    "Advert page could not be read: size, photos, floor plan and travel time "
+    "may not have been checked."
+)
+
+
 def _property_card(prop: Listing, index: int) -> str:
     address = html.escape(prop.display_address)
     price = _format_price(prop)
@@ -85,6 +91,14 @@ def _property_card(prop: Listing, index: int) -> str:
         ]
     )
 
+    note = ""
+    if not prop.page_read:
+        note = (
+            '<div style="margin: 8px 0 4px; padding: 8px 12px; background: #fff4e0; '
+            "border-left: 3px solid #e09a2b; border-radius: 3px; font-size: 13px; "
+            f'color: #6b4a10;">{_UNREAD_PAGE_NOTE}</div>'
+        )
+
     border_color = "#00aeef" if index % 2 == 0 else "#e05c5c"
     return (
         f'<div style="border: 1px solid #e0e0e0; border-left: 4px solid {border_color}; '
@@ -95,6 +109,7 @@ def _property_card(prop: Listing, index: int) -> str:
         f'<div style="font-size: 22px; font-weight: bold; color: #00aeef; margin-bottom: 12px;">'
         f"{price}</div>"
         f'<div style="margin-bottom: 4px;">{stats}</div>'
+        f"{note}"
         f"{view_button}"
         f"</div>"
     )

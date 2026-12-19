@@ -96,3 +96,17 @@ def test_one_card_per_property(count: int, heading: str) -> None:
 
     assert heading in body
     assert all(f"{i} Test Street" in body for i in range(count))
+
+
+@pytest.mark.parametrize("source", ["rightmove", "zoopla"])
+def test_listing_whose_page_was_not_read_is_marked(source: str) -> None:
+    note = (
+        "Advert page could not be read: size, photos, floor plan and travel time "
+        "may not have been checked."
+    )
+    read = _prop(source=source, page_read=True)
+    unread = _prop(source=source, page_read=False)
+
+    assert note not in build_html_email([read])
+    # Only the card it applies to carries it.
+    assert build_html_email([read, unread, read]).count(note) == 1

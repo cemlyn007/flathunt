@@ -593,6 +593,7 @@ def test_email_shows_address_and_price(pipeline: Pipeline, tmp_path: Path) -> No
     [text] = _run(pipeline, [Case(7, price=512_345)], tmp_path).emails.values()
 
     assert text.startswith("7 Test Street £512,345 ")
+    assert "could not be read" not in text
 
 
 @email_pipelines
@@ -634,6 +635,7 @@ def test_unreadable_page_leaves_a_listing_with_unknown_values(
     assert outcome.final == [1]
     assert outcome.keys == [f"{pipeline.source}:1"]
     assert outcome.emails[1].startswith("1 Test Street £512,345 ")
+    assert "Advert page could not be read" in outcome.emails[1]
 
 
 @email_pipelines
