@@ -171,13 +171,11 @@ async def get_property_ids_in_area(
         A deduplicated list of properties within the search polygon that
         satisfy ``predicate`` (if provided).
     """
-    rightmove_client = rightmove.api.Rightmove()
-    # Ensure coords limit
-    if len(coords) > MAX_RIGHTMOVE_POLYLINE_POINTS:
+
+    async def search_parts() -> list[rightmove.models.MapProperty]:
         exterior = LinearRing([(c.lon, c.lat) for c in coords])
-        sub_exteriors = _subdivide_exterior(exterior)
         results = []
-        for sub_exterior in sub_exteriors:
+        for sub_exterior in _subdivide_exterior(exterior):
             sub_coords = [LatLon(lat=y, lon=x) for x, y in sub_exterior.coords]
             results.extend(
                 property_location
@@ -194,53 +192,38 @@ async def get_property_ids_in_area(
                 if not any(result.id == property_location.id for result in results)
             )
         return results
-    else:
-        async with semaphore:
-            (
-                search_results,
-                count,
-                stopped_early,
-            ) = await rightmove_client.search_incremental(
-                rightmove.api.SearchQuery(
-                    location_identifier=rightmove.api.polyline_identifier([
-                        (c.lat, c.lon) for c in coords
-                    ]),
-                    is_fetching=True,
-                    channel=channel,
-                    sort_type=rightmove.api.SortType.MOST_RECENT,
-                    min_price=min_price or 0,
-                    max_price=max_price,
-                ),
-                seen_ids=seen_ids,
-            )
-        if not stopped_early and count > rightmove.api.SEARCH_LIST_MAX_RESULTS:
-            logger.info(
-                "Count %d > %d, subdividing (depth %d).",
-                count,
-                rightmove.api.SEARCH_LIST_MAX_RESULTS,
-                depth,
-            )
-            exterior = LinearRing([(c.lon, c.lat) for c in coords])
-            sub_exteriors = _subdivide_exterior(exterior)
-            results = []
-            for sub_exterior in sub_exteriors:
-                sub_coords = [LatLon(lat=y, lon=x) for x, y in sub_exterior.coords]
-                results.extend(
-                    property_location
-                    for property_location in await get_property_ids_in_area(
-                        sub_coords,
-                        channel=channel,
-                        depth=depth + 1,
-                        semaphore=semaphore,
-                        min_price=min_price,
-                        max_price=max_price,
-                        seen_ids=seen_ids,
-                        predicate=predicate,
-                    )
-                    if not any(result.id == property_location.id for result in results)
-                )
-            return results
-        else:
-            if predicate is not None:
-                return [p for p in search_results if predicate(p)]
-            return search_results
+
+    # Ensure coords limit
+    if len(coords) > MAX_RIGHTMOVE_POLYLINE_POINTS:
+        return await search_parts()
+
+    async with semaphore:
+        (
+            search_results,
+            count,
+            stopped_early,
+        ) = await rightmove.api.Rightmove().search_incremental(
+            rightmove.api.SearchQuery(
+                location_identifier=rightmove.api.polyline_identifier([
+                    (c.lat, c.lon) for c in coords
+                ]),
+                is_fetching=True,
+                channel=channel,
+                sort_type=rightmove.api.SortType.MOST_RECENT,
+                min_price=min_price or 0,
+                max_price=max_price,
+            ),
+            seen_ids=seen_ids,
+        )
+    if not stopped_early and count > rightmove.api.SEARCH_LIST_MAX_RESULTS:
+        logger.info(
+            "Count %d > %d, subdividing (depth %d).",
+            count,
+            rightmove.api.SEARCH_LIST_MAX_RESULTS,
+            depth,
+        )
+        return await search_parts()
+
+    if predicate is not None:
+        return [p for p in search_results if predicate(p)]
+    return search_results
