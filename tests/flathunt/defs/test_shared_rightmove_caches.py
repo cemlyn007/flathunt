@@ -17,7 +17,7 @@ from flathunt.defs.rightmove_email.property_details import (
 )
 from flathunt.defs.rightmove_search.details import rightmove_property_details
 from flathunt.defs.rightmove_search.extracted_attributes import extracted_attributes
-from flathunt.extraction.batch import (
+from flathunt.extraction.models import (
     ExtractedAttributes,
     ExtractedPropertyInfo,
     FloorPlanResult,

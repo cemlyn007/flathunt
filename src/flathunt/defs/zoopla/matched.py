@@ -3,7 +3,7 @@ from collections.abc import Iterator
 import dagster as dg
 
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.extraction.batch import ExtractedAttributes
+from flathunt.extraction.models import ExtractedAttributes
 from flathunt.listings.final import final_matches
 from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty

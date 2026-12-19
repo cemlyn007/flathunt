@@ -16,24 +16,22 @@ from flathunt.extraction.batch import (
     BATCH_POLL_BACKOFF,
     BATCH_POLL_INITIAL_DELAY,
     BATCH_POLL_MAX_DELAY,
-    DESCRIPTION_CACHE_TTL,
-    FLOOR_PLAN_CACHE_TTL,
-    SQFT_TO_SQM,
-    ExtractedAttributes,
-    ExtractedPropertyInfo,
-    ExtractionKind,
-    ExtractionRequest,
-    FloorPlanExtraction,
-    FloorPlanResult,
-    ListingExtractionInput,
-    RequestMeta,
     _parse_batch_results,
     _stream_batch_results,
-    build_description_request,
-    build_floor_plan_request,
     calculate_backoff_delay,
     extract_attributes,
     extract_json_from_response,
+)
+from flathunt.extraction.caches import DESCRIPTION_CACHE_TTL, FLOOR_PLAN_CACHE_TTL
+from flathunt.extraction.models import (
+    ExtractedAttributes,
+    ExtractedPropertyInfo,
+    FloorPlanResult,
+    ListingExtractionInput,
+)
+from flathunt.extraction.requests import (
+    ExtractionKind,
+    RequestMeta,
 )
 from flathunt.storage.cache import ModelCache
 
@@ -92,108 +90,6 @@ class TestExtractJsonFromResponse:
     def test_extract_json_from_response_passes_plain_json_through(self):
         plain = '{"total": 65.0, "units": "sq m"}'
         assert extract_json_from_response(plain) == plain
-
-
-class TestFloorPlanExtractionModel:
-    def test_is_empty_all_none(self):
-        e = FloorPlanExtraction(total=None, breakdown=None, units=None)
-        assert e.is_empty() is True
-
-    def test_is_empty_false_with_total(self):
-        e = FloorPlanExtraction(total=93.0, breakdown=None, units="sq m")
-        assert e.is_empty() is False
-
-    def test_is_empty_false_with_breakdown(self):
-        e = FloorPlanExtraction(total=None, breakdown=[45.0, 47.0], units="sq m")
-        assert e.is_empty() is False
-
-    def test_get_total_sqm_empty(self):
-        e = FloorPlanExtraction(total=None, breakdown=None, units=None)
-        assert e.get_total_sqm() is None
-
-    def test_get_breakdown_csv_empty(self):
-        e = FloorPlanExtraction(total=None, breakdown=None, units=None)
-        assert e.get_breakdown_csv() is None
-
-    def test_breakdown_only_sqm_returns_max(self):
-        e = FloorPlanExtraction(total=None, breakdown=[45.0, 47.0, 33.0], units="sq m")
-        assert e.get_total_sqm() == 47.0
-        assert e.get_breakdown_csv() == "45.0,47.0,33.0"
-
-    def test_breakdown_only_sqft_converts_to_sqm(self):
-        e = FloorPlanExtraction(total=None, breakdown=[500.0], units="sq ft")
-        total_sqm = e.get_total_sqm()
-        assert total_sqm is not None and abs(total_sqm - 46.45152) < 0.01
-
-    def test_breakdown_only_no_units_returns_none(self):
-        e = FloorPlanExtraction(total=None, breakdown=[45.0, 47.0], units=None)
-        assert e.get_total_sqm() is None
-
-    def test_get_total_sqm_sqft(self):
-        e = FloorPlanExtraction(total=1000.0, units="sq ft")
-        assert e.get_total_sqm() == pytest.approx(1000.0 * SQFT_TO_SQM)
-
-
-class TestDomainModels:
-    def test_floor_plan_result_defaults_to_none(self):
-        r = FloorPlanResult()
-        assert r.total_sqm is None and r.breakdown_csv is None
-
-    def test_extracted_property_info_has_beds_and_baths(self):
-        info = ExtractedPropertyInfo(bedrooms=2, bathrooms=1)
-        assert info.bedrooms == 2 and info.bathrooms == 1
-        assert info.tenure_type is None
-        assert info.years_remaining_on_lease is None
-
-    def test_extracted_attributes_bundles_both(self):
-        attrs = ExtractedAttributes(
-            floor_plan=FloorPlanResult(total_sqm=59.0),
-            description=ExtractedPropertyInfo(council_tax_band="C"),
-        )
-        assert attrs.floor_plan is not None
-        assert attrs.floor_plan.total_sqm == 59.0
-        assert attrs.description is not None
-        assert attrs.description.council_tax_band == "C"
-
-    def test_extraction_kind_values(self):
-        assert ExtractionKind.FLOOR_PLAN == "floor_plan"
-        assert ExtractionKind.DESCRIPTION == "description"
-
-
-class TestRequestBuilders:
-    def test_floor_plan_request_has_one_text_and_all_images(self):
-        req = build_floor_plan_request(
-            "123", [b"\xff\xd8\xff img1", b"\xff\xd8\xff img2"]
-        )
-        assert isinstance(req, ExtractionRequest)
-        assert req.meta.kind == "floor_plan"
-        assert req.meta.listing_id == "123"
-        assert req.request["custom_id"] == "fp_123"
-        params: Any = req.request["params"]
-        content: Any = next(iter(params["messages"]))["content"]
-        assert content[0]["type"] == "text"
-        image_blocks = [c for c in content if c["type"] == "image"]
-        assert len(image_blocks) == 2
-
-    def test_description_request_prompt_lists_all_fields(self):
-        req = build_description_request(
-            "123", "A lovely 2 bed flat, council tax band C."
-        )
-        assert req.meta.kind == "description"
-        assert req.request["custom_id"] == "desc_123"
-        params: Any = req.request["params"]
-        text: Any = next(iter(params["messages"]))["content"]
-        for field in (
-            "tenure_type",
-            "years_remaining_on_lease",
-            "annual_service_charge",
-            "annual_ground_rent",
-            "council_tax_band",
-            "bedrooms",
-            "bathrooms",
-            "below_ground",
-        ):
-            assert field in text
 
 
 class TestParseBatchResults:
@@ -405,42 +301,6 @@ class TestExtractAttributes:
         assert out["1"].floor_plan is None
         with pytest.raises(KeyError):
             fp_cache.get("1")
-
-
-class TestIsBelowGround:
-    @pytest.mark.parametrize(
-        "fp_signal,desc_signal,expected",
-        [
-            (True, True, True),
-            (True, None, True),
-            (None, True, True),
-            (False, False, False),
-            (False, None, False),
-            (None, False, False),
-            (None, None, None),
-            (True, False, None),
-            (False, True, None),
-        ],
-    )
-    def test_reconcile(self, fp_signal, desc_signal, expected):
-        attrs = ExtractedAttributes(
-            floor_plan=FloorPlanResult(below_ground=fp_signal),
-            description=ExtractedPropertyInfo(below_ground=desc_signal),
-        )
-        assert attrs.is_below_ground() is expected
-
-    def test_reconcile_missing_sources(self):
-        assert ExtractedAttributes().is_below_ground() is None
-
-    def test_reconcile_only_floor_plan(self):
-        attrs = ExtractedAttributes(floor_plan=FloorPlanResult(below_ground=True))
-        assert attrs.is_below_ground() is True
-
-    def test_reconcile_only_description(self):
-        attrs = ExtractedAttributes(
-            description=ExtractedPropertyInfo(below_ground=False)
-        )
-        assert attrs.is_below_ground() is False
 
 
 class TestExtractAttributesCacheSemantics:

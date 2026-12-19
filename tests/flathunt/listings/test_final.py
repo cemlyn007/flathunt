@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.extraction.batch import (
+from flathunt.extraction.models import (
     ExtractedAttributes,
     ExtractedPropertyInfo,
     FloorPlanResult,

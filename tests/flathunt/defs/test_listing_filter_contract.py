@@ -48,7 +48,7 @@ from flathunt.defs.zoopla import (
     zoopla_matched_ids,
     zoopla_matched_properties,
 )
-from flathunt.extraction.batch import (
+from flathunt.extraction.models import (
     ExtractedAttributes,
     ExtractedPropertyInfo,
     FloorPlanResult,

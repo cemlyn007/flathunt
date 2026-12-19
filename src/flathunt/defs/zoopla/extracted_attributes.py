@@ -3,12 +3,9 @@
 import dagster as dg
 
 from flathunt.defs.resources import CacheResource
-from flathunt.extraction.batch import (
-    ExtractedAttributes,
-    ListingExtractionInput,
-    extract_attributes,
-)
-from flathunt.listings.extraction import open_extraction_caches
+from flathunt.extraction.batch import extract_attributes
+from flathunt.extraction.caches import open_extraction_caches
+from flathunt.extraction.models import ExtractedAttributes, ListingExtractionInput
 from flathunt.models import MatchedProperty
 from zoopla.models import ZooplaListingFetchResult
 

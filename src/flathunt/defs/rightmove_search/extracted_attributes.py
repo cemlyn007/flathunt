@@ -4,11 +4,10 @@ import dagster as dg
 
 import rightmove.models
 from flathunt.defs.resources import CacheResource
-from flathunt.extraction.batch import ExtractedAttributes, extract_attributes
-from flathunt.listings.extraction import (
-    open_extraction_caches,
-    rightmove_extraction_input,
-)
+from flathunt.extraction.batch import extract_attributes
+from flathunt.extraction.caches import open_extraction_caches
+from flathunt.extraction.models import ExtractedAttributes
+from flathunt.listings.extraction import rightmove_extraction_input
 from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
 
