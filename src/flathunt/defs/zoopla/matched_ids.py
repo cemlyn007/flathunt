@@ -5,8 +5,8 @@ import dagster as dg
 from flathunt.commute.journey_cache import open_journey_cache
 from flathunt.commute.matching import CommuteCandidate, match_by_commute
 from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
+from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
-from zoopla.models import ZooplaListingDetail
 
 
 @dg.asset(group_name="zoopla", output_required=False)
@@ -15,7 +15,7 @@ def zoopla_matched_ids(
     queries: QueriesResource,
     tfl_resource: TflResource,
     cache: CacheResource,
-    zoopla_candidate_properties: list[ZooplaListingDetail],
+    zoopla_candidate_properties: list[Listing],
 ) -> Iterator[dg.Output[list[MatchedProperty]] | dg.AssetObservation]:
     """Filter candidate Zoopla listings by TfL commute times.
 
@@ -34,8 +34,8 @@ def zoopla_matched_ids(
     """
     matched = match_by_commute(
         [
-            CommuteCandidate(int(d.listing_id), lon=d.longitude, lat=d.latitude)
-            for d in zoopla_candidate_properties
+            CommuteCandidate(prop.id, lon=prop.longitude, lat=prop.latitude)
+            for prop in zoopla_candidate_properties
         ],
         queries.commute_dests(),
         open_journey_cache(cache.data_dir),

@@ -10,6 +10,7 @@ import pytest
 
 import rightmove.models
 from flathunt.defs.rightmove_search.details import rightmove_property_details
+from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
 
 _DAY = 24 * 3600
@@ -22,9 +23,12 @@ def _details(listing_id: str) -> rightmove.models.PropertyDetails:
     })
 
 
-def _candidate(listing_id: int) -> rightmove.models.MapProperty:
-    return rightmove.models.MapProperty.model_construct(
-        id=listing_id, property_url=f"/properties/{listing_id}#/?channel=RES_BUY"
+def _candidate(listing_id: int) -> Listing:
+    return Listing(
+        id=listing_id,
+        source="rightmove",
+        display_address="1 Test Street",
+        property_url=f"/properties/{listing_id}#/?channel=RES_BUY",
     )
 
 

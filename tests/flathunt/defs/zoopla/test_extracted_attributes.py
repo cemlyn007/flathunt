@@ -98,7 +98,7 @@ def _run(listings, batch_results, tmp_path, *, expect_submit=True):
                     context=dg.build_asset_context(),
                     cache=cache,
                     zoopla_matched_ids=matched,
-                    zoopla_candidate_properties=listings,
+                    zoopla_enriched_properties=listings,
                 ),
             )
         )

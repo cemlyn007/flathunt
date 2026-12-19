@@ -5,7 +5,7 @@ import dagster as dg
 import rightmove.models
 from flathunt.anthropic_extraction import ExtractedAttributes
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.listings.convert import from_rightmove_map, with_rightmove_details
+from flathunt.listings.convert import with_rightmove_details
 from flathunt.listings.final import final_matches
 from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
@@ -18,7 +18,7 @@ def matched_properties(
     context: dg.AssetExecutionContext,
     search_criteria: SearchCriteriaResource,
     matched_property_ids: list[MatchedProperty],
-    candidate_properties: list[rightmove.models.MapProperty],
+    candidate_properties: list[Listing],
     rightmove_property_details: dict[int, rightmove.models.PropertyDetailsFetchResult],
     extracted_attributes: dict[str, ExtractedAttributes],
 ) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
@@ -42,10 +42,8 @@ def matched_properties(
     final = final_matches(
         matched_property_ids,
         [
-            with_rightmove_details(
-                from_rightmove_map(prop), rightmove_property_details.get(prop.id)
-            )
-            for prop in candidate_properties
+            with_rightmove_details(listing, rightmove_property_details.get(listing.id))
+            for listing in candidate_properties
         ],
         extracted_attributes,
         search_criteria,

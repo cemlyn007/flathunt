@@ -9,6 +9,7 @@ from flathunt.listings.extraction import (
     open_extraction_caches,
     rightmove_extraction_input,
 )
+from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
 
 __all__ = ["extracted_attributes"]
@@ -19,7 +20,7 @@ async def extracted_attributes(
     context: dg.AssetExecutionContext,
     cache: CacheResource,
     matched_property_ids: list[MatchedProperty],
-    candidate_properties: list[rightmove.models.MapProperty],
+    candidate_properties: list[Listing],
     rightmove_property_details: dict[int, rightmove.models.PropertyDetailsFetchResult],
 ) -> dict[str, ExtractedAttributes]:
     props_by_id = {p.id: p for p in candidate_properties}

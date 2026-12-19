@@ -344,10 +344,7 @@ def _run(
 
     final = value(pipeline.final)
     return Outcome(
-        candidates=[
-            int(getattr(c, "id", None) or c.listing_id)
-            for c in value(pipeline.candidates)
-        ],
+        candidates=[c.id for c in value(pipeline.candidates)],
         final=[p.id for p in final],
         keys=[property_key(p) for p in final],
         emails={p.id: _email_text(p) for p in final},

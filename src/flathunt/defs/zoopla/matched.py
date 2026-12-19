@@ -4,11 +4,9 @@ import dagster as dg
 
 from flathunt.anthropic_extraction import ExtractedAttributes
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.listings.convert import from_zoopla
 from flathunt.listings.final import final_matches
 from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
-from zoopla.models import ZooplaListingDetail
 
 __all__ = ["zoopla_matched_properties"]
 
@@ -18,7 +16,7 @@ def zoopla_matched_properties(
     context: dg.AssetExecutionContext,
     search_criteria: SearchCriteriaResource,
     zoopla_matched_ids: list[MatchedProperty],
-    zoopla_candidate_properties: list[ZooplaListingDetail],
+    zoopla_candidate_properties: list[Listing],
     zoopla_extracted_attributes: dict[str, ExtractedAttributes],
 ) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
     """Complete the matched Zoopla listings and apply the final filters.
@@ -39,7 +37,7 @@ def zoopla_matched_properties(
     """
     final = final_matches(
         zoopla_matched_ids,
-        map(from_zoopla, zoopla_candidate_properties),
+        zoopla_candidate_properties,
         zoopla_extracted_attributes,
         search_criteria,
         context.log,

@@ -20,9 +20,9 @@ async def zoopla_extracted_attributes(
     context: dg.AssetExecutionContext,
     cache: CacheResource,
     zoopla_matched_ids: list[MatchedProperty],
-    zoopla_candidate_properties: list[ZooplaListingDetail],
+    zoopla_enriched_properties: list[ZooplaListingDetail],
 ) -> dict[str, ExtractedAttributes]:
-    detail_by_id = {d.listing_id: d for d in zoopla_candidate_properties}
+    detail_by_id = {d.listing_id: d for d in zoopla_enriched_properties}
     caches = open_extraction_caches(cache.data_dir, prefix="zoopla_")
 
     inputs: list[ListingExtractionInput] = []

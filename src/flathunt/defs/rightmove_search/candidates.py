@@ -12,8 +12,10 @@ from shapely.ops import unary_union
 import rightmove.models
 from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource, SearchCriteriaResource
-from flathunt.filters import check_property_size
 from flathunt.geometry import poly_bng_to_wgs84, poly_bng_to_wgs84_coords
+from flathunt.listings.convert import from_rightmove_map
+from flathunt.listings.filters import has_required_features
+from flathunt.listings.model import Listing
 from flathunt.property_search import (
     count_tiles,
     fetch_properties_within_optimal_regions,
@@ -24,30 +26,15 @@ logger = logging.getLogger(__name__)
 _SEEN_IDS_DB = "seen_property_ids.db"
 
 
-def _candidate_predicate(
-    p: rightmove.models.MapProperty,
-    search_criteria: SearchCriteriaResource,
+def _is_candidate(
+    prop: rightmove.models.MapProperty, search_criteria: SearchCriteriaResource
 ) -> bool:
-    """Return True if *p* passes the cheap candidate filter.
+    """Return whether a search result is worth keeping.
 
-    A ``None`` value for ``number_of_images`` or ``number_of_floorplans``
-    is treated as *unknown* and does NOT cause rejection — the property is
-    kept so that downstream extraction can fill in the details.
-    ``property_url`` is a hard gate: a property without a URL is unusable.
+    Without a URL, neither the detail page nor the email can link to it.
     """
-    return (
-        p.property_url is not None
-        and check_property_size(p, search_criteria.min_square_meters)
-        and (
-            p.number_of_images is None
-            or p.number_of_images > 2
-            or not search_criteria.has_images
-        )
-        and (
-            p.number_of_floorplans is None
-            or p.number_of_floorplans > 0
-            or not search_criteria.has_floorplans
-        )
+    return prop.property_url is not None and has_required_features(
+        from_rightmove_map(prop), search_criteria
     )
 
 
@@ -81,7 +68,7 @@ def candidate_properties(
     search_criteria: SearchCriteriaResource,
     cache: CacheResource,
     isochrone_intersection: list[Polygon],
-) -> Iterator[dg.Output[list[rightmove.models.MapProperty]] | dg.AssetObservation]:
+) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
     """Fetch and filter Rightmove properties within the isochrone intersection area.
 
     Tiles the bounding box of the intersection polygons and queries Rightmove
@@ -103,8 +90,8 @@ def candidate_properties(
             asset defining the search area.
 
     Returns:
-        A list of :class:`rightmove.models.MapProperty` objects that satisfy
-        all configured constraints and lie within the intersection area.
+        The listings that satisfy all configured constraints and lie within the
+        intersection area.
     """
     non_empty = [p for p in isochrone_intersection if not p.is_empty]
     if not non_empty:
@@ -128,7 +115,7 @@ def candidate_properties(
     logger.info("Loaded %d previously seen property ID(s).", len(seen_ids))
 
     def predicate(p: rightmove.models.MapProperty) -> bool:
-        return _candidate_predicate(p, search_criteria)
+        return _is_candidate(p, search_criteria)
 
     logger.info(
         "Fetching %s properties within %d intersection polygon(s).",
@@ -175,4 +162,4 @@ def candidate_properties(
     if not properties:
         yield dg.AssetObservation(asset_key=context.asset_key, metadata=metadata)
         return
-    yield dg.Output(properties, metadata=metadata)
+    yield dg.Output(list(map(from_rightmove_map, properties)), metadata=metadata)
