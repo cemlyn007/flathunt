@@ -49,14 +49,15 @@ def notify_new_properties(
         return
 
     db_path = Path(cache.data_dir) / NOTIFIED_IDS_DB
-    already_notified = load_notified_ids(db_path)
-    new_properties = [p for p in properties if property_key(p) not in already_notified]
+    notified_ids = load_notified_ids(db_path)
+    new_properties = [p for p in properties if property_key(p) not in notified_ids]
     n = len(new_properties)
+    already_notified_count = len(properties) - n
     context.log.info(
-        "%d %s properties, %d IDs already notified across all pipelines, %d new.",
+        "%d %s properties, %d already notified, %d new.",
         len(properties),
         label,
-        len(already_notified),
+        already_notified_count,
         n,
     )
 
@@ -76,7 +77,6 @@ def notify_new_properties(
 
     context.add_output_metadata({
         "total_count": len(properties),
-        # Every ID in the shared database, not just those among `properties`.
-        "already_notified_count": len(already_notified),
+        "already_notified_count": already_notified_count,
         "new_count": n,
     })
