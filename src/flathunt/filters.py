@@ -3,7 +3,7 @@ from typing import Literal
 
 import rightmove.models
 import rightmove.price
-from flathunt.coords import CommuteDest
+from flathunt.commute.coords import CommuteDest
 from flathunt.listings.convert import from_rightmove_map
 from flathunt.listings.filters import MIN_PHOTOS, check_size
 

@@ -5,7 +5,7 @@ import logging
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from flathunt.coords import CommuteDest
+from flathunt.commute.coords import CommuteDest
 from flathunt.filters import within_commute_limits
 from flathunt.models import MatchedProperty
 from flathunt.property_search import get_commute_durations

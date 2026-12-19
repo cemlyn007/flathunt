@@ -18,7 +18,7 @@ from scipy.sparse import coo_matrix, csr_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import KDTree
 
-from flathunt.geometry import wgs84_to_bng
+from flathunt.commute.geometry import wgs84_to_bng
 
 # scipy.sparse.csgraph reads a stored 0.0 as "no edge", so zero-duration edges would
 # silently vanish from the network.  Durations are clamped to this instead.

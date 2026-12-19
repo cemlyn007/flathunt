@@ -9,7 +9,7 @@ from shapely.geometry import box as shapely_box
 
 import rightmove.api as rm_api
 import rightmove.models
-from flathunt.coords import CommuteDest, LatLon
+from flathunt.commute.coords import CommuteDest, LatLon
 from flathunt.filters import (
     filter_by_commute,
     filter_properties_by_budget_and_features,

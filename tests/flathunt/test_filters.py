@@ -1,7 +1,7 @@
 """Tests for flathunt.filters - null-safety of the commute filter."""
 
 import rightmove.models
-from flathunt.coords import CommuteDest
+from flathunt.commute.coords import CommuteDest
 from flathunt.filters import filter_by_commute
 
 # ---------------------------------------------------------------------------

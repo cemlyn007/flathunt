@@ -3,7 +3,7 @@ import math
 import pytest
 from shapely.geometry.polygon import LinearRing
 
-from flathunt.isochrone import find_min_simplify_tolerance
+from flathunt.commute.isochrone import find_min_simplify_tolerance
 
 
 def make_ring(n_points: int) -> LinearRing:

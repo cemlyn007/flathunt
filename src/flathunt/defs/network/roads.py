@@ -6,9 +6,9 @@ import numpy.typing as npt
 import shapely
 from pyproj import Transformer
 
+from flathunt.commute.geometry import BNG
+from flathunt.commute.graph import TransportGraph, build_graph
 from flathunt.defs.network.sources import roads_shapefile
-from flathunt.geometry import BNG
-from flathunt.graph import TransportGraph, build_graph
 
 _LINESTRING_TYPE_ID = 1
 

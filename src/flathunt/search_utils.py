@@ -12,8 +12,8 @@ import rightmove.models
 import tfl.api
 import tfl.exceptions
 import tfl.models
-from flathunt.coords import LatLon
-from flathunt.isochrone import find_min_simplify_tolerance
+from flathunt.commute.coords import LatLon
+from flathunt.commute.isochrone import find_min_simplify_tolerance
 
 logger = logging.getLogger(__name__)
 

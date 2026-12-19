@@ -16,8 +16,8 @@ that station-to-station edges are excluded when splitting into walkable regions.
 import numpy as np
 import shapely
 
-from flathunt.geometry import wgs84_to_bng
-from flathunt.graph import (
+from flathunt.commute.geometry import wgs84_to_bng
+from flathunt.commute.graph import (
     GraphIndex,
     build_graph,
     intersect,

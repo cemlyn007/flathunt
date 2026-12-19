@@ -6,7 +6,7 @@ import shapely
 from pyproj import Transformer
 from shapely import Polygon
 
-from flathunt.coords import LatLon
+from flathunt.commute.coords import LatLon
 
 # Coordinate system constants
 WGS84 = "EPSG:4326"

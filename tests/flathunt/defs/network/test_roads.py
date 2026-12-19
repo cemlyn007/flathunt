@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 import shapely
 
+from flathunt.commute.geometry import WGS84, wgs84_to_bng
 from flathunt.defs.network.roads import create_roads_graph
-from flathunt.geometry import WGS84, wgs84_to_bng
 
 
 def _roads() -> np.ndarray:

@@ -5,9 +5,15 @@ from typing import cast
 import dagster as dg
 from shapely.geometry.polygon import Polygon
 
+from flathunt.commute.graph import (
+    GraphIndex,
+    TransportGraph,
+    intersect,
+    isochrone,
+    make_poly,
+)
+from flathunt.commute.isochrone import EDGE_BUFFER, NODE_BUFFER
 from flathunt.defs.resources import QueriesResource
-from flathunt.graph import GraphIndex, TransportGraph, intersect, isochrone, make_poly
-from flathunt.isochrone import EDGE_BUFFER, NODE_BUFFER
 
 logger = logging.getLogger(__name__)
 

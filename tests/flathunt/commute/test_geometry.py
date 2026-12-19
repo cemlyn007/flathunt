@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import shapely
 
-from flathunt.geometry import (
+from flathunt.commute.geometry import (
     poly_bng_to_wgs84,
     poly_bng_to_wgs84_coords,
     wgs84_to_bng,

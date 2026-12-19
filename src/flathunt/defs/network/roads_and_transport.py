@@ -2,7 +2,7 @@ import dagster as dg
 import numpy as np
 from scipy.spatial import KDTree
 
-from flathunt.graph import TransportGraph, build_graph
+from flathunt.commute.graph import TransportGraph, build_graph
 
 
 class Config(dg.Config):

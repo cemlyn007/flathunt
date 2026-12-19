@@ -3,7 +3,7 @@ from pathlib import Path
 
 from shapely.geometry.polygon import LinearRing, Polygon
 
-from flathunt.graph import GraphIndex, TransportGraph
+from flathunt.commute.graph import GraphIndex, TransportGraph
 
 NODE_BUFFER = 0
 EDGE_BUFFER = 25

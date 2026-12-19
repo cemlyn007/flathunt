@@ -10,9 +10,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from flathunt.commute.coords import CommuteDest
 from flathunt.commute.journey_cache import open_journey_cache
 from flathunt.commute.matching import CommuteCandidate, match_by_commute
-from flathunt.coords import CommuteDest
 from flathunt.models import MatchedProperty
 from flathunt.storage.cache import ModelCache
 

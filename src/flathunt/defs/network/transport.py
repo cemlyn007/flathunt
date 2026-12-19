@@ -14,10 +14,10 @@ from pydantic import Field
 import tfl.api
 import tfl.exceptions
 import tfl.models
+from flathunt.commute.geometry import wgs84_to_bng_array
+from flathunt.commute.graph import Bounds, TransportGraph, build_graph
 from flathunt.defs.network.sources import tfl_network_topology
 from flathunt.defs.resources import TflResource
-from flathunt.geometry import wgs84_to_bng_array
-from flathunt.graph import Bounds, TransportGraph, build_graph
 
 logger = logging.getLogger(__name__)
 
