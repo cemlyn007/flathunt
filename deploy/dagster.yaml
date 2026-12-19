@@ -12,3 +12,8 @@
 run_queue:
   max_user_code_failure_retries: 10
   user_code_failure_retry_delay: 30
+  # One run at a time. Every run stores its asset outputs under the same
+  # paths, so two overlapping runs of a job can read each other's data: a run
+  # still extracting attributes would pick up the candidates of a run that
+  # started after it, and its own listings would never be notified.
+  max_concurrent_runs: 1
