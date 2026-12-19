@@ -3,6 +3,10 @@ from enum import StrEnum
 
 from pydantic import BaseModel
 
+# Zoopla shows at most this many listings in one alert email, whatever number
+# the subject announces.
+MAX_LISTINGS_PER_ALERT_EMAIL = 10
+
 
 class AlertType(StrEnum):
     PRICE_REDUCED = "price_reduced"
@@ -29,6 +33,24 @@ class ZooplaPropertyAlert(BaseModel):
     received_at: datetime
     alert_type: AlertType
     properties: list[ZooplaProperty]
+    # How many listings the email says it reports (from its subject or
+    # headline); None when it does not say.
+    declared_count: int | None = None
+    # Distinct listing IDs linked anywhere in the email, counted without
+    # relying on its layout. Includes "similar properties" suggestions.
+    linked_listing_count: int = 0
+
+    @property
+    def missing_count(self) -> int:
+        """Listings the email reports that the parser did not return.
+
+        Non-zero means the parser no longer matches Zoopla's email layout.
+        """
+        if self.declared_count is not None:
+            expected = min(self.declared_count, MAX_LISTINGS_PER_ALERT_EMAIL)
+        else:
+            expected = 1 if self.linked_listing_count else 0
+        return max(0, expected - len(self.properties))
 
 
 class ZooplaListingDetail(BaseModel):

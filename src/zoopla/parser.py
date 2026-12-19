@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from zoopla.models import (
     AlertType,
@@ -20,14 +20,16 @@ from zoopla.models import (
 
 logger = logging.getLogger(__name__)
 
-_CARD_STYLE = re.compile(
-    r"border-left.*border-top.*border-right.*border-radius.*8px 8px 0px 0px"
-)
 _LISTING_URL = re.compile(r"zoopla\.co\.uk/(?:for-sale|new-homes)/details/\d+")
 _LISTING_ID = re.compile(r"/details/(\d+)/")
 _PRICE_AMOUNT = re.compile(r"£([\d,]+)")
 _AGENT_LOGO = re.compile(r"agent_logo")
 _PHONE_HREF = re.compile(r"^tel:")
+_PROPERTY_TYPE = re.compile(r"\b(?:for sale|to rent)\b")
+_REDUCED = "Reduced by"
+_COUNT = re.compile(r"\d+")
+_SIMILAR_HEADING = re.compile(r"^\s*similar properties", re.IGNORECASE)
+_HEADING_TAGS = ("h1", "h2", "h3", "h4", "p")
 
 
 def _parse_price(text: str) -> int | None:
@@ -42,92 +44,164 @@ def _extract_listing_id(url: str) -> str | None:
     return match.group(1) if match else None
 
 
+def _href(tag: Tag) -> str:
+    value = tag.get("href")
+    return value if isinstance(value, str) else ""
+
+
+def _src(tag: Tag | None) -> str | None:
+    value = tag.get("src") if tag is not None else None
+    return value if isinstance(value, str) else None
+
+
+def _listing_links(node: Tag) -> list[Tag]:
+    return [a for a in node.find_all("a", href=_LISTING_URL) if isinstance(a, Tag)]
+
+
+def _similar_listing_ids(soup: BeautifulSoup) -> set[str]:
+    """IDs of listings shown under a "Similar properties nearby" heading.
+
+    Those are Zoopla's suggestions, not matches for the saved search, so they
+    are not part of the alert.  A listing that is also a genuine match appears
+    before the heading too and is kept.
+    """
+    heading = next(
+        (
+            tag
+            for tag in soup.find_all(_HEADING_TAGS)
+            if _SIMILAR_HEADING.match(tag.get_text())
+        ),
+        None,
+    )
+    if heading is None:
+        return set()
+    after = {
+        _extract_listing_id(_href(a))
+        for a in heading.find_all_next("a", href=_LISTING_URL)
+        if isinstance(a, Tag)
+    }
+    before = {
+        _extract_listing_id(_href(a))
+        for a in heading.find_all_previous("a", href=_LISTING_URL)
+        if isinstance(a, Tag)
+    }
+    return {i for i in after - before if i is not None}
+
+
+def _card_for(link: Tag, listing_id: str) -> Tag:
+    """The largest element around ``link`` that mentions only this listing.
+
+    Zoopla restyles its alert emails without notice, so cards are located from
+    the listing links they must contain rather than from their markup.
+    """
+    card = link
+    for parent in link.parents:
+        ids = {_extract_listing_id(_href(a)) for a in _listing_links(parent)}
+        if ids != {listing_id}:
+            break
+        card = parent
+    return card
+
+
+def _parse_card(card: Tag, link: Tag, listing_id: str) -> ZooplaProperty:
+    texts = [t for t in card.stripped_strings if t]
+
+    price_text = next((t for t in texts if "£" in t and _REDUCED not in t), "")
+    reduction_text = next((t for t in texts if _REDUCED in t), None)
+
+    property_type: str | None = None
+    address: str | None = None
+    type_index = next(
+        (i for i, t in enumerate(texts) if _PROPERTY_TYPE.search(t)), None
+    )
+    if type_index is not None:
+        property_type = texts[type_index]
+        if type_index + 1 < len(texts):
+            address = texts[type_index + 1]
+    else:
+        # Digest cards carry no "… for sale" line: the address is the last
+        # linked text, after the price and the bedroom count.
+        linked = [
+            text
+            for a in _listing_links(card)
+            if (text := a.get_text(strip=True)) and "£" not in text
+        ]
+        if len(linked) > 1:
+            address = linked[-1]
+
+    image_link = next((a for a in _listing_links(card) if a.find("img")), None)
+    image = image_link.find("img") if image_link is not None else None
+
+    # The agent row sits inside the card in newer templates and in the table row
+    # after it in older ones.
+    scopes: list[Tag] = [card]
+    row = card if card.name == "tr" else card.find_parent("tr")
+    next_row = row.find_next_sibling("tr") if row is not None else None
+    if isinstance(next_row, Tag) and not _listing_links(next_row):
+        scopes.append(next_row)
+
+    agent_logo_url: str | None = None
+    agent_phone: str | None = None
+    for scope in scopes:
+        if agent_logo_url is None:
+            logo = scope.find("img", src=_AGENT_LOGO)
+            agent_logo_url = _src(logo if isinstance(logo, Tag) else None)
+        if agent_phone is None:
+            phone = scope.find("a", href=_PHONE_HREF)
+            if isinstance(phone, Tag):
+                agent_phone = _href(phone)[len("tel:") :].strip() or None
+
+    return ZooplaProperty(
+        listing_id=listing_id,
+        url=_href(link).split("?")[0],
+        image_url=_src(image if isinstance(image, Tag) else None),
+        price_gbp=_parse_price(price_text),
+        price_text=price_text,
+        reduction_gbp=_parse_price(reduction_text) if reduction_text else None,
+        reduction_text=reduction_text,
+        property_type=property_type,
+        address=address,
+        agent_logo_url=agent_logo_url,
+        agent_phone=agent_phone,
+    )
+
+
 def parse_zoopla_alert_html(html: str) -> list[ZooplaProperty]:
+    """Parse every listing a Zoopla alert email reports, in document order.
+
+    Listings under a "Similar properties nearby" heading are left out.
+    """
     soup = BeautifulSoup(html, "html.parser")
-    listing_tds = soup.find_all("td", style=_CARD_STYLE)
+    similar = _similar_listing_ids(soup)
 
     properties: list[ZooplaProperty] = []
-    for td in listing_tds:
-        listing_id: str | None = None
-        url: str | None = None
-        image_url: str | None = None
-        price_gbp: int | None = None
-        price_text: str = ""
-        reduction_gbp: int | None = None
-        reduction_text: str | None = None
-        property_type: str | None = None
-        address: str | None = None
-        agent_logo_url: str | None = None
-        agent_phone: str | None = None
-
-        img_link = td.find("a", href=_LISTING_URL)
-        if img_link:
-            href_value = img_link.get("href")
-            # href is a single-valued attribute, should be str | None
-            if isinstance(href_value, str):
-                url = href_value.split("?")[0]
-                listing_id = _extract_listing_id(href_value)
-            img = img_link.find("img")
-            if img:
-                src_value = img.get("src")
-                # src is a single-valued attribute, should be str | None
-                if isinstance(src_value, str):
-                    image_url = src_value
-
-        h3 = td.find("h3")
-        if h3:
-            price_text = h3.get_text(strip=True)
-            price_gbp = _parse_price(price_text)
-
-        for p in td.find_all("p"):
-            text = p.get_text(strip=True)
-            if "Reduced by" in text:
-                reduction_text = text
-                reduction_gbp = _parse_price(text)
-            elif "for sale" in text or "to rent" in text:
-                strong = p.find("strong")
-                if strong:
-                    property_type = strong.get_text(strip=True)
-                span = p.find("span")
-                if span:
-                    address = span.get_text(strip=True)
-
-        parent_tr = td.find_parent("tr")
-        if parent_tr:
-            next_tr = parent_tr.find_next_sibling("tr")
-            if next_tr:
-                agent_img = next_tr.find("img", src=_AGENT_LOGO)
-                if agent_img:
-                    agent_src_value = agent_img.get("src")
-                    # src is a single-valued attribute, should be str | None
-                    if isinstance(agent_src_value, str):
-                        agent_logo_url = agent_src_value
-                phone_link = next_tr.find("a", href=_PHONE_HREF)
-                if phone_link:
-                    phone_text = phone_link.get_text(strip=True)
-                    agent_phone = phone_text or None
-
-        if listing_id is None or url is None:
-            logger.warning("Skipping listing card with missing id or url")
+    seen: set[str] = set()
+    for link in _listing_links(soup):
+        listing_id = _extract_listing_id(_href(link))
+        if listing_id is None or listing_id in seen or listing_id in similar:
             continue
-
-        properties.append(
-            ZooplaProperty(
-                listing_id=listing_id,
-                url=url,
-                image_url=image_url,
-                price_gbp=price_gbp,
-                price_text=price_text,
-                reduction_gbp=reduction_gbp,
-                reduction_text=reduction_text,
-                property_type=property_type,
-                address=address,
-                agent_logo_url=agent_logo_url,
-                agent_phone=agent_phone,
-            )
-        )
-
+        seen.add(listing_id)
+        properties.append(_parse_card(_card_for(link, listing_id), link, listing_id))
     return properties
+
+
+def _declared_count(subject: str, html: str) -> int | None:
+    """How many listings the email announces, from its subject or headline."""
+    match = _COUNT.search(subject)
+    if match is None:
+        headline = BeautifulSoup(html, "html.parser").find("h1")
+        match = _COUNT.search(headline.get_text()) if headline else None
+    return int(match.group()) if match else None
+
+
+def count_zoopla_alert_listing_ids(html: str) -> int:
+    """Count distinct listing IDs linked anywhere in an alert email.
+
+    Deliberately independent of the HTML structure, so it keeps working when
+    the parser does not: a non-zero count beside zero parsed properties means
+    the email layout has changed.
+    """
+    return len(set(_LISTING_ID.findall(html)))
 
 
 def parse_zoopla_alert_email(raw_bytes: bytes) -> ZooplaPropertyAlert:
@@ -172,6 +246,8 @@ def parse_zoopla_alert_email(raw_bytes: bytes) -> ZooplaPropertyAlert:
         received_at=received_at,
         alert_type=alert_type,
         properties=properties,
+        declared_count=_declared_count(subject, html_content),
+        linked_listing_count=count_zoopla_alert_listing_ids(html_content),
     )
 
 

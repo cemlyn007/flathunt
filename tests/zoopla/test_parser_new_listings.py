@@ -168,14 +168,12 @@ def test_all_properties_have_agent_logo(parsed_alert) -> None:  # type: ignore[n
         )
 
 
-def test_no_properties_have_agent_phone(parsed_alert) -> None:  # type: ignore[no-untyped-def]
+def test_all_properties_have_agent_phone(parsed_alert) -> None:  # type: ignore[no-untyped-def]
     # Given  the parsed new listings alert
     # When   each property is inspected
-    # Then   agent_phone is None for every property (no tel: links in this email format)
+    # Then   agent_phone comes from the tel: link, whose visible text is an icon
     for prop in parsed_alert.properties:
-        assert prop.agent_phone is None, (
-            f"unexpected agent_phone={prop.agent_phone!r} for {prop.listing_id}"
-        )
+        assert prop.agent_phone, f"agent_phone missing for {prop.listing_id}"
 
 
 def test_all_properties_have_image(parsed_alert) -> None:  # type: ignore[no-untyped-def]
