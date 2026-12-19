@@ -2,7 +2,7 @@
 """One-shot IMAP recovery: clear ``\\Seen`` on emails whose Dagster runs failed.
 
 The Zoopla and Rightmove email sensors mark alert emails as IMAP-seen *before*
-the run executes (see ``src/flathunt/defs/{zoopla,rightmove_email}/alerts.py``).
+the run executes (see ``src/flathunt/defs/alert_stage.py``).
 When a downstream step then fails, the emails stay marked seen and the sensor
 never retries them — those listings are silently dropped.
 

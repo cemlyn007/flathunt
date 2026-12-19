@@ -62,7 +62,7 @@ class TestRightmoveEmailSensor:
     ) -> None:
         checker = mock_checker([])
         with patch(
-            "flathunt.defs.rightmove_email.alerts.AlertInboxChecker",
+            "flathunt.defs.alert_stage.AlertInboxChecker",
             return_value=checker,
         ):
             ctx = dg.build_sensor_context(
@@ -86,7 +86,7 @@ class TestRightmoveEmailSensor:
         #       rightmove_property_alerts op
         checker = mock_checker([raw_email])
         with patch(
-            "flathunt.defs.rightmove_email.alerts.AlertInboxChecker",
+            "flathunt.defs.alert_stage.AlertInboxChecker",
             return_value=checker,
         ):
             ctx = dg.build_sensor_context(
@@ -111,7 +111,7 @@ class TestRightmoveEmailSensor:
     ) -> None:
         checker = mock_checker([raw_email])
         with patch(
-            "flathunt.defs.rightmove_email.alerts.AlertInboxChecker",
+            "flathunt.defs.alert_stage.AlertInboxChecker",
             return_value=checker,
         ):
             ctx = dg.build_sensor_context(
