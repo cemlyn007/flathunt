@@ -71,5 +71,5 @@ class StopPointDetail(TflModel):
 
 
 # Type adapter for parsing an array of StopPointDetail directly
-# Use this to parse the response from /StopPoint/Mode/{mode}
+# Use this to parse the response from /Line/{id}/StopPoints
 StopPointList = pydantic.TypeAdapter(list[StopPointDetail])
