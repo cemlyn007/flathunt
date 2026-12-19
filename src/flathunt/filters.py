@@ -74,6 +74,25 @@ def filter_properties_by_budget_and_features(
     ]
 
 
+def within_commute_limits(
+    durations: Sequence[int | None], queries: Sequence[CommuteDest]
+) -> bool:
+    """Check whether no known commute duration exceeds its query's maximum.
+
+    Args:
+        durations: Commute durations (minutes) aligned with ``queries``.
+            ``None`` indicates an unknown duration, which never fails the check.
+        queries: Commute destinations with their time limits.
+
+    Returns:
+        ``False`` if any known duration is over its limit, otherwise ``True``.
+    """
+    return not any(
+        d is not None and d > query.max_duration
+        for d, query in zip(durations, queries, strict=True)
+    )
+
+
 def filter_by_commute(
     properties: Sequence[rightmove.models.MapProperty],
     durations: Sequence[Sequence[int | None]],
@@ -96,8 +115,5 @@ def filter_by_commute(
     return [
         (prop, prop_durations)
         for prop, prop_durations in zip(properties, durations, strict=True)
-        if not any(
-            d is not None and d > query.max_duration
-            for d, query in zip(prop_durations, queries, strict=True)
-        )
+        if within_commute_limits(prop_durations, queries)
     ]
