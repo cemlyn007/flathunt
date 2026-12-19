@@ -6,9 +6,9 @@ from unittest.mock import MagicMock, patch
 import dagster as dg
 import pytest
 
-from flathunt.alert_inbox import RawAlertEmail
 from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.rightmove_email.alerts import rightmove_email_sensor
+from flathunt.sources.alert_inbox import RawAlertEmail
 
 _FIXTURES = Path(__file__).parent.parent / "rightmove" / "fixtures"
 

@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 import rightmove.models
-from flathunt.listings.extraction import (
+from flathunt.sources.rightmove.extraction import (
     rightmove_extraction_input,
     rightmove_needs_description,
 )

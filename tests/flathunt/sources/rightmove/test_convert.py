@@ -6,7 +6,7 @@ from typing import Any, ClassVar
 import pytest
 
 import rightmove.models
-from flathunt.listings.convert import (
+from flathunt.sources.rightmove.convert import (
     from_rightmove_email,
     from_rightmove_map,
     from_zoopla,

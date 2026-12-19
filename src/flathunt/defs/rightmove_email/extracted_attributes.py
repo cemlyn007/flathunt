@@ -8,7 +8,7 @@ from flathunt.defs.resources import CacheResource
 from flathunt.extraction.batch import extract_attributes
 from flathunt.extraction.caches import open_extraction_caches
 from flathunt.extraction.models import ExtractedAttributes
-from flathunt.listings.extraction import rightmove_extraction_input
+from flathunt.sources.rightmove.extraction import rightmove_extraction_input
 
 __all__ = ["rightmove_email_extracted_attributes"]
 

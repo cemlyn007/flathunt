@@ -5,8 +5,8 @@ import rightmove.models
 import rightmove.price
 from flathunt.commute.coords import CommuteDest
 from flathunt.commute.matching import within_commute_limits
-from flathunt.listings.convert import from_rightmove_map
 from flathunt.listings.filters import MIN_PHOTOS, check_size
+from flathunt.sources.rightmove.convert import from_rightmove_map
 
 # ============================================================================
 # Simple filter functions - public APIs

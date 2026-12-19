@@ -155,7 +155,7 @@ def test_filter_candidates_logs_why_each_listing_was_excluded(
 def test_model_and_filters_load_no_heavy_modules() -> None:
     """The email jobs load them on every run, on a Raspberry Pi."""
     code = (
-        "import sys, flathunt.listings.filters, flathunt.listings.convert;"
+        "import sys, flathunt.listings.filters, flathunt.sources.rightmove.convert;"
         "print({'dagster', 'anthropic', 'geopandas', 'pandas'} & set(sys.modules))"
     )
     loaded = subprocess.run(

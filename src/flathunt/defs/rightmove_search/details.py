@@ -7,7 +7,7 @@ import rightmove.models
 from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.resources import CacheResource
 from flathunt.listings.model import Listing
-from flathunt.listings.rightmove_details import fetch_property_details
+from flathunt.sources.rightmove.details import fetch_property_details
 
 
 @dg.asset(group_name="rightmove_search")

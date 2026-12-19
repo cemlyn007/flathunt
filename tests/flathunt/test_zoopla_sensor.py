@@ -7,13 +7,13 @@ from unittest.mock import MagicMock, call, patch
 import dagster as dg
 import pytest
 
-from flathunt.alert_inbox import RawAlertEmail
 from flathunt.defs.alert_stage import AlertsConfig
 from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.zoopla.alerts import (
     zoopla_email_sensor,
     zoopla_property_alerts,
 )
+from flathunt.sources.alert_inbox import RawAlertEmail
 from zoopla.models import AlertType, ZooplaPropertyAlert
 
 _FIXTURES = Path(__file__).parent.parent / "zoopla" / "fixtures"

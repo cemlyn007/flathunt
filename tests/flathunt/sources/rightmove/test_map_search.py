@@ -12,12 +12,12 @@ from flathunt.filters import (
     filter_by_commute,
     filter_properties_by_budget_and_features,
 )
-from flathunt.property_search import (
+from flathunt.sources.rightmove.area_search import get_property_ids_in_area
+from flathunt.sources.rightmove.map_search import (
     DEFAULT_ACTIVE_PROPERTY_TILE_CACHE_TTL,
     DEFAULT_INACTIVE_PROPERTY_TILE_CACHE_TTL,
     get_property_ids_in_area_cached,
 )
-from flathunt.search_utils import get_property_ids_in_area
 from flathunt.storage.cache import ModelCache
 
 # ---------------------------------------------------------------------------
@@ -269,7 +269,7 @@ async def test_get_property_ids_in_area_predicate_filters_results():
     prop_fail = make_property(id=2, number_of_images=1)
 
     with patch(
-        "flathunt.search_utils.rightmove.api.Rightmove.search_incremental",
+        "flathunt.sources.rightmove.area_search.rightmove.api.Rightmove.search_incremental",
         new=AsyncMock(return_value=([prop_pass, prop_fail], 2, False)),
     ):
         semaphore = asyncio.Semaphore(1)
@@ -288,7 +288,7 @@ async def test_get_property_ids_in_area_no_predicate_returns_all():
     props = [make_property(id=1), make_property(id=2)]
 
     with patch(
-        "flathunt.search_utils.rightmove.api.Rightmove.search_incremental",
+        "flathunt.sources.rightmove.area_search.rightmove.api.Rightmove.search_incremental",
         new=AsyncMock(return_value=(props, 2, False)),
     ):
         semaphore = asyncio.Semaphore(1)
@@ -307,7 +307,7 @@ async def test_get_property_ids_in_area_stopped_early_skips_subdivision():
     props = [make_property(id=i) for i in range(5)]
 
     with patch(
-        "flathunt.search_utils.rightmove.api.Rightmove.search_incremental",
+        "flathunt.sources.rightmove.area_search.rightmove.api.Rightmove.search_incremental",
         new=AsyncMock(return_value=(props, rm_api.SEARCH_LIST_MAX_RESULTS + 1, True)),
     ):
         semaphore = asyncio.Semaphore(1)
@@ -380,13 +380,13 @@ async def test_get_property_ids_in_area_cached_refetches_stale_non_empty_tile():
     )
 
     with (
-        patch("flathunt.property_search.time.time", return_value=now),
+        patch("flathunt.sources.rightmove.map_search.time.time", return_value=now),
         patch(
-            "flathunt.property_search.get_tiles_covering_polygon",
+            "flathunt.sources.rightmove.map_search.get_tiles_covering_polygon",
             return_value=[("tile", tile_coords)],
         ),
         patch(
-            "flathunt.property_search.get_property_ids_in_area",
+            "flathunt.sources.rightmove.map_search.get_property_ids_in_area",
             new=AsyncMock(return_value=[prop_fresh]),
         ) as get_property_ids_in_area,
     ):
@@ -422,13 +422,13 @@ async def test_get_property_ids_in_area_cached_keeps_empty_tile_for_longer():
     )
 
     with (
-        patch("flathunt.property_search.time.time", return_value=now),
+        patch("flathunt.sources.rightmove.map_search.time.time", return_value=now),
         patch(
-            "flathunt.property_search.get_tiles_covering_polygon",
+            "flathunt.sources.rightmove.map_search.get_tiles_covering_polygon",
             return_value=[("tile", tile_coords)],
         ),
         patch(
-            "flathunt.property_search.get_property_ids_in_area",
+            "flathunt.sources.rightmove.map_search.get_property_ids_in_area",
             new=AsyncMock(return_value=[]),
         ) as get_property_ids_in_area,
     ):

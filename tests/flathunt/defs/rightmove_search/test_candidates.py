@@ -17,7 +17,7 @@ from flathunt.defs.rightmove_search.candidates import (
     _is_candidate,
     candidate_properties,
 )
-from flathunt.listings.convert import from_rightmove_map
+from flathunt.sources.rightmove.convert import from_rightmove_map
 from tests.flathunt.defs.gate_helpers import drain_gate
 
 _AREA = box(531_500, 179_000, 532_500, 180_000)
@@ -67,7 +67,7 @@ def test_tile_cache_keeps_unfiltered_map_results(tmp_path: Path) -> None:
     """The live deployment has such entries; only the output is converted."""
     kept, rejected = _map_property(1), _map_property(2, number_of_images=0)
     with patch(
-        "flathunt.property_search.get_property_ids_in_area",
+        "flathunt.sources.rightmove.map_search.get_property_ids_in_area",
         AsyncMock(return_value=[kept, rejected]),
     ) as fetch:
         runs = [

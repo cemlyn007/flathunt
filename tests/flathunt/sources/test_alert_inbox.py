@@ -11,10 +11,10 @@ from unittest.mock import patch
 import dagster as dg
 import pytest
 
-from flathunt.alert_inbox import AlertInboxChecker
 from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.rightmove_email.alerts import rightmove_email_sensor
 from flathunt.defs.zoopla.alerts import zoopla_email_sensor
+from flathunt.sources.alert_inbox import AlertInboxChecker
 
 _RIGHTMOVE_SENDER = "alert.rightmove.co.uk"
 _ZOOPLA_SENDER = "propertyalerts"
@@ -105,7 +105,7 @@ class _FakeConnection:
 @pytest.fixture
 def connection() -> Iterator[_FakeConnection]:
     fake = _FakeConnection()
-    with patch("flathunt.alert_inbox.imaplib.IMAP4_SSL", return_value=fake):
+    with patch("flathunt.sources.alert_inbox.imaplib.IMAP4_SSL", return_value=fake):
         yield fake
 
 

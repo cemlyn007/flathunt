@@ -1,8 +1,8 @@
 import dagster as dg
 
 import rightmove.models
-from flathunt.listings.convert import from_rightmove_alerts
 from flathunt.listings.model import Listing
+from flathunt.sources.rightmove.convert import from_rightmove_alerts
 from rightmove.email_models import RightmovePropertyAlert
 
 __all__ = ["rightmove_enriched_properties"]

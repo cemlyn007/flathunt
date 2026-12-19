@@ -12,10 +12,10 @@ from shapely.ops import unary_union
 import rightmove.models
 from flathunt.commute.geometry import poly_bng_to_wgs84, poly_bng_to_wgs84_coords
 from flathunt.defs.resources import CacheResource, SearchCriteriaResource
-from flathunt.listings.convert import from_rightmove_map
 from flathunt.listings.filters import has_required_features
 from flathunt.listings.model import Listing
-from flathunt.property_search import (
+from flathunt.sources.rightmove.convert import from_rightmove_map
+from flathunt.sources.rightmove.map_search import (
     count_tiles,
     fetch_properties_within_optimal_regions,
 )

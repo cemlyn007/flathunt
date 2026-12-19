@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 import rightmove.models
-from flathunt.listings.rightmove_details import fetch_property_details
+from flathunt.sources.rightmove.details import fetch_property_details
 from tests.rightmove.payloads import living_costs
 
 _DAY = 24 * 3600

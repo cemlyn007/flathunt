@@ -14,7 +14,7 @@ type Source = Literal["rightmove", "zoopla"]
 class Listing(pydantic.BaseModel):
     """A property for sale or rent, as far as it is known so far.
 
-    ``flathunt.listings.convert`` builds one from each site's own data. Later
+    ``flathunt.sources.rightmove.convert`` builds one from each site's own data. Later
     stages add to it: first what Rightmove's detail page states, then commute
     durations and the ``extracted_*`` values read by Claude.
 

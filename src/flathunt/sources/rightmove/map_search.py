@@ -13,7 +13,7 @@ from shapely.geometry import box
 import rightmove.models
 from flathunt.commute.coords import LatLon
 from flathunt.commute.geometry import poly_bng_to_wgs84, poly_bng_to_wgs84_coords
-from flathunt.search_utils import get_property_ids_in_area
+from flathunt.sources.rightmove.area_search import get_property_ids_in_area
 from flathunt.storage.cache import ModelCache
 
 logger = logging.getLogger(__name__)
@@ -246,7 +246,7 @@ async def fetch_properties_within_optimal_regions(
     """Async generator yielding per-tile property lists as each tile is resolved.
 
     Fetches all Rightmove properties that fall inside the given BNG polygons,
-    yielding results tile by tile.  Use :func:`~flathunt.property_search.count_tiles`
+    yielding results tile by tile.  Use :func:`~flathunt.sources.rightmove.map_search.count_tiles`
     on each polygon before iterating if you need a total for progress display.
 
     Args:

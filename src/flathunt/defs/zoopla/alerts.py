@@ -3,7 +3,6 @@ import dagster as dg
 import zoopla.alert_parser
 import zoopla.listing_id
 import zoopla.models
-from flathunt.alert_inbox import RawAlertEmail
 from flathunt.defs.alert_stage import (
     AlertsConfig,
     AlertSource,
@@ -15,6 +14,7 @@ from flathunt.defs.guards import (
     alerts_yield_listings_result,
 )
 from flathunt.defs.resources import CacheResource, ImapResource, SmtpResource
+from flathunt.sources.alert_inbox import RawAlertEmail
 from flathunt.storage.parse_guard import source_fingerprint
 from zoopla.alert_parser import parse_zoopla_alert_email
 from zoopla.models import AlertType, ZooplaPropertyAlert

@@ -150,7 +150,7 @@ def site(request: pytest.FixtureRequest) -> _Site:
 @pytest.fixture
 def server() -> Iterator[_ImapServer]:
     fake = _ImapServer()
-    with patch("flathunt.alert_inbox.imaplib.IMAP4_SSL", fake):
+    with patch("flathunt.sources.alert_inbox.imaplib.IMAP4_SSL", fake):
         yield fake
 
 

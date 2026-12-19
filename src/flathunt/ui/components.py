@@ -28,7 +28,7 @@ from flathunt.filters import (
     filter_by_commute,
     filter_properties_by_budget_and_features,
 )
-from flathunt.property_search import (
+from flathunt.sources.rightmove.map_search import (
     DEFAULT_PROPERTY_TILE_CACHE_RETENTION_TTL,
     fetch_properties_within_optimal_regions,
 )
