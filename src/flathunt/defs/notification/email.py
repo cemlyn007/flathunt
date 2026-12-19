@@ -5,34 +5,34 @@ from email.message import EmailMessage
 
 import rightmove
 from flathunt.defs.resources import SmtpResource
-from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing
 
 
-def _format_size(prop: FinalProperty) -> str:
+def _format_size(prop: Listing) -> str:
     if prop.size_sqm is not None:
         return f"{prop.size_sqm:.0f} sqm"
     return "—"
 
 
-def _format_price(prop: FinalProperty) -> str:
-    if prop.price and prop.price.amount:
-        return f"£{prop.price.amount:,}"
+def _format_price(prop: Listing) -> str:
+    if prop.price_gbp:
+        return f"£{prop.price_gbp:,}"
     return "—"
 
 
-def _format_max_commute(prop: FinalProperty) -> str:
+def _format_max_commute(prop: Listing) -> str:
     durations = [d for d in prop.commute_durations if d is not None]
     if not durations:
         return "—"
     return f"{max(durations)} mins"
 
 
-def _format_council_tax(prop: FinalProperty) -> str:
+def _format_council_tax(prop: Listing) -> str:
     band = prop.council_tax_band or prop.extracted_council_tax_band
     return html.escape(f"Band {band}") if band else "—"
 
 
-def _format_tenure(prop: FinalProperty) -> str:
+def _format_tenure(prop: Listing) -> str:
     tenure = prop.tenure_type or prop.extracted_tenure_type
     lease = prop.years_remaining_on_lease or prop.extracted_years_remaining_on_lease
     if not tenure:
@@ -43,7 +43,13 @@ def _format_tenure(prop: FinalProperty) -> str:
     return label
 
 
-def _property_card(prop: FinalProperty, index: int) -> str:
+_UNREAD_PAGE_NOTE = (
+    "Advert page could not be read: size, photos, floor plan and travel time "
+    "may not have been checked."
+)
+
+
+def _property_card(prop: Listing, index: int) -> str:
     address = html.escape(prop.display_address)
     price = _format_price(prop)
     beds = str(prop.bedrooms) if prop.bedrooms is not None else "—"
@@ -85,6 +91,14 @@ def _property_card(prop: FinalProperty, index: int) -> str:
         ]
     )
 
+    note = ""
+    if not prop.page_read:
+        note = (
+            '<div style="margin: 8px 0 4px; padding: 8px 12px; background: #fff4e0; '
+            "border-left: 3px solid #e09a2b; border-radius: 3px; font-size: 13px; "
+            f'color: #6b4a10;">{_UNREAD_PAGE_NOTE}</div>'
+        )
+
     border_color = "#00aeef" if index % 2 == 0 else "#e05c5c"
     return (
         f'<div style="border: 1px solid #e0e0e0; border-left: 4px solid {border_color}; '
@@ -95,12 +109,13 @@ def _property_card(prop: FinalProperty, index: int) -> str:
         f'<div style="font-size: 22px; font-weight: bold; color: #00aeef; margin-bottom: 12px;">'
         f"{price}</div>"
         f'<div style="margin-bottom: 4px;">{stats}</div>'
+        f"{note}"
         f"{view_button}"
         f"</div>"
     )
 
 
-def build_html_email(new_properties: list[FinalProperty]) -> str:
+def build_html_email(new_properties: list[Listing]) -> str:
     n = len(new_properties)
     now = datetime.now(tz=UTC).strftime("%Y-%m-%d %H:%M UTC")
     plural = "y" if n == 1 else "ies"

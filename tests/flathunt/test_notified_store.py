@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing, Source
 from flathunt.notified_store import (
     NOTIFIED_IDS_DB,
     load_notified_ids,
@@ -30,8 +30,8 @@ def test_database_name_is_unchanged() -> None:
 
 
 @pytest.mark.parametrize("source", ["rightmove", "zoopla"])
-def test_property_key_is_source_and_id(source: str) -> None:
-    prop = FinalProperty(id=42, display_address="1 Test Street", source=source)
+def test_property_key_is_source_and_id(source: Source) -> None:
+    prop = Listing(id=42, display_address="1 Test Street", source=source)
 
     assert property_key(prop) == f"{source}:42"
 

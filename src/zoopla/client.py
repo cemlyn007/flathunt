@@ -1,20 +1,24 @@
 import logging
+import re
+from urllib.parse import urlsplit
 
 from playwright.async_api import (
     Browser,
     BrowserContext,
+    Response,
     async_playwright,
 )
 from playwright.async_api import (
     TimeoutError as PlaywrightTimeoutError,
 )
 
+from zoopla.listing_id import extract_listing_id
 from zoopla.listing_parser import parse_zoopla_listing_html
 from zoopla.models import ZooplaListingDetail
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ZooplaClient"]
+__all__ = ["ListingRemovedError", "ZooplaClient"]
 
 _STEALTH_JS = """
 Object.defineProperty(navigator, 'webdriver', {get: () => undefined});
@@ -48,6 +52,38 @@ _BOT_WALL_TITLE_MARKERS = (
     "attention required",
     "sorry, you have been blocked",
 )
+
+
+_REMOVED_STATUS_CODES = frozenset({404, 410})
+
+
+class ListingRemovedError(Exception):
+    """Zoopla confirmed that the listing no longer exists."""
+
+
+def _removal_reason(
+    requested_url: str, final_url: str, response: Response | None
+) -> str | None:
+    """Say why the loaded page shows that the listing is gone, or return None.
+
+    Zoopla answers 404 or 410, or redirects to one of its other pages, such as a
+    search. Any other error status says nothing about the listing. Neither does
+    a redirect away from Zoopla, or to another form of the listing's own URL.
+    """
+    if response is not None:
+        if response.status in _REMOVED_STATUS_CODES:
+            return f"status {response.status}"
+        if not response.ok:
+            return None
+    host = urlsplit(final_url).hostname or ""
+    listing_id = extract_listing_id(requested_url)
+    if (
+        listing_id is not None
+        and (host == "zoopla.co.uk" or host.endswith(".zoopla.co.uk"))
+        and listing_id not in re.findall(r"\d+", final_url)
+    ):
+        return f"redirected to {final_url}"
+    return None
 
 
 class ZooplaClient:
@@ -118,6 +154,10 @@ class ZooplaClient:
 
         Returns:
             A ``ZooplaListingDetail`` parsed from the page.
+
+        Raises:
+            ListingRemovedError: If Zoopla confirmed that the listing is gone. A
+                bot wall, a timeout or any other error status does not count.
         """
         if self._browser is None:
             raise RuntimeError("Client not started; use as an async context manager")
@@ -129,7 +169,7 @@ class ZooplaClient:
         try:
             page = await context.new_page()
             try:
-                await page.goto(
+                response = await page.goto(
                     clean_url,
                     wait_until="domcontentloaded",
                     timeout=self._page_load_timeout_ms,
@@ -141,6 +181,8 @@ class ZooplaClient:
                         clean_url,
                         title,
                     )
+                elif reason := _removal_reason(clean_url, page.url, response):
+                    raise ListingRemovedError(f"{clean_url}: {reason}")
                 else:
                     try:
                         await page.wait_for_function(

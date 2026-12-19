@@ -5,12 +5,16 @@ from typing import Any
 import pytest
 
 from flathunt.defs.notification.email import build_html_email
-from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing
 
 
-def _prop(**overrides: Any) -> FinalProperty:
-    fields: dict[str, Any] = {"id": 1, "display_address": "1 Test Street"}
-    return FinalProperty(**(fields | overrides))
+def _prop(**overrides: Any) -> Listing:
+    fields: dict[str, Any] = {
+        "id": 1,
+        "source": "rightmove",
+        "display_address": "1 Test Street",
+    }
+    return Listing(**(fields | overrides))
 
 
 @pytest.mark.parametrize(
@@ -75,6 +79,13 @@ def test_size_follows_the_shared_precedence(sizes: dict[str, Any], shown: str) -
     assert f"&#9634; {shown}</span>" in build_html_email([_prop(**sizes)])
 
 
+@pytest.mark.parametrize("source", ["rightmove", "zoopla"])
+def test_size_is_shown_to_the_nearest_square_metre(source: str) -> None:
+    body = build_html_email([_prop(source=source, detail_sqm=75.6)])
+
+    assert "&#9634; 76 sqm</span>" in body
+
+
 @pytest.mark.parametrize(
     ("count", "heading"), [(1, "1 new property found"), (2, "2 new properties found")]
 )
@@ -85,3 +96,17 @@ def test_one_card_per_property(count: int, heading: str) -> None:
 
     assert heading in body
     assert all(f"{i} Test Street" in body for i in range(count))
+
+
+@pytest.mark.parametrize("source", ["rightmove", "zoopla"])
+def test_listing_whose_page_was_not_read_is_marked(source: str) -> None:
+    note = (
+        "Advert page could not be read: size, photos, floor plan and travel time "
+        "may not have been checked."
+    )
+    read = _prop(source=source, page_read=True)
+    unread = _prop(source=source, page_read=False)
+
+    assert note not in build_html_email([read])
+    # Only the card it applies to carries it.
+    assert build_html_email([read, unread, read]).count(note) == 1

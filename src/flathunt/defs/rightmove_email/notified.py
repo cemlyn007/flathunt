@@ -2,7 +2,7 @@ import dagster as dg
 
 from flathunt.defs.notification.stage import notify_new_properties
 from flathunt.defs.resources import CacheResource, SmtpResource
-from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing
 
 __all__ = ["rightmove_notified_properties"]
 
@@ -12,7 +12,7 @@ def rightmove_notified_properties(
     context: dg.AssetExecutionContext,
     cache: CacheResource,
     smtp: SmtpResource,
-    rightmove_email_matched_properties: list[FinalProperty],
+    rightmove_email_matched_properties: list[Listing],
 ) -> None:
     notify_new_properties(
         context,

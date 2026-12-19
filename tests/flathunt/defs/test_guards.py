@@ -12,11 +12,13 @@ import pytest
 from flathunt.defs.guards import (
     alerts_fully_parsed_result,
     alerts_yield_listings_result,
+    hold_back_unread,
     open_guard_store,
     plan_alert_batch,
     settle_alerts,
 )
 from flathunt.defs.resources import CacheResource, SmtpResource
+from flathunt.listings.model import Listing
 from flathunt.parse_guard import (
     RETRY_BATCH_INTERVAL,
     RETRY_BATCH_SIZE,
@@ -39,6 +41,17 @@ class _Context:
     """The guards only log through their context, so a logger is enough."""
 
     log = logging.getLogger("tests.guards")
+
+
+@dataclass
+class _Card:
+    listing_id: str
+
+
+@dataclass
+class _CardAlert:
+    message_id: str
+    properties: list[_Card]
 
 
 def _broken(message_id: str) -> _Alert:
@@ -425,3 +438,101 @@ class TestYieldCheck:
 
         with patch("flathunt.defs.guards.send_email") as send:
             assert self._result(cache, send).passed
+
+
+_HOUR = 3600.0
+
+
+class TestHoldBackUnread:
+    def _hold(
+        self,
+        cache: CacheResource,
+        alerts: dict[str, list[int]],
+        unread: set[int],
+        now: float,
+    ) -> list[int]:
+        """Hand over each alert's listings, and return the IDs that go on."""
+        ids = dict.fromkeys(i for listing_ids in alerts.values() for i in listing_ids)
+        ready = hold_back_unread(
+            _Context(),
+            cache=cache,
+            source="zoopla",
+            alerts=[
+                _CardAlert(message_id, [_Card(str(i)) for i in listing_ids])
+                for message_id, listing_ids in alerts.items()
+            ],
+            candidates=[
+                Listing(
+                    id=i, source="zoopla", display_address="", page_read=i not in unread
+                )
+                for i in ids
+            ],
+            now=now,
+        )
+        return [listing.id for listing in ready]
+
+    def test_readable_pages_go_on_at_once(self, cache: CacheResource) -> None:
+        assert self._hold(cache, {"a": [1, 2]}, set(), 0.0) == [1, 2]
+        assert _plan(cache, [], now=10 * _HOUR) is None
+
+    def test_email_is_queued_every_hour_until_the_page_is_read(
+        self, cache: CacheResource
+    ) -> None:
+        # Given  two emails, one of which has a listing with an unreadable page
+        alerts = {"a": [1, 2], "b": [3]}
+        assert self._hold(cache, alerts, {2}, 0.0) == [1, 3]
+
+        # Then   only that email is queued again, once, after an hour
+        assert _plan(cache, [], now=_HOUR - 1) is None
+        batch = _plan(cache, [], now=_HOUR)
+        assert batch is not None
+        assert batch.message_ids == ["a"]
+        assert batch.retried_count == 1
+        assert _plan(cache, [], now=1.5 * _HOUR) is None
+
+        # When   the page is read by that run, the listing goes on
+        assert self._hold(cache, {"a": [1, 2]}, set(), _HOUR) == [1, 2]
+        _settle(cache, [_Alert("a")], now=_HOUR)
+
+        # Then   the email is not queued any more
+        assert _plan(cache, [], now=20 * _HOUR) is None
+
+    def test_listing_goes_on_without_its_page_after_three_hours(
+        self, cache: CacheResource
+    ) -> None:
+        for hour in (0, 1, 2):
+            assert self._hold(cache, {"a": [1]}, {1}, hour * _HOUR) == []
+        assert self._hold(cache, {"a": [1]}, {1}, 3 * _HOUR) == [1]
+
+        # and a later email about it does not make it wait again
+        assert self._hold(cache, {"b": [1]}, {1}, 5 * _HOUR) == [1]
+
+    def test_retry_survives_a_run_that_fails(self, cache: CacheResource) -> None:
+        """Even if the run had already settled the email itself."""
+        assert self._hold(cache, {"a": [1]}, {1}, 0.0) == []
+
+        # Given  retry runs that read the email and then fail
+        for hour in (1, 2, 3):
+            batch = _plan(cache, [], now=hour * _HOUR)
+            assert batch is not None
+            assert batch.message_ids == ["a"]
+            _settle(cache, [_Alert("a")], now=hour * _HOUR)
+            assert _plan(cache, [], now=(hour + 0.9) * _HOUR) is None
+
+        # Then   the email is given up after three of them
+        assert _plan(cache, [], now=4 * _HOUR) is None
+
+    def test_a_page_is_tried_again_however_late(self, cache: CacheResource) -> None:
+        """The wait may be over by the time the next run gets to it."""
+        assert self._hold(cache, {"a": [1]}, {1}, 0.0) == []
+        batch = _plan(cache, [], now=8 * _HOUR)
+        assert batch is not None
+        assert batch.message_ids == ["a"]
+        assert self._hold(cache, {"a": [1]}, {1}, 8 * _HOUR) == [1]
+
+    def test_every_email_with_the_listing_is_queued(self, cache: CacheResource) -> None:
+        assert self._hold(cache, {"a": [1], "b": [1]}, {1}, 0.0) == []
+
+        batch = _plan(cache, [], now=_HOUR)
+        assert batch is not None
+        assert batch.message_ids == ["a", "b"]

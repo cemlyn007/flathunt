@@ -8,25 +8,17 @@ import pytest
 
 import rightmove.models
 from flathunt.defs.rightmove_search.extracted_attributes import extracted_attributes
+from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
 from tests.rightmove.payloads import living_costs
 
 
-def _map_property(
-    *, id: int, display_size: str | None = None
-) -> rightmove.models.MapProperty:
-    return rightmove.models.MapProperty.model_construct(
+def _listing(*, id: int, display_size: str | None = None) -> Listing:
+    return Listing(
         id=id,
-        display_size=display_size,
+        source="rightmove",
         display_address="1 Test Street",
-        location=rightmove.models.Location.model_construct(
-            latitude=51.5, longitude=-0.1
-        ),
-        price=rightmove.models.Price.model_construct(
-            amount=400_000, frequency="monthly"
-        ),
-        number_of_images=1,
-        number_of_floorplans=1,
+        display_size=display_size,
     )
 
 
@@ -90,7 +82,7 @@ def _fake_result(
 
 def _run(
     matched: list[MatchedProperty],
-    candidates: list[rightmove.models.MapProperty],
+    candidates: list[Listing],
     details: dict[int, rightmove.models.PropertyDetailsFetchResult],
     batch_results: list,
     tmp_path,
@@ -139,7 +131,7 @@ class TestRightmoveExtractedAttributes:
     def test_floor_plan_and_description(self, tmp_path):
         """Floor plan + description both extracted when size unknown."""
         matched = [MatchedProperty(property_id=1, commute_durations=[20])]
-        candidate = _map_property(id=1, display_size=None)
+        candidate = _listing(id=1, display_size=None)
         detail = _details(
             id="1",
             description="A lovely leasehold flat",
@@ -168,7 +160,7 @@ class TestRightmoveExtractedAttributes:
     ):
         """When size_sqm is already set, needs_floor_plan=False, so no fp_1 request."""
         matched = [MatchedProperty(property_id=1, commute_durations=[20])]
-        candidate = _map_property(id=1, display_size=None)
+        candidate = _listing(id=1, display_size=None)
         detail = _details(
             id="1",
             description="A leasehold flat with 2 bedrooms",

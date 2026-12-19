@@ -7,11 +7,8 @@ The live deployment depends on the database name, its schema and the
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    # flathunt.models pulls in Dagster through the Anthropic extraction module.
-    from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing
 
 __all__ = [
     "NOTIFIED_IDS_DB",
@@ -84,5 +81,5 @@ def save_notified_ids(path: Path, ids: list[str]) -> None:
         )
 
 
-def property_key(prop: "FinalProperty") -> str:
+def property_key(prop: Listing) -> str:
     return f"{prop.source}:{prop.id}"

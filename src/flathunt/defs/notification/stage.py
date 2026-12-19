@@ -7,7 +7,7 @@ import dagster as dg
 
 from flathunt.defs.notification.email import build_html_email, send_email
 from flathunt.defs.resources import CacheResource, SmtpResource
-from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing
 from flathunt.notified_store import (
     NOTIFIED_IDS_DB,
     load_notified_ids,
@@ -19,7 +19,7 @@ from flathunt.notified_store import (
 def notify_new_properties(
     context: dg.AssetExecutionContext,
     *,
-    properties: Sequence[FinalProperty],
+    properties: Sequence[Listing],
     cache: CacheResource,
     smtp: SmtpResource,
     subject_prefix: str,

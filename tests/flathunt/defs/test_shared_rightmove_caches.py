@@ -22,6 +22,7 @@ from flathunt.defs.rightmove_email.property_details import (
 )
 from flathunt.defs.rightmove_search.details import rightmove_property_details
 from flathunt.defs.rightmove_search.extracted_attributes import extracted_attributes
+from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 from tests.rightmove.payloads import living_costs
@@ -29,8 +30,11 @@ from tests.rightmove.payloads import living_costs
 _ID = 170448896
 _MATCHED = [MatchedProperty(property_id=_ID, commute_durations=[20])]
 _CANDIDATES = [
-    rightmove.models.MapProperty.model_construct(
-        id=_ID, property_url=f"/properties/{_ID}#/?channel=RES_BUY", display_size=None
+    Listing(
+        id=_ID,
+        source="rightmove",
+        display_address="1 Test St",
+        property_url=f"/properties/{_ID}#/?channel=RES_BUY",
     )
 ]
 _DETAILS = rightmove.models.PropertyDetails.model_validate({

@@ -1,8 +1,8 @@
-"""Tests for flathunt.filters - null-safety for size and commute filters."""
+"""Tests for flathunt.filters - null-safety of the commute filter."""
 
 import rightmove.models
 from flathunt.coords import CommuteDest
-from flathunt.filters import check_property_size, filter_by_commute
+from flathunt.filters import filter_by_commute
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -35,28 +35,6 @@ def _map_property(
 
 def _dest(max_duration: float = 60.0) -> CommuteDest:
     return CommuteDest(lon=-0.1, lat=51.5, max_duration=max_duration)
-
-
-# ---------------------------------------------------------------------------
-# check_property_size
-# ---------------------------------------------------------------------------
-
-
-class TestCheckPropertySize:
-    def test_check_property_size_keeps_unknown_size(self):
-        """A property with no size information must be kept (returns True)."""
-        prop = _map_property(display_size=None)
-        assert check_property_size(prop, 75.0) is True
-
-    def test_check_property_size_keeps_meeting_threshold(self):
-        """A property whose size meets the threshold is kept."""
-        prop = _map_property(display_size="80 sqm")
-        assert check_property_size(prop, 75.0) is True
-
-    def test_check_property_size_rejects_below_threshold(self):
-        """A property whose size is below the threshold is rejected."""
-        prop = _map_property(display_size="50 sqm")
-        assert check_property_size(prop, 75.0) is False
 
 
 # ---------------------------------------------------------------------------

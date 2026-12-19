@@ -6,7 +6,7 @@ cache is a real SQLite file in ``tmp_path``.
 """
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -14,18 +14,17 @@ from unittest.mock import patch
 import dagster as dg
 import pytest
 
-import rightmove.models
 from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
 from flathunt.defs.rightmove_email.matched_ids import rightmove_email_matched_ids
 from flathunt.defs.rightmove_search.matched import matched_property_ids
 from flathunt.defs.zoopla.matched_ids import zoopla_matched_ids
-from flathunt.models import FinalProperty, MatchedProperty
+from flathunt.listings.model import Listing
+from flathunt.models import MatchedProperty
 from tests.flathunt.defs.gate_helpers import drain_gate
-from zoopla.models import ZooplaListingDetail
 
 # (listing ID, latitude, longitude)
-type Listing = tuple[int, float | None, float | None]
+type Place = tuple[int, float | None, float | None]
 # (from_lon, from_lat, to_lon, to_lat)
 type Journey = tuple[float, float, float, float]
 
@@ -33,48 +32,30 @@ BANK = {"lon": -0.09, "lat": 51.51, "max_duration": 30.0}
 SOHO = {"lon": -0.13, "lat": 51.52, "max_duration": 40.0}
 
 
-def _zoopla(listing: Listing) -> ZooplaListingDetail:
-    listing_id, latitude, longitude = listing
-    return ZooplaListingDetail.model_construct(
-        listing_id=str(listing_id), latitude=latitude, longitude=longitude
-    )
-
-
-def _rightmove_email(listing: Listing) -> FinalProperty:
-    listing_id, latitude, longitude = listing
-    return FinalProperty(
+def _listing(place: Place) -> Listing:
+    listing_id, latitude, longitude = place
+    return Listing(
         id=listing_id,
+        source="rightmove",
         display_address="1 Test Street",
         latitude=latitude,
         longitude=longitude,
     )
 
 
-def _rightmove_search(listing: Listing) -> rightmove.models.MapProperty:
-    listing_id, latitude, longitude = listing
-    return rightmove.models.MapProperty.model_construct(
-        id=listing_id,
-        location=rightmove.models.Location.model_construct(
-            latitude=latitude, longitude=longitude
-        ),
-    )
+# The asset, and the name of its input that takes the listings
+type Pipeline = tuple[Any, str]
 
-
-type Pipeline = tuple[Any, str, Callable[[Listing], Any]]
-
-ZOOPLA = pytest.param(
-    (zoopla_matched_ids, "zoopla_candidate_properties", _zoopla), id="zoopla"
-)
+ZOOPLA = pytest.param((zoopla_matched_ids, "zoopla_candidate_properties"), id="zoopla")
 RIGHTMOVE_EMAIL = pytest.param(
     (
         rightmove_email_matched_ids,
         "rightmove_email_candidate_properties",
-        _rightmove_email,
     ),
     id="rightmove_email",
 )
 RIGHTMOVE_SEARCH = pytest.param(
-    (matched_property_ids, "candidate_properties", _rightmove_search),
+    (matched_property_ids, "candidate_properties"),
     id="rightmove_search",
 )
 
@@ -88,7 +69,7 @@ email_pipelines = pytest.mark.parametrize("pipeline", [ZOOPLA, RIGHTMOVE_EMAIL])
 
 def _run(
     pipeline: Pipeline,
-    listings: list[Listing],
+    places: list[Place],
     tmp_path: Path,
     *,
     queries: list[dict[str, float]],
@@ -99,7 +80,7 @@ def _run(
     A journey missing from ``journeys`` fails the test with a ``KeyError``, so
     each test states every TfL request it expects.
     """
-    asset, input_name, build = pipeline
+    asset, input_name = pipeline
     durations = journeys or {}
 
     async def fetch(_client: object, *journey: float) -> int | None:  # ruff: ignore[unused-async]
@@ -113,7 +94,7 @@ def _run(
                 queries=QueriesResource(queries=queries),
                 tfl_resource=TflResource(api_key="fake-api-key"),
                 cache=CacheResource(data_dir=str(tmp_path)),
-                **{input_name: [build(listing) for listing in listings]},
+                **{input_name: list(map(_listing, places))},
             )
         )
 

@@ -23,13 +23,13 @@ from flathunt.defs.resources import CacheResource, SmtpResource
 from flathunt.defs.rightmove_email.notified import rightmove_notified_properties
 from flathunt.defs.rightmove_search.notified import notified_properties
 from flathunt.defs.zoopla.notified import zoopla_notified_properties
-from flathunt.models import FinalProperty
+from flathunt.listings.model import Listing, Source
 
 
 class Pipeline(NamedTuple):
     asset: Callable[..., object]
     input_name: str
-    source: str
+    source: Source
     subject_prefix: str
 
 
@@ -75,16 +75,16 @@ def _html(message: EmailMessage) -> str:
     return body.get_content()
 
 
-def _props(pipeline: Pipeline, *ids: int) -> list[FinalProperty]:
+def _props(pipeline: Pipeline, *ids: int) -> list[Listing]:
     return [
-        FinalProperty(id=i, display_address=f"{i} Test Street", source=pipeline.source)
+        Listing(id=i, display_address=f"{i} Test Street", source=pipeline.source)
         for i in ids
     ]
 
 
 def _run(
     pipeline: Pipeline,
-    props: list[FinalProperty],
+    props: list[Listing],
     data_dir: Path,
     to_addresses: tuple[str, ...] = ("a@example.com", "b@example.com"),
 ) -> dict[str, int]:

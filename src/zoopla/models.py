@@ -85,3 +85,16 @@ class ZooplaListingDetail(BaseModel):
     date_posted: datetime | None
     latitude: float | None
     longitude: float | None
+
+
+class ZooplaListingFetchResult(BaseModel):
+    """Outcome of fetching a Zoopla listing's advert page.
+
+    ``is_delisted`` is True only when Zoopla confirmed that the listing is gone.
+    Any other page that could not be read (bot wall, timeout, parse error, ...)
+    leaves both fields at their defaults: whether the listing still exists is
+    then unknown.
+    """
+
+    detail: ZooplaListingDetail | None = None
+    is_delisted: bool = False

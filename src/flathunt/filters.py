@@ -4,34 +4,12 @@ from typing import Literal
 import rightmove.models
 import rightmove.price
 from flathunt.coords import CommuteDest
-from flathunt.models import parse_display_size_sqm
+from flathunt.listings.convert import from_rightmove_map
+from flathunt.listings.filters import MIN_PHOTOS, check_size
 
 # ============================================================================
 # Simple filter functions - public APIs
 # ============================================================================
-
-
-def check_property_size(
-    property: rightmove.models.MapProperty, min_square_meters: float
-) -> bool:
-    """Check whether a property meets a minimum floor-area requirement.
-
-    Parses the ``display_size`` field, which may be expressed in square feet
-    or square metres. Properties with no size information are considered to
-    pass the check.
-
-    Args:
-        property: The Rightmove property to check.
-        min_square_meters: Minimum acceptable floor area in square metres.
-
-    Returns:
-        ``True`` if the property's size is unknown or at least ``min_square_meters``,
-        ``False`` if it is known and below the threshold.
-    """
-    sqm = parse_display_size_sqm(property.display_size)
-    if sqm is None:
-        return True
-    return sqm >= min_square_meters
 
 
 def filter_properties_by_budget_and_features(
@@ -44,6 +22,9 @@ def filter_properties_by_budget_and_features(
     channel: Literal["RENT", "BUY"],
 ) -> list[rightmove.models.MapProperty]:
     """Filter properties by price, size, images, and floorplan availability.
+
+    For the dashboard. Unlike the pipelines' filters, it rejects a property whose
+    price, image count or floorplan count is unknown.
 
     Args:
         properties: Iterable of candidate properties.
@@ -62,14 +43,14 @@ def filter_properties_by_budget_and_features(
         p
         for p in properties
         if p.property_url is not None
-        and check_property_size(p, square_meters)
+        and check_size(from_rightmove_map(p), square_meters) is None
         and p.price is not None
         and (
             min_budget <= (rightmove.price.normalize(p.price) or 0) <= max_budget
             if channel == "RENT"
             else min_budget <= (p.price.amount or 0) <= max_budget
         )
-        and ((p.number_of_images or 0) > 2 or not has_images)
+        and ((p.number_of_images or 0) >= MIN_PHOTOS or not has_images)
         and ((p.number_of_floorplans or 0) > 0 or not has_floorplans)
     ]
 

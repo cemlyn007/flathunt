@@ -2,10 +2,10 @@ from collections.abc import Iterator
 
 import dagster as dg
 
-import rightmove.models
 from flathunt.commute.journey_cache import open_journey_cache
 from flathunt.commute.matching import CommuteCandidate, match_by_commute
 from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
+from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
 
 
@@ -15,7 +15,7 @@ def matched_property_ids(
     queries: QueriesResource,
     tfl_resource: TflResource,
     cache: CacheResource,
-    candidate_properties: list[rightmove.models.MapProperty],
+    candidate_properties: list[Listing],
 ) -> Iterator[dg.Output[list[MatchedProperty]] | dg.AssetObservation]:
     """Filter candidate Rightmove search results by TfL commute times.
 
@@ -34,9 +34,7 @@ def matched_property_ids(
     """
     matched = match_by_commute(
         [
-            CommuteCandidate(
-                prop.id, lon=prop.location.longitude, lat=prop.location.latitude
-            )
+            CommuteCandidate(prop.id, lon=prop.longitude, lat=prop.latitude)
             for prop in candidate_properties
         ],
         queries.commute_dests(),
