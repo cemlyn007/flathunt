@@ -28,6 +28,7 @@ _PAGE: dict[str, Any] = {
         "annualServiceCharge": 1800.0,
     },
     "tenure": {"tenureType": "LEASEHOLD", "yearsRemainingOnLease": 99},
+    "text": {"description": "A bright flat."},
     "bedrooms": 2,
     "bathrooms": 1,
     "location": {"latitude": 51.5, "longitude": -0.1},
@@ -43,6 +44,8 @@ _PAGE_ONLY = {
     "annual_service_charge": 1800.0,
     "tenure_type": "LEASEHOLD",
     "years_remaining_on_lease": 99,
+    "description": "A bright flat.",
+    "page_read": True,
 }
 
 
@@ -232,6 +235,7 @@ class TestZoopla:
                 floor_area_sqft=1_000,
                 tenure="leasehold",
                 council_tax_band="C",
+                description="A bright flat.",
                 image_urls=["a", "b", "c"],
                 floorplan_urls=["d"],
                 latitude=51.5,
@@ -254,6 +258,8 @@ class TestZoopla:
             "detail_sqm": pytest.approx(92.90304),
             "tenure_type": "leasehold",
             "council_tax_band": "C",
+            "description": "A bright flat.",
+            "page_read": True,
         }
 
     def test_page_without_photos_or_floor_plans_is_known_to_have_none(self) -> None:
@@ -266,6 +272,7 @@ class TestZoopla:
             "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
             "photo_count": 0,
             "floorplan_count": 0,
+            "page_read": True,
         }
 
     def test_unread_page_leaves_everything_but_the_card_unknown(self) -> None:

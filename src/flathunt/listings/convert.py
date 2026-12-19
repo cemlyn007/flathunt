@@ -4,19 +4,21 @@ Sites may only differ here, in what they let us know about a listing. What to do
 with that knowledge is decided for all of them in ``flathunt.listings.filters``.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Protocol
 
 import rightmove.models
 from flathunt.listings.model import Listing
 from flathunt.models import SQFT_TO_SQM
-from rightmove.email_models import RightmoveProperty
-from zoopla.models import ZooplaListingDetail, ZooplaProperty
+from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
+from zoopla.models import ZooplaListingDetail, ZooplaProperty, ZooplaPropertyAlert
 
 __all__ = [
+    "from_rightmove_alerts",
     "from_rightmove_email",
     "from_rightmove_map",
     "from_zoopla",
+    "from_zoopla_alerts",
     "unique_cards",
     "with_rightmove_details",
 ]
@@ -39,6 +41,22 @@ def unique_cards[C: _Card](alerts: Iterable[_Alert[C]]) -> dict[str, C]:
         for card in alert.properties:
             cards.setdefault(card.listing_id, card)
     return cards
+
+
+def from_zoopla_alerts(
+    alerts: Iterable[ZooplaPropertyAlert], pages: Iterable[ZooplaListingDetail]
+) -> list[Listing]:
+    """Convert the listings of the Zoopla alerts, once per listing.
+
+    Args:
+        alerts: The alert emails.
+        pages: The advert pages that could be read.
+    """
+    page_by_id = {page.listing_id: page for page in pages}
+    return [
+        from_zoopla(card, page_by_id.get(listing_id))
+        for listing_id, card in unique_cards(alerts).items()
+    ]
 
 
 def from_zoopla(card: ZooplaProperty, page: ZooplaListingDetail | None) -> Listing:
@@ -74,6 +92,8 @@ def from_zoopla(card: ZooplaProperty, page: ZooplaListingDetail | None) -> Listi
         else page.floor_area_sqft * SQFT_TO_SQM,
         council_tax_band=page.council_tax_band,
         tenure_type=page.tenure,
+        description=page.description,
+        page_read=True,
     )
 
 
@@ -93,6 +113,22 @@ def from_rightmove_map(prop: rightmove.models.MapProperty) -> Listing:
         longitude=prop.location.longitude,
         display_size=prop.display_size,
     )
+
+
+def from_rightmove_alerts(
+    alerts: Iterable[RightmovePropertyAlert],
+    fetched: Mapping[str, rightmove.models.PropertyDetailsFetchResult],
+) -> list[Listing]:
+    """Convert the listings of the Rightmove alerts, once per listing.
+
+    Args:
+        alerts: The alert emails.
+        fetched: Outcome of fetching each advert page, by listing ID.
+    """
+    return [
+        from_rightmove_email(card, fetched.get(listing_id))
+        for listing_id, card in unique_cards(alerts).items()
+    ]
 
 
 def from_rightmove_email(
@@ -135,6 +171,8 @@ def with_rightmove_details(
     if (details := fetched.details) is not None:
         costs = details.living_costs
         updates |= {
+            "page_read": True,
+            "description": details.description,
             # The page shows the floor plans themselves, so its count replaces
             # the one on the card or map.
             "floorplan_count": len(details.floorplans),

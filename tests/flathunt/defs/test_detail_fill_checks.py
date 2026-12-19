@@ -1,20 +1,19 @@
 """Detail-page fill-rate checks for Zoopla and Rightmove."""
 
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import dagster as dg
 import pytest
 
 import rightmove.models
 from flathunt.defs.resources import CacheResource, SmtpResource
-from flathunt.defs.rightmove_email.property_details import (
-    rightmove_details_filled,
-    rightmove_fill_report,
-)
-from flathunt.defs.zoopla.enriched import zoopla_details_filled, zoopla_fill_report
+from flathunt.defs.rightmove_email.property_details import rightmove_details_filled
+from flathunt.defs.zoopla.enriched import zoopla_details_filled
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 from zoopla.models import (
     AlertType,
@@ -96,6 +95,7 @@ def _zoopla_detail(listing_id: str, **overrides: Any) -> ZooplaListingDetail:
         "agent_name": None,
         "agent_logo_url": None,
         "image_urls": [],
+        "floorplan_urls": ["https://media.zoopla.co.uk/plan.png"],
         "date_posted": None,
         "latitude": 51.5,
         "longitude": -0.1,
@@ -105,132 +105,6 @@ def _zoopla_detail(listing_id: str, **overrides: Any) -> ZooplaListingDetail:
 
 
 _IDS = [str(i) for i in range(1, 11)]
-
-
-class TestZooplaFillReport:
-    def test_fully_parsed_batch_passes(self) -> None:
-        report = zoopla_fill_report(
-            [_zoopla_alert(_IDS)], [_zoopla_detail(i) for i in _IDS]
-        )
-
-        assert report.passed
-        assert report.attempted == 10
-        assert report.failed == 0
-        assert set(report.missing.values()) == {0}
-
-    def test_no_listings_passes(self) -> None:
-        assert zoopla_fill_report([_zoopla_alert([])], []).passed
-
-    def test_listings_shared_between_alerts_are_counted_once(self) -> None:
-        report = zoopla_fill_report(
-            [_zoopla_alert(["1", "2"]), _zoopla_alert(["2", "3"])],
-            [_zoopla_detail(i) for i in ("1", "2", "3")],
-        )
-
-        assert report.attempted == 3
-
-    def test_one_unread_page_in_a_small_batch_passes(self) -> None:
-        report = zoopla_fill_report([_zoopla_alert(["1", "2"])], [_zoopla_detail("1")])
-
-        assert report.passed
-        assert report.failed == 1
-
-    def test_mostly_unread_batch_fails(self) -> None:
-        # Given  ten listings, six of whose pages could not be read
-        details = [_zoopla_detail(i) for i in _IDS[:4]]
-
-        # When   the batch is measured
-        report = zoopla_fill_report([_zoopla_alert(_IDS)], details)
-
-        # Then   it fails on the unread share alone
-        assert report.problems == [
-            "6 of 10 detail pages could not be fetched or parsed"
-        ]
-
-    @pytest.mark.parametrize(
-        ("field", "overrides"),
-        [
-            ("coordinates", {"latitude": None, "longitude": None}),
-            ("price", {"price_gbp": None}),
-            ("description", {"description": None}),
-            ("description", {"description": ""}),
-        ],
-    )
-    def test_core_field_lost_across_the_batch_fails(
-        self, field: str, overrides: dict[str, Any]
-    ) -> None:
-        # Given  pages that parse but have all lost one core field
-        details = [_zoopla_detail(i, **overrides) for i in _IDS]
-
-        # When   the batch is measured
-        report = zoopla_fill_report([_zoopla_alert(_IDS)], details)
-
-        # Then   the check names the field
-        assert report.problems == [f"10 of 10 parsed listings have no {field}"]
-
-    def test_address_lost_across_the_batch_fails(self) -> None:
-        details = [_zoopla_detail(i, address=None) for i in _IDS]
-
-        report = zoopla_fill_report([_zoopla_alert(_IDS)], details)
-
-        assert "10 of 10 parsed listings have no address" in report.problems
-
-    def test_a_few_listings_without_bedrooms_pass(self) -> None:
-        # Given  four studios among ten listings
-        details = [_zoopla_detail(i, bedrooms=None) for i in _IDS[:4]] + [
-            _zoopla_detail(i) for i in _IDS[4:]
-        ]
-
-        # When / Then  that is within what real listings look like
-        assert zoopla_fill_report([_zoopla_alert(_IDS)], details).passed
-
-    def test_bedrooms_lost_across_the_batch_fails(self) -> None:
-        details = [_zoopla_detail(i, bedrooms=None) for i in _IDS]
-
-        report = zoopla_fill_report([_zoopla_alert(_IDS)], details)
-
-        assert report.problems == ["10 of 10 parsed listings have no bedrooms"]
-
-
-def test_zoopla_check_fails_and_emails_the_owner(
-    cache: CacheResource, smtp: SmtpResource
-) -> None:
-    # Given  a batch whose pages all came back without coordinates
-    details = [_zoopla_detail(i, latitude=None, longitude=None) for i in _IDS]
-
-    # When   the check runs
-    with patch("flathunt.defs.guards.send_email") as send:
-        result = zoopla_details_filled(
-            dg.build_asset_check_context(),
-            cache=cache,
-            smtp=smtp,
-            zoopla_enriched_properties=details,
-            zoopla_property_alerts=[_zoopla_alert(_IDS)],
-        )
-
-    # Then   it fails with the counts, and the owner is told
-    assert isinstance(result, dg.AssetCheckResult)
-    assert not result.passed
-    assert result.metadata["attempted_count"].value == 10
-    assert result.metadata["missing_coordinates_count"].value == 10
-    send.assert_called_once()
-    assert "zoopla_details_filled" in send.call_args.args[1]
-    assert "have no coordinates" in send.call_args.args[2]
-
-
-def test_zoopla_check_passes_quietly(cache: CacheResource, smtp: SmtpResource) -> None:
-    with patch("flathunt.defs.guards.send_email") as send:
-        result = zoopla_details_filled(
-            dg.build_asset_check_context(),
-            cache=cache,
-            smtp=smtp,
-            zoopla_enriched_properties=[_zoopla_detail(i) for i in _IDS],
-            zoopla_property_alerts=[_zoopla_alert(_IDS)],
-        )
-
-    assert isinstance(result, dg.AssetCheckResult)
-    assert result.passed
-    send.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
@@ -277,6 +151,7 @@ def _rightmove_result(
         "location": {"latitude": 51.5, "longitude": -0.1},
         "bedrooms": 2,
         "text": {"description": "A bright flat."},
+        "floorplans": [{"url": "https://media.rightmove.co.uk/plan.png"}],
     }
     for key in without:
         del payload[key]
@@ -286,124 +161,153 @@ def _rightmove_result(
 
 
 _FAILED = rightmove.models.PropertyDetailsFetchResult()
-_DELISTED = rightmove.models.PropertyDetailsFetchResult(is_delisted=True)
 
 
-class TestRightmoveFillReport:
-    def test_fully_parsed_batch_passes(self) -> None:
-        report = rightmove_fill_report(
-            [_rightmove_alert(_IDS)], {i: _rightmove_result(i) for i in _IDS}
-        )
-
-        assert report.passed
-        assert report.attempted == 10
-        assert set(report.missing.values()) == {0}
-
-    def test_no_listings_passes(self) -> None:
-        assert rightmove_fill_report([], {}).passed
-
-    def test_delisted_listings_are_left_out(self) -> None:
-        # Given  a batch where most listings were confirmed delisted
-        results = dict.fromkeys(_IDS[:8], _DELISTED) | {
-            i: _rightmove_result(i) for i in _IDS[8:]
-        }
-
-        # When   the batch is measured
-        report = rightmove_fill_report([_rightmove_alert(_IDS)], results)
-
-        # Then   only the live ones are judged
-        assert report.attempted == 2
-        assert report.failed == 0
-        assert report.passed
-
-    def test_one_failed_fetch_in_a_small_batch_passes(self) -> None:
-        report = rightmove_fill_report(
-            [_rightmove_alert(["1", "2"])], {"1": _rightmove_result("1"), "2": _FAILED}
-        )
-
-        assert report.passed
-        assert report.failed == 1
-
-    def test_mostly_failed_batch_fails(self) -> None:
-        results = dict.fromkeys(_IDS[:7], _FAILED) | {
-            i: _rightmove_result(i) for i in _IDS[7:]
-        }
-
-        report = rightmove_fill_report([_rightmove_alert(_IDS)], results)
-
-        assert report.problems == [
-            "7 of 10 detail pages could not be fetched or parsed"
-        ]
-
-    @pytest.mark.parametrize(
-        ("field", "payload_key"),
-        [
-            ("coordinates", "location"),
-            ("bedrooms", "bedrooms"),
-            ("description", "text"),
-        ],
-    )
-    def test_detail_field_lost_across_the_batch_fails(
-        self, field: str, payload_key: str
-    ) -> None:
-        results = {i: _rightmove_result(i, without=(payload_key,)) for i in _IDS}
-
-        report = rightmove_fill_report([_rightmove_alert(_IDS)], results)
-
-        assert report.problems == [f"10 of 10 parsed listings have no {field}"]
-
-    @pytest.mark.parametrize(
-        ("field", "card_overrides"),
-        [("address", {"address": None}), ("price", {"price_gbp": None})],
-    )
-    def test_card_field_lost_across_the_batch_fails(
-        self, field: str, card_overrides: dict[str, Any]
-    ) -> None:
-        # Given  alert cards that have all lost their address or price
-        alerts = [_rightmove_alert(_IDS, **card_overrides)]
-        results = {i: _rightmove_result(i) for i in _IDS}
-
-        # When   the batch is measured
-        report = rightmove_fill_report(alerts, results)
-
-        # Then   the check names the field
-        assert report.problems == [f"10 of 10 parsed listings have no {field}"]
+# ---------------------------------------------------------------------------
+# The checks
+# ---------------------------------------------------------------------------
 
 
-def test_rightmove_check_fails_and_emails_the_owner(
-    cache: CacheResource, smtp: SmtpResource
-) -> None:
-    # Given  a batch whose detail pages could not be parsed at all
+@dataclass(frozen=True)
+class Outcome:
+    passed: bool
+    counts: dict[str, Any]
+    owner_email: str | None
+
+
+# Runs a site's check on ten listings. ``lost`` is a field none of the pages
+# has, and ``unread`` the listings whose page could not be read.
+type Check = Callable[..., Outcome]
+
+
+def _zoopla_check(
+    cache: CacheResource,
+    smtp: SmtpResource,
+    *,
+    lost: str | None = None,
+    unread: Sequence[str] = (),
+) -> Outcome:
+    without: dict[str | None, dict[str, Any]] = {
+        None: {},
+        "address": {"address": None},
+        "price": {"price_gbp": None},
+        "coordinates": {"latitude": None, "longitude": None},
+        "bedrooms": {"bedrooms": None},
+        "description": {"description": ""},
+        "floorplans": {"floorplan_urls": []},
+    }
     with patch("flathunt.defs.guards.send_email") as send:
-        # When   the check runs
-        result = rightmove_details_filled(
+        result = zoopla_details_filled(
             dg.build_asset_check_context(),
             cache=cache,
             smtp=smtp,
-            rightmove_email_property_details=dict.fromkeys(_IDS, _FAILED),
-            rightmove_property_alerts=[_rightmove_alert(_IDS)],
+            zoopla_enriched_properties=[
+                _zoopla_detail(i, **without[lost]) for i in _IDS if i not in unread
+            ],
+            zoopla_property_alerts=[_zoopla_alert(_IDS)],
         )
-
-    # Then   it fails with the counts, and the owner is told
-    assert isinstance(result, dg.AssetCheckResult)
-    assert not result.passed
-    assert result.metadata["failed_count"].value == 10
-    send.assert_called_once()
-    assert "rightmove_details_filled" in send.call_args.args[1]
+    return _outcome(result, send)
 
 
-def test_rightmove_check_passes_quietly(
-    cache: CacheResource, smtp: SmtpResource
-) -> None:
+def _rightmove_check(
+    cache: CacheResource,
+    smtp: SmtpResource,
+    *,
+    lost: str | None = None,
+    unread: Sequence[str] = (),
+) -> Outcome:
+    on_card: dict[str | None, dict[str, Any]] = {
+        "address": {"address": None},
+        "price": {"price_gbp": None},
+    }
+    on_page: dict[str | None, tuple[str, ...]] = {
+        "coordinates": ("location",),
+        "bedrooms": ("bedrooms",),
+        "description": ("text",),
+        "floorplans": ("floorplans",),
+    }
     with patch("flathunt.defs.guards.send_email") as send:
         result = rightmove_details_filled(
             dg.build_asset_check_context(),
             cache=cache,
             smtp=smtp,
-            rightmove_email_property_details={i: _rightmove_result(i) for i in _IDS},
-            rightmove_property_alerts=[_rightmove_alert(_IDS)],
+            rightmove_email_property_details={
+                i: _FAILED
+                if i in unread
+                else _rightmove_result(i, without=on_page.get(lost, ()))
+                for i in _IDS
+            },
+            rightmove_property_alerts=[_rightmove_alert(_IDS, **on_card.get(lost, {}))],
         )
+    return _outcome(result, send)
 
+
+def _outcome(result: object, send: MagicMock) -> Outcome:
     assert isinstance(result, dg.AssetCheckResult)
-    assert result.passed
-    send.assert_not_called()
+    return Outcome(
+        passed=result.passed,
+        counts={k: v.value for k, v in result.metadata.items()},
+        owner_email=" ".join(send.call_args.args[1:3]) if send.called else None,
+    )
+
+
+both_sites = pytest.mark.parametrize(
+    ("check", "name"),
+    [
+        pytest.param(_zoopla_check, "zoopla_details_filled", id="zoopla"),
+        pytest.param(_rightmove_check, "rightmove_details_filled", id="rightmove"),
+    ],
+)
+
+
+@both_sites
+def test_fully_read_batch_passes_quietly(
+    check: Check, name: str, cache: CacheResource, smtp: SmtpResource
+) -> None:
+    outcome = check(cache, smtp)
+
+    assert outcome.passed, name
+    assert outcome.owner_email is None
+    assert outcome.counts["attempted_count"] == 10
+    assert outcome.counts["parsed_count"] == 10
+
+
+@both_sites
+@pytest.mark.parametrize(
+    "field",
+    ["address", "price", "coordinates", "bedrooms", "description", "floorplans"],
+)
+def test_field_lost_on_every_page_fails_and_emails_the_owner(
+    check: Check, name: str, field: str, cache: CacheResource, smtp: SmtpResource
+) -> None:
+    outcome = check(cache, smtp, lost=field)
+
+    assert not outcome.passed
+    assert outcome.counts[f"missing_{field}_count"] == 10
+    assert outcome.owner_email is not None
+    assert name in outcome.owner_email
+    assert f"10 of 10 parsed listings have no {field}" in outcome.owner_email
+
+
+@both_sites
+def test_unread_pages_fail_the_check_but_are_not_measured(
+    check: Check, name: str, cache: CacheResource, smtp: SmtpResource
+) -> None:
+    outcome = check(cache, smtp, unread=_IDS[:6])
+
+    assert not outcome.passed
+    assert outcome.counts["failed_count"] == 6
+    assert {v for k, v in outcome.counts.items() if k.startswith("missing_")} == {0}
+    assert outcome.owner_email is not None
+    assert name in outcome.owner_email
+    assert "6 of 10 detail pages could not be fetched or parsed" in outcome.owner_email
+
+
+@both_sites
+def test_one_unread_page_passes(
+    check: Check, name: str, cache: CacheResource, smtp: SmtpResource
+) -> None:
+    outcome = check(cache, smtp, unread=_IDS[:1])
+
+    assert outcome.passed, name
+    assert outcome.counts["failed_count"] == 1

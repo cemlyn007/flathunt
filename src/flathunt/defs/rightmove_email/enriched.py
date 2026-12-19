@@ -1,7 +1,7 @@
 import dagster as dg
 
 import rightmove.models
-from flathunt.listings.convert import from_rightmove_email, unique_cards
+from flathunt.listings.convert import from_rightmove_alerts
 from flathunt.listings.model import Listing
 from rightmove.email_models import RightmovePropertyAlert
 
@@ -17,10 +17,9 @@ def rightmove_enriched_properties(
     ],
 ) -> list[Listing]:
     """Combine each listing's alert card with its detail page, once per listing."""
-    listings = [
-        from_rightmove_email(card, rightmove_email_property_details.get(listing_id))
-        for listing_id, card in unique_cards(rightmove_property_alerts).items()
-    ]
+    listings = from_rightmove_alerts(
+        rightmove_property_alerts, rightmove_email_property_details
+    )
     context.add_output_metadata({
         "alert_count": len(rightmove_property_alerts),
         "total_count": len(listings),

@@ -4,7 +4,7 @@ import dagster as dg
 from shapely.geometry.polygon import Polygon
 
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.listings.convert import from_zoopla, unique_cards
+from flathunt.listings.convert import from_zoopla_alerts
 from flathunt.listings.filters import filter_candidates
 from flathunt.listings.model import Listing
 from zoopla.models import ZooplaListingDetail, ZooplaPropertyAlert
@@ -36,12 +36,8 @@ def zoopla_candidate_properties(
         The listings kept, or an observation when there are none so that
         downstream steps are skipped.
     """
-    pages = {page.listing_id: page for page in zoopla_enriched_properties}
     candidates, counts = filter_candidates(
-        [
-            from_zoopla(card, pages.get(listing_id))
-            for listing_id, card in unique_cards(zoopla_property_alerts).items()
-        ],
+        from_zoopla_alerts(zoopla_property_alerts, zoopla_enriched_properties),
         search_criteria,
         isochrone_intersection,
         context.log,
