@@ -319,11 +319,11 @@ def _stream_batch_results(batch_id: str) -> Iterator[Any]:
     """Seam for tests: yields raw Anthropic batch results.
 
     MUST be a generator (``yield from``), not a function that returns the SDK
-    iterator. The SDK's ``JSONLDecoder`` holds the streaming ``httpx.Response``
+    iterator. The SDK's ``JSONLDecoder`` holds the streaming ``httpx2.Response``
     but NOT the ``Anthropic`` client. ``SyncHttpxClientWrapper.__del__`` closes
     the underlying socket when the client is GC'd, so if ``client`` falls out
     of scope while the iterator is still being consumed, the next stream read
-    fails with ``httpx.ReadError: [Errno 9] Bad file descriptor``. Capturing
+    fails with ``[Errno 9] Bad file descriptor``. Capturing
     ``client`` in the generator frame keeps it alive for the whole iteration.
     See ``TestStreamBatchResultsKeepsClientAlive`` for the regression test.
     """

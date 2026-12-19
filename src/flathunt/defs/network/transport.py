@@ -202,7 +202,8 @@ async def transport(
         )
         for line_id, stop_point, other_stop_point in queries
         if (
-            all_station_durations.get(line_id, {})
+            all_station_durations
+            .get(line_id, {})
             .get(stop_point.id, {})
             .get(other_stop_point.id)
             is None

@@ -44,7 +44,7 @@ def get_client() -> "anthropic.Anthropic":
     # Imported here, not at module level: the SDK is slow to import (over a
     # second of CPU on the Pi) and every Dagster process loads this module, while
     # only the few runs that reach an extraction step ever build a client.
-    import anthropic  # noqa: PLC0415
+    import anthropic  # ruff: ignore[import-outside-top-level]
 
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:

@@ -117,7 +117,7 @@ def _run_asset(
 
     flat = list(patch_durations) if patch_durations is not None else []
 
-    async def mock_gen(*args, **kwargs):  # noqa: RUF029
+    async def mock_gen(*args, **kwargs):  # ruff: ignore[unused-async]
         for i, d in enumerate(flat):
             yield i, d
 

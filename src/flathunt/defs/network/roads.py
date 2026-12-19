@@ -88,7 +88,7 @@ def roads(context: dg.AssetExecutionContext, config: Config) -> TransportGraph:
     # pandas) whenever it is installed, and every Dagster process imports this
     # module whether or not it runs this asset. That import was the largest
     # single avoidable start-up cost of the frequent email-alert runs.
-    import pyogrio.raw  # noqa: PLC0415
+    import pyogrio.raw  # ruff: ignore[import-outside-top-level]
 
     # Only the geometry is needed, so the attribute table is not read at all.
     meta, _, wkb, _ = pyogrio.raw.read(config.file_path, columns=[])
