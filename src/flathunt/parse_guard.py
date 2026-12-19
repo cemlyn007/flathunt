@@ -103,8 +103,8 @@ class TrackedEmail:
     message_id: str
     subject: str
     reason: str
-    # Fingerprint of the parser that last failed to read the email in full;
-    # None when no run has reported back on it yet.
+    # Fingerprint of the parser that was deployed when the email was last
+    # queued, or that last failed to read it in full.
     parser_fingerprint: str | None
     first_seen_at: float
     # When it was last handed to a run; None once that run has reported back.
@@ -114,15 +114,13 @@ class TrackedEmail:
     def is_due(self, fingerprint: str, now: float) -> bool:
         """Whether the email should be queued again.
 
-        An email waiting on a run is only queued again once that run is long
-        overdue. One that a run reported as incomplete waits for the parser
-        to change, so a broken parser is never retried against the same email.
+        An email waiting on a run is queued again once that run is long
+        overdue, up to MAX_QUEUE_ATTEMPTS times. After that, and for an email
+        a run reported as incomplete, it waits for the parser to change, so
+        the same code is never retried against the same email without end.
         """
-        if self.queued_at is not None:
-            return (
-                now - self.queued_at >= STALE_QUEUE_INTERVAL
-                and self.attempts < MAX_QUEUE_ATTEMPTS
-            )
+        if self.queued_at is not None and self.attempts < MAX_QUEUE_ATTEMPTS:
+            return now - self.queued_at >= STALE_QUEUE_INTERVAL
         return self.parser_fingerprint != fingerprint
 
 
@@ -188,15 +186,19 @@ class ParseGuardStore:
         """Tracked emails that should be queued again, oldest first."""
         return [e for e in self.tracked(source) if e.is_due(fingerprint, now)]
 
-    def mark_queued(self, source: str, message_ids: Iterable[str], now: float) -> None:
+    def mark_queued(
+        self, source: str, message_ids: Iterable[str], fingerprint: str, now: float
+    ) -> None:
         """Record that these emails have been handed to a run."""
         self._conn.executemany(
             "INSERT INTO alert_emails"
-            " (source, message_id, first_seen_at, queued_at, attempts)"
-            " VALUES (?, ?, ?, ?, 1)"
+            " (source, message_id, parser_fingerprint, first_seen_at,"
+            "  queued_at, attempts)"
+            " VALUES (?, ?, ?, ?, ?, 1)"
             " ON CONFLICT(source, message_id) DO UPDATE SET"
+            "   parser_fingerprint = excluded.parser_fingerprint,"
             "   queued_at = excluded.queued_at, attempts = attempts + 1",
-            [(source, message_id, now, now) for message_id in message_ids],
+            [(source, m, fingerprint, now, now) for m in message_ids],
         )
         self._conn.commit()
 

@@ -126,7 +126,7 @@ def plan_alert_batch(
         message_ids += retried
         if not message_ids:
             return None
-        store.mark_queued(source, message_ids, now)
+        store.mark_queued(source, message_ids, fingerprint, now)
 
     key_parts = sorted(message_ids)
     if retried:

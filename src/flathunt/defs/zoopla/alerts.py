@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC, datetime
+from datetime import datetime
 
 import dagster as dg
 from pydantic import Field
@@ -74,17 +74,10 @@ def zoopla_property_alerts(
                 raw_email = checker.fetch_by_message_id(message_id)
             except KeyError:
                 context.log.warning(
-                    "Alert email %r is no longer in the mailbox.", message_id
+                    "Alert email %r is no longer in the mailbox; dropping it.",
+                    message_id,
                 )
                 unavailable_ids.add(message_id)
-                alerts.append(
-                    _unreadable_alert(
-                        message_id,
-                        "",
-                        datetime.now(UTC),
-                        "email is no longer in the mailbox",
-                    )
-                )
                 continue
             try:
                 alert = parse_zoopla_alert_email(raw_email.raw_bytes)

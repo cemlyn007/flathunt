@@ -31,7 +31,7 @@ def _incomplete(message_id: str) -> IncompleteEmail:
 class TestAlertEmailLedger:
     def test_fully_parsed_email_is_forgotten(self, store: ParseGuardStore) -> None:
         # Given  an email handed to a run
-        store.mark_queued("zoopla", ["<a>"], _NOW)
+        store.mark_queued("zoopla", ["<a>"], "v1", _NOW)
 
         # When   the run reports it fully parsed
         store.settle(
@@ -45,7 +45,7 @@ class TestAlertEmailLedger:
         self, store: ParseGuardStore
     ) -> None:
         # Given  an email handed to a run
-        store.mark_queued("zoopla", ["<a>"], _NOW)
+        store.mark_queued("zoopla", ["<a>"], "v1", _NOW)
 
         # When   the run reports it incompletely parsed
         store.settle(
@@ -111,7 +111,7 @@ class TestAlertEmailLedger:
             fingerprint="v1",
             now=_NOW,
         )
-        store.mark_queued("zoopla", ["<a>"], _NOW + 60)
+        store.mark_queued("zoopla", ["<a>"], "v1", _NOW + 60)
 
         # When   asked what is due before its run has reported back
         due = store.due_for_retry("zoopla", "v2", _NOW + 3600)
@@ -123,7 +123,7 @@ class TestAlertEmailLedger:
         self, store: ParseGuardStore
     ) -> None:
         # Given  an email handed to a run that then died
-        store.mark_queued("zoopla", ["<a>"], _NOW)
+        store.mark_queued("zoopla", ["<a>"], "v1", _NOW)
 
         # When / Then  it becomes due only once the run is long overdue
         assert store.due_for_retry("zoopla", "v1", _NOW + 3600) == []
@@ -136,7 +136,7 @@ class TestAlertEmailLedger:
         # Given  an email handed to a run as often as is allowed
         now = _NOW
         for _ in range(MAX_QUEUE_ATTEMPTS):
-            store.mark_queued("zoopla", ["<a>"], now)
+            store.mark_queued("zoopla", ["<a>"], "v1", now)
             now += STALE_QUEUE_INTERVAL
 
         # When   asked what is due
@@ -144,10 +144,29 @@ class TestAlertEmailLedger:
         assert store.due_for_retry("zoopla", "v1", now) == []
         assert [e.attempts for e in store.tracked("zoopla")] == [MAX_QUEUE_ATTEMPTS]
 
+    def test_abandoned_email_is_due_again_once_the_parser_changes(
+        self, store: ParseGuardStore
+    ) -> None:
+        # Given  an email whose runs all died under parser v1
+        now = _NOW
+        for _ in range(MAX_QUEUE_ATTEMPTS):
+            store.mark_queued("zoopla", ["<a>"], "v1", now)
+            now += STALE_QUEUE_INTERVAL
+
+        # When   a changed parser is deployed
+        due = store.due_for_retry("zoopla", "v2", now)
+
+        # Then   it is queued once more, and not again under that same parser
+        assert [e.message_id for e in due] == ["<a>"]
+        store.mark_queued("zoopla", ["<a>"], "v2", now)
+        assert (
+            store.due_for_retry("zoopla", "v2", now + 10 * STALE_QUEUE_INTERVAL) == []
+        )
+
     def test_sources_are_kept_apart(self, store: ParseGuardStore) -> None:
         # Given  the same message id queued for both sites
-        store.mark_queued("zoopla", ["<a>"], _NOW)
-        store.mark_queued("rightmove", ["<a>"], _NOW)
+        store.mark_queued("zoopla", ["<a>"], "v1", _NOW)
+        store.mark_queued("rightmove", ["<a>"], "v1", _NOW)
 
         # When   one site's run resolves it
         store.settle(

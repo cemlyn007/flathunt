@@ -278,7 +278,7 @@ def test_unreadable_email_does_not_cost_the_rest_of_the_batch(
     assert harness.tracked_ids() == ["<bad@example.com>"]
 
 
-def test_email_deleted_from_the_mailbox_is_reported_then_dropped(
+def test_email_deleted_from_the_mailbox_is_dropped_without_alarm(
     make_harness: Callable[[list[str]], _Harness],
 ) -> None:
     # Given  a queued email that has since been deleted from the mailbox
@@ -287,11 +287,9 @@ def test_email_deleted_from_the_mailbox_is_reported_then_dropped(
     del harness.mailbox.emails["<a@example.com>"]
 
     # When   the run fetches the batch
-    gone, kept = harness.run_requested(request)
+    (kept,) = harness.run_requested(request)
 
-    # Then   the run carries on, the loss is visible to the check
-    assert gone.parse_error == "email is no longer in the mailbox"
-    assert gone.missing_count == 1
+    # Then   the run carries on with the rest, and no parsing failure is raised
     assert kept.missing_count == 0
     # and nothing is retried: there is no email left to read
     assert harness.tracked_ids() == []
