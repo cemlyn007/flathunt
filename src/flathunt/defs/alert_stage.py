@@ -17,9 +17,9 @@ from typing import Any, Protocol, Self
 import dagster as dg
 from pydantic import Field
 
-from flathunt.alert_inbox import AlertInboxChecker, RawAlertEmail
 from flathunt.defs.guards import ParsedAlert, plan_alert_batch, settle_alerts
 from flathunt.defs.resources import CacheResource, ImapResource
+from flathunt.sources.alert_inbox import AlertInboxChecker, RawAlertEmail
 
 __all__ = ["AlertSource", "AlertsConfig", "SiteAlert", "queue_alerts", "read_alerts"]
 

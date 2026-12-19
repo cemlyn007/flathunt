@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 
 from flathunt.listings.model import Listing
-from flathunt.parse_guard import FillReport, evaluate_fill
+from flathunt.storage.parse_guard import FillReport, evaluate_fill
 
 __all__ = ["listing_fill_report"]
 

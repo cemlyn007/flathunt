@@ -223,8 +223,8 @@ def main(argv: list[str] | None = None) -> int:
     conn = imaplib.IMAP4_SSL(host)
     try:
         conn.login(username, password)
-        # Mirror production code (src/zoopla/imap.py): quote mailbox name
-        # because "[Gmail]/All Mail" contains brackets and a space.
+        # Mirror production code (src/flathunt/sources/alert_inbox.py): quote
+        # mailbox name because "[Gmail]/All Mail" contains brackets and a space.
         status, _ = conn.select(f'"{args.mailbox}"', readonly=not args.apply)
         if status != "OK":
             logger.error(

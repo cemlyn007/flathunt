@@ -17,9 +17,9 @@ import pytest
 import flathunt.defs.alert_stage as alert_stage
 import flathunt.defs.rightmove_email.alerts as rightmove_alerts
 import flathunt.defs.zoopla.alerts as zoopla_alerts
-from flathunt.alert_inbox import RawAlertEmail
 from flathunt.defs.guards import open_guard_store
 from flathunt.defs.resources import CacheResource, ImapResource, SmtpResource
+from flathunt.sources.alert_inbox import RawAlertEmail
 
 _TESTS = Path(__file__).parent.parent.parent
 _ZOOPLA_EML = _TESTS / "zoopla" / "fixtures" / "price_reduced_7_properties.eml"

@@ -2,14 +2,12 @@
 
 import dagster as dg
 
-from flathunt.anthropic_extraction import (
-    ExtractedAttributes,
-    ListingExtractionInput,
-    extract_attributes,
-)
+from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.resources import CacheResource
-from flathunt.listings.extraction import open_extraction_caches
-from flathunt.models import MatchedProperty
+from flathunt.extraction.batch import extract_attributes
+from flathunt.extraction.caches import open_extraction_caches
+from flathunt.extraction.models import ExtractedAttributes
+from flathunt.sources.zoopla.extraction import zoopla_extraction_input
 from zoopla.models import ZooplaListingFetchResult
 
 __all__ = ["zoopla_extracted_attributes"]
@@ -24,23 +22,13 @@ async def zoopla_extracted_attributes(
 ) -> dict[str, ExtractedAttributes]:
     caches = open_extraction_caches(cache.data_dir, prefix="zoopla_")
 
-    inputs: list[ListingExtractionInput] = []
-    for matched in zoopla_matched_ids:
-        fetched = zoopla_enriched_properties.get(str(matched.property_id))
-        if fetched is None or (detail := fetched.detail) is None:
-            continue
-        inputs.append(
-            ListingExtractionInput(
-                listing_id=detail.listing_id,
-                description=detail.description,
-                floor_plan_image_urls=detail.floorplan_urls,
-                needs_floor_plan=detail.floor_area_sqft is None
-                and bool(detail.floorplan_urls),
-                # Zoopla has no structured lease-years field, so any listing with a
-                # description is eligible — lease-years alone forces the description call.
-                needs_description=detail.description is not None,
-            )
-        )
+    inputs = [
+        zoopla_extraction_input(fetched.detail)
+        for matched in zoopla_matched_ids
+        if (fetched := zoopla_enriched_properties.get(str(matched.property_id)))
+        is not None
+        and fetched.detail is not None
+    ]
 
     result = await extract_attributes(
         inputs, caches.floor_plan, caches.description, context

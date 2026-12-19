@@ -7,10 +7,10 @@ import dagster as dg
 import pytest
 
 import rightmove.models
+from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.rightmove_email.extracted_attributes import (
     rightmove_email_extracted_attributes,
 )
-from flathunt.models import MatchedProperty
 from tests.rightmove.payloads import living_costs
 
 
@@ -90,14 +90,14 @@ def _run(
     client.__aexit__ = AsyncMock(return_value=None)
     client.get = AsyncMock(return_value=resp)
     with (
-        patch("flathunt.anthropic_extraction.httpx.AsyncClient", return_value=client),
-        patch("flathunt.anthropic_extraction.submit_batch", return_value="b1") as sub,
+        patch("flathunt.extraction.batch.httpx.AsyncClient", return_value=client),
+        patch("flathunt.extraction.batch.submit_batch", return_value="b1") as sub,
         patch(
-            "flathunt.anthropic_extraction.poll_batch_completion",
+            "flathunt.extraction.batch.poll_batch_completion",
             new_callable=AsyncMock,
         ),
         patch(
-            "flathunt.anthropic_extraction._stream_batch_results",
+            "flathunt.extraction.batch._stream_batch_results",
             return_value=iter(batch_results),
         ),
     ):

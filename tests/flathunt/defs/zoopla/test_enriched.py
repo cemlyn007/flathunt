@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import dagster as dg
 import pytest
 
-from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource, ZooplaResource
 from flathunt.defs.zoopla import zoopla_enriched_properties
+from flathunt.storage.cache import ModelCache
 from zoopla.client import ListingRemovedError
 from zoopla.models import (
     AlertType,
@@ -62,8 +62,8 @@ def get_listing_detail() -> Iterator[AsyncMock]:
     client.__aexit__ = AsyncMock(return_value=None)
     client.get_listing_detail = AsyncMock()
     with (
-        patch("flathunt.defs.zoopla.enriched.ZooplaClient", return_value=client),
-        patch("flathunt.defs.zoopla.enriched.asyncio.sleep", new=AsyncMock()),
+        patch("flathunt.sources.zoopla.details.ZooplaClient", return_value=client),
+        patch("flathunt.sources.zoopla.details.asyncio.sleep", new=AsyncMock()),
     ):
         yield client.get_listing_detail
 

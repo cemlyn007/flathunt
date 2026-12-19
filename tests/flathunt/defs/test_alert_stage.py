@@ -25,7 +25,7 @@ import zoopla.listing_id
 import zoopla.models
 from flathunt.defs.guards import open_guard_store
 from flathunt.defs.resources import CacheResource, ImapResource
-from flathunt.parse_guard import source_fingerprint
+from flathunt.storage.parse_guard import source_fingerprint
 
 _TESTS = Path(__file__).parent.parent.parent
 
@@ -150,7 +150,7 @@ def site(request: pytest.FixtureRequest) -> _Site:
 @pytest.fixture
 def server() -> Iterator[_ImapServer]:
     fake = _ImapServer()
-    with patch("flathunt.alert_inbox.imaplib.IMAP4_SSL", fake):
+    with patch("flathunt.sources.alert_inbox.imaplib.IMAP4_SSL", fake):
         yield fake
 
 

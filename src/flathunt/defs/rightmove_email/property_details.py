@@ -4,9 +4,9 @@ import rightmove.api
 import rightmove.models
 from flathunt.defs.guards import details_filled_result
 from flathunt.defs.resources import CacheResource, SmtpResource
-from flathunt.listings.convert import from_rightmove_alerts
 from flathunt.listings.fill import listing_fill_report
-from flathunt.listings.rightmove_details import fetch_property_details
+from flathunt.sources.rightmove.convert import from_rightmove_alerts
+from flathunt.sources.rightmove.details import fetch_property_details
 from rightmove.email_models import RightmovePropertyAlert
 
 __all__ = ["rightmove_details_filled", "rightmove_email_property_details"]

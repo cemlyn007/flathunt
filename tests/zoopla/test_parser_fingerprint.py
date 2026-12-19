@@ -11,7 +11,7 @@ import zoopla.alert_parser
 import zoopla.listing_parser
 from flathunt.defs.rightmove_email import alerts as rightmove_alerts
 from flathunt.defs.zoopla import alerts
-from flathunt.parse_guard import source_fingerprint
+from flathunt.storage.parse_guard import source_fingerprint
 
 
 def _direct_site_imports(module: ModuleType) -> set[ModuleType]:

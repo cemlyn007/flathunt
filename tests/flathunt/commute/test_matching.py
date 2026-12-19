@@ -10,11 +10,14 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from flathunt.cache import ModelCache
+from flathunt.commute.coords import CommuteDest
 from flathunt.commute.journey_cache import open_journey_cache
-from flathunt.commute.matching import CommuteCandidate, match_by_commute
-from flathunt.coords import CommuteDest
-from flathunt.models import MatchedProperty
+from flathunt.commute.matching import (
+    CommuteCandidate,
+    MatchedProperty,
+    match_by_commute,
+)
+from flathunt.storage.cache import ModelCache
 
 BANK = CommuteDest(lon=-0.09, lat=51.51, max_duration=30)
 SOHO = CommuteDest(lon=-0.13, lat=51.52, max_duration=40)
@@ -31,7 +34,7 @@ def journey_cache(tmp_path: Path) -> ModelCache[int | None]:
 def fetch() -> Iterator[AsyncMock]:
     """Replace the TfL request; set ``side_effect`` to choose the durations."""
     with patch(
-        "flathunt.property_search.fetch_journey_results", new_callable=AsyncMock
+        "flathunt.commute.journeys.fetch_journey_results", new_callable=AsyncMock
     ) as mock:
         yield mock
 

@@ -2,7 +2,6 @@ import dagster as dg
 
 import rightmove.email_models
 import rightmove.email_parser
-from flathunt.alert_inbox import RawAlertEmail
 from flathunt.defs.alert_stage import (
     AlertsConfig,
     AlertSource,
@@ -14,7 +13,8 @@ from flathunt.defs.guards import (
     alerts_yield_listings_result,
 )
 from flathunt.defs.resources import CacheResource, ImapResource, SmtpResource
-from flathunt.parse_guard import source_fingerprint
+from flathunt.sources.alert_inbox import RawAlertEmail
+from flathunt.storage.parse_guard import source_fingerprint
 from rightmove.email_models import RightmovePropertyAlert
 from rightmove.email_parser import parse_rightmove_alert_email
 

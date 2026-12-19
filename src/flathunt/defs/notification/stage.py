@@ -8,7 +8,7 @@ import dagster as dg
 from flathunt.defs.notification.email import build_html_email, send_email
 from flathunt.defs.resources import CacheResource, SmtpResource
 from flathunt.listings.model import Listing
-from flathunt.notified_store import (
+from flathunt.storage.notified_store import (
     NOTIFIED_IDS_DB,
     load_notified_ids,
     property_key,

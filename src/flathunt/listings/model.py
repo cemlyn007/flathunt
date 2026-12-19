@@ -4,7 +4,7 @@ from typing import Literal
 
 import pydantic
 
-from flathunt.models import parse_display_size_sqm
+from flathunt.listings.size import parse_display_size_sqm
 
 __all__ = ["Listing", "Source"]
 
@@ -14,9 +14,9 @@ type Source = Literal["rightmove", "zoopla"]
 class Listing(pydantic.BaseModel):
     """A property for sale or rent, as far as it is known so far.
 
-    ``flathunt.listings.convert`` builds one from each site's own data. Later
-    stages add to it: first what Rightmove's detail page states, then commute
-    durations and the ``extracted_*`` values read by Claude.
+    Each site's ``convert`` module in ``flathunt.sources`` builds one from the
+    site's own data. Later stages add to it: first what Rightmove's detail page
+    states, then commute durations and the ``extracted_*`` values read by Claude.
 
     ``None`` always means unknown, and an unknown value never excludes a listing.
     """

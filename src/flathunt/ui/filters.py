@@ -1,0 +1,82 @@
+from collections.abc import Iterable, Sequence
+from typing import Literal
+
+import rightmove.models
+import rightmove.price
+from flathunt.commute.coords import CommuteDest
+from flathunt.commute.matching import within_commute_limits
+from flathunt.listings.filters import MIN_PHOTOS, check_size
+from flathunt.sources.rightmove.convert import from_rightmove_map
+
+# ============================================================================
+# Simple filter functions - public APIs
+# ============================================================================
+
+
+def filter_properties_by_budget_and_features(
+    properties: Iterable[rightmove.models.MapProperty],
+    min_budget: float,
+    max_budget: float,
+    has_floorplans: bool,
+    has_images: bool,
+    square_meters: float,
+    channel: Literal["RENT", "BUY"],
+) -> list[rightmove.models.MapProperty]:
+    """Filter properties by price, size, images, and floorplan availability.
+
+    For the dashboard. Unlike the pipelines' filters, it rejects a property whose
+    price, image count or floorplan count is unknown.
+
+    Args:
+        properties: Iterable of candidate properties.
+        min_budget: Minimum acceptable price (monthly rent or purchase price).
+        max_budget: Maximum acceptable price (monthly rent or purchase price).
+        has_floorplans: If ``True``, exclude properties without a floorplan.
+        has_images: If ``True``, exclude properties with fewer than 3 images.
+        square_meters: Minimum acceptable floor area in square metres.
+        channel: Listing channel used to interpret the price field;
+            ``"RENT"`` normalises to a monthly figure, ``"BUY"`` uses the raw amount.
+
+    Returns:
+        A list of properties that satisfy all specified criteria.
+    """
+    return [
+        p
+        for p in properties
+        if p.property_url is not None
+        and check_size(from_rightmove_map(p), square_meters) is None
+        and p.price is not None
+        and (
+            min_budget <= (rightmove.price.normalize(p.price) or 0) <= max_budget
+            if channel == "RENT"
+            else min_budget <= (p.price.amount or 0) <= max_budget
+        )
+        and ((p.number_of_images or 0) >= MIN_PHOTOS or not has_images)
+        and ((p.number_of_floorplans or 0) > 0 or not has_floorplans)
+    ]
+
+
+def filter_by_commute(
+    properties: Sequence[rightmove.models.MapProperty],
+    durations: Sequence[Sequence[int | None]],
+    queries: Sequence[CommuteDest],
+) -> list[tuple[rightmove.models.MapProperty, Sequence[int | None]]]:
+    """Retain only properties whose commute durations satisfy every query's maximum.
+
+    Args:
+        properties: Sequence of properties to filter.
+        durations: Per-property commute durations (minutes) for each query,
+            aligned with ``properties``. ``None`` indicates an unknown duration.
+        queries: Sequence of ``CommuteDest`` values defining each commute
+            destination and its time limit.
+
+    Returns:
+        A list of ``(property, durations)`` pairs where no known duration
+        exceeds the corresponding query's maximum.  Properties with unknown
+        (``None``) durations are retained — they cannot be proven to fail.
+    """
+    return [
+        (prop, prop_durations)
+        for prop, prop_durations in zip(properties, durations, strict=True)
+        if within_commute_limits(prop_durations, queries)
+    ]

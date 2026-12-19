@@ -1,6 +1,6 @@
 # Flat Hunt
 
-An automated property search pipeline built on Dagster that searches Rightmove listings and filters them based on commute times using TfL transport data and isochrone analysis. The system extracts property details using LLM models, caches results in SQLite, and sends email notifications for matching properties.
+An automated property search pipeline built on Dagster that finds Rightmove and Zoopla listings and filters them based on commute times using TfL transport data and isochrone analysis. The system extracts property details using LLM models, caches results in SQLite, and sends email notifications for matching properties.
 
 ## Features
 
@@ -96,16 +96,44 @@ Builds the image on the Pi and runs Dagster there from `docker-compose.pi.yml`. 
 
 ## Architecture
 
-The pipeline consists of several connected assets:
+One pipeline finds, filters and emails listings. Sites are interchangeable sources that feed it: whatever a site provides is converted to the same `Listing` model, and the same rules then apply to every listing. In those rules an unknown value never excludes a listing.
 
-- **roads_shapefile** - Loads OSM road network data
-- **tfl_network_topology** - Fetches TfL transport network
-- **roads & transport** - Processes geographic and transport data
-- **roads_and_transport** - Combined transport graph for routing
-- **isochrone_intersection** - Calculates reachable areas from your locations
-- **candidate_properties** - Searches Rightmove for matching criteria
-- **matched_property_ids** - Filters candidates by commute time
-- **enriched_properties** - Extracts details using LLM
-- **notified_properties** - Sends email notifications for new matches
+### The flow
 
-Runs are triggered daily via schedule, with additional automatic runs when the transport graph is updated.
+| Step | What happens | Rightmove search | Rightmove emails | Zoopla emails |
+|------|--------------|------------------|------------------|---------------|
+| Find | Search the reachable area, or parse the site's alert emails | `candidate_properties` | `rightmove_property_alerts` | `zoopla_property_alerts` |
+| Read | Fetch each listing's advert page | `rightmove_property_details`, after Commute | `rightmove_email_property_details` | `zoopla_enriched_properties` |
+| Filter | Convert to `Listing` and apply the cheap filters | `candidate_properties` | `rightmove_enriched_properties`, `rightmove_email_candidate_properties` | `zoopla_candidate_properties` |
+| Commute | Keep listings within the TfL journey limits | `matched_property_ids` | `rightmove_email_matched_ids` | `zoopla_matched_ids` |
+| Extract | Let Claude read what the page does not state from its floor plans and description | `extracted_attributes` | `rightmove_email_extracted_attributes` | `zoopla_extracted_attributes` |
+| Match | Merge everything and filter again | `matched_properties` | `rightmove_email_matched_properties` | `zoopla_matched_properties` |
+| Notify | Email the listings nobody has been told about yet | `notified_properties` | `rightmove_notified_properties` | `zoopla_notified_properties` |
+
+The reachable area comes from the `network_data` assets. `roads` and `transport` turn the OSM shapefile (`roads_shapefile`) and the TfL network (`tfl_network_topology`) into graphs, `roads_and_transport` joins them, and `isochrone_intersection` is the area within reach of every destination.
+
+The email jobs (`zoopla`, `rightmove_email`) start when an alert email arrives. The `flathunt` job runs everything daily and after the transport graph is rebuilt. Asset checks on the email pipelines email the owner when a site changes its emails or pages and the parser stops reading them.
+
+### The code
+
+| Package | Contents |
+|---------|----------|
+| `flathunt.listings` | The `Listing` model, size parsing, the filter rules, the final step and the report on how completely pages were read |
+| `flathunt.sources` | One package per site with all that is particular to it: converting to `Listing`, fetching advert pages, what to extract, and Rightmove's map search. Also the alert inbox they share |
+| `flathunt.commute` | The transport graph, isochrones, coordinates, TfL journey times and commute matching |
+| `flathunt.extraction` | Claude's prompts, batch requests, answers and their caches |
+| `flathunt.storage` | The SQLite cache, the record of emailed listings and the parse guard's ledger |
+| `flathunt.defs` | The Dagster assets, checks, sensors and resources, which call the packages above |
+| `flathunt.ui` | The Streamlit dashboard |
+| `rightmove`, `zoopla`, `tfl` | Clients and parsers for each site and API, which know nothing about Flathunt |
+
+`flathunt.definitions` is the Dagster entry point. `flathunt/graph.py` only keeps graphs saved by older versions loadable.
+
+### Adding a site
+
+1. Add a top-level package that parses the site's alert emails and fetches its advert pages, and list it under `python-packages` in `pyproject.toml`.
+2. Add `flathunt/sources/<site>/` with the conversion to `Listing`, the page fetching and the extraction input, and add the site to `Source` in `flathunt/listings/model.py`.
+3. Add `flathunt/defs/<site>/` with the site's `AlertSource`, assets, checks and sensor, using `defs/zoopla` as the model, and register them and a job in `flathunt/definitions.py`.
+4. Give the site its own cache prefix for extraction results, its link in `flathunt/defs/notification/email.py`, and its job in `_PIPELINES` in `scripts/unmark_failed_email_runs.py`.
+
+The filters, commute matching, extraction and notification need no changes.

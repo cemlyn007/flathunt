@@ -4,7 +4,7 @@ from typing import Literal
 import dagster as dg
 from pydantic import Field
 
-from flathunt.coords import CommuteDest
+from flathunt.commute.coords import CommuteDest
 from flathunt.defs.config import CommuteDestConfig
 
 _DEFAULT_CACHE_DIR = str(Path(__file__).resolve().parent.parent.parent.parent / "cache")

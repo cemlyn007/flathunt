@@ -11,7 +11,7 @@ from typing import NamedTuple, Protocol
 from shapely.geometry import Point
 from shapely.geometry.polygon import Polygon
 
-from flathunt.geometry import wgs84_to_bng
+from flathunt.commute.geometry import wgs84_to_bng
 from flathunt.listings.model import Listing
 
 __all__ = [
