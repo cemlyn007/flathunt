@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.22.0 (2026-12-19)
+
+### Features
+
+- Treat Rightmove and Zoopla listings by the same rules
+  ([#38](https://github.com/cemlyn007/flathunt/pull/38),
+  [`c5639c3`](https://github.com/cemlyn007/flathunt/commit/c5639c33424b5fbb122e628ee160343ea21ecd4c))
+
+
 ## v0.21.2 (2026-12-19)
 
 ### Bug Fixes
