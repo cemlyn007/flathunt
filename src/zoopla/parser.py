@@ -27,7 +27,9 @@ _AGENT_LOGO = re.compile(r"agent_logo")
 _PHONE_HREF = re.compile(r"^tel:")
 _PROPERTY_TYPE = re.compile(r"\b(?:for sale|to rent)\b")
 _REDUCED = "Reduced by"
-_COUNT = re.compile(r"\d+")
+# The announced count, as in "3 new properties" or "12 new listings"; anchored
+# so a postcode or bedroom count elsewhere in the subject is not mistaken for it.
+_COUNT = re.compile(r"(\d+)\s+(?:new\s+)?(?:propert|listing)", re.IGNORECASE)
 _SIMILAR_HEADING = re.compile(r"^\s*similar properties", re.IGNORECASE)
 _HEADING_TAGS = ("h1", "h2", "h3", "h4", "p")
 
@@ -191,7 +193,7 @@ def _declared_count(subject: str, html: str) -> int | None:
     if match is None:
         headline = BeautifulSoup(html, "html.parser").find("h1")
         match = _COUNT.search(headline.get_text()) if headline else None
-    return int(match.group()) if match else None
+    return int(match.group(1)) if match else None
 
 
 def count_zoopla_alert_listing_ids(html: str) -> int:

@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, call, patch
 import dagster as dg
 import pytest
 
-from flathunt.defs.resources import ImapResource
+from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.zoopla.alerts import (
     ZooplaAlertsConfig,
     zoopla_email_sensor,
@@ -27,6 +27,11 @@ def fake_imap() -> ImapResource:
         username="user",
         password="pass",
     )
+
+
+@pytest.fixture
+def fake_cache(tmp_path: Path) -> CacheResource:
+    return CacheResource(data_dir=str(tmp_path))
 
 
 @pytest.fixture
@@ -74,6 +79,7 @@ class TestZooplaEmailSensor:
     def test_no_emails_yields_no_run_requests(
         self,
         fake_imap: ImapResource,
+        fake_cache: CacheResource,
         mock_checker: Callable[[list[ZooplaRawEmail]], MagicMock],
     ) -> None:
         # Given: no unseen emails are available
@@ -83,8 +89,10 @@ class TestZooplaEmailSensor:
         with patch(
             "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
         ):
-            ctx = dg.build_sensor_context(resources={"imap": fake_imap})
-            result = zoopla_email_sensor(ctx, imap=fake_imap)
+            ctx = dg.build_sensor_context(
+                resources={"imap": fake_imap, "cache": fake_cache}
+            )
+            result = zoopla_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
 
         assert isinstance(result, dg.SensorResult)
         assert result.run_requests == []
@@ -92,6 +100,7 @@ class TestZooplaEmailSensor:
     def test_new_email_produces_single_batched_run_request(
         self,
         fake_imap: ImapResource,
+        fake_cache: CacheResource,
         raw_email: ZooplaRawEmail,
         mock_checker: Callable[[list[ZooplaRawEmail]], MagicMock],
     ) -> None:
@@ -102,8 +111,10 @@ class TestZooplaEmailSensor:
         with patch(
             "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
         ):
-            ctx = dg.build_sensor_context(resources={"imap": fake_imap})
-            result = zoopla_email_sensor(ctx, imap=fake_imap)
+            ctx = dg.build_sensor_context(
+                resources={"imap": fake_imap, "cache": fake_cache}
+            )
+            result = zoopla_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
 
         assert isinstance(result, dg.SensorResult)
         assert result.run_requests is not None
@@ -116,6 +127,7 @@ class TestZooplaEmailSensor:
     def test_multiple_new_emails_produce_one_run_request_with_full_batch(
         self,
         fake_imap: ImapResource,
+        fake_cache: CacheResource,
         raw_email: ZooplaRawEmail,
         second_raw_email: ZooplaRawEmail,
         mock_checker: Callable[[list[ZooplaRawEmail]], MagicMock],
@@ -127,8 +139,10 @@ class TestZooplaEmailSensor:
         with patch(
             "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
         ):
-            ctx = dg.build_sensor_context(resources={"imap": fake_imap})
-            result = zoopla_email_sensor(ctx, imap=fake_imap)
+            ctx = dg.build_sensor_context(
+                resources={"imap": fake_imap, "cache": fake_cache}
+            )
+            result = zoopla_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
 
         assert isinstance(result, dg.SensorResult)
         assert result.run_requests is not None
@@ -144,6 +158,7 @@ class TestZooplaEmailSensor:
     def test_new_emails_are_marked_seen_in_imap(
         self,
         fake_imap: ImapResource,
+        fake_cache: CacheResource,
         raw_email: ZooplaRawEmail,
         mock_checker: Callable[[list[ZooplaRawEmail]], MagicMock],
     ) -> None:
@@ -154,8 +169,10 @@ class TestZooplaEmailSensor:
         with patch(
             "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
         ):
-            ctx = dg.build_sensor_context(resources={"imap": fake_imap})
-            zoopla_email_sensor(ctx, imap=fake_imap)
+            ctx = dg.build_sensor_context(
+                resources={"imap": fake_imap, "cache": fake_cache}
+            )
+            zoopla_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
 
         checker.mark_seen.assert_called_once_with([raw_email.uid])
 
@@ -167,19 +184,24 @@ class TestZooplaEmailSensor:
 
 class TestZooplaPropertyAlertsAsset:
     def test_empty_message_ids_returns_empty_list(
-        self, fake_imap: ImapResource
+        self, fake_imap: ImapResource, fake_cache: CacheResource
     ) -> None:
         # Given: an empty message_ids list in the config
         # When: the asset is executed
         # Then: an empty list of alerts is returned
         ctx = dg.build_asset_context()
         config = ZooplaAlertsConfig(message_ids=[])
-        alerts = zoopla_property_alerts(ctx, config=config, imap=fake_imap)
+        alerts = zoopla_property_alerts(
+            ctx, config=config, imap=fake_imap, cache=fake_cache
+        )
 
         assert alerts == []
 
     def test_message_ids_fetches_and_parses_each_email(
-        self, fake_imap: ImapResource, raw_email: ZooplaRawEmail
+        self,
+        fake_imap: ImapResource,
+        fake_cache: CacheResource,
+        raw_email: ZooplaRawEmail,
     ) -> None:
         # Given: a list with one valid message ID in the config
         # When: the asset is executed
@@ -196,7 +218,9 @@ class TestZooplaPropertyAlertsAsset:
         ):
             alerts = cast(
                 list[ZooplaPropertyAlert],
-                zoopla_property_alerts(ctx, config=config, imap=fake_imap),
+                zoopla_property_alerts(
+                    ctx, config=config, imap=fake_imap, cache=fake_cache
+                ),
             )
 
         checker.fetch_by_message_id.assert_called_once_with(raw_email.message_id)
@@ -207,6 +231,7 @@ class TestZooplaPropertyAlertsAsset:
     def test_multiple_message_ids_fetches_each(
         self,
         fake_imap: ImapResource,
+        fake_cache: CacheResource,
         raw_email: ZooplaRawEmail,
         second_raw_email: ZooplaRawEmail,
     ) -> None:
@@ -227,7 +252,9 @@ class TestZooplaPropertyAlertsAsset:
         ):
             alerts = cast(
                 list[ZooplaPropertyAlert],
-                zoopla_property_alerts(ctx, config=config, imap=fake_imap),
+                zoopla_property_alerts(
+                    ctx, config=config, imap=fake_imap, cache=fake_cache
+                ),
             )
 
         assert checker.fetch_by_message_id.call_args_list == [

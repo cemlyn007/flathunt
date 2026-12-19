@@ -6,14 +6,16 @@ from pathlib import Path
 import dagster as dg
 
 from flathunt.cache import ModelCache
-from flathunt.defs.resources import CacheResource, ZooplaResource
+from flathunt.defs.guards import details_filled_result
+from flathunt.defs.resources import CacheResource, SmtpResource, ZooplaResource
+from flathunt.parse_guard import FillReport, evaluate_fill
 from flathunt.property_search import DEFAULT_JOURNEY_CACHE_TTL
 from zoopla.client import ZooplaClient
 from zoopla.models import ZooplaListingDetail, ZooplaProperty, ZooplaPropertyAlert
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["zoopla_enriched_properties"]
+__all__ = ["zoopla_details_filled", "zoopla_enriched_properties"]
 
 _DETAIL_CACHE_TTL = DEFAULT_JOURNEY_CACHE_TTL
 
@@ -160,3 +162,57 @@ def zoopla_enriched_properties(
         "missing_coords_count": len(missing_coords),
     })
     return ordered
+
+
+def zoopla_fill_report(
+    alerts: list[ZooplaPropertyAlert], details: list[ZooplaListingDetail]
+) -> FillReport:
+    """Measure how completely the alerts' detail pages were fetched and parsed.
+
+    A listing counts as failed when its page raised, or came back with neither
+    an address nor coordinates (a bot wall, or a payload the parser no longer
+    understands). Core fields are then measured over the pages that did parse.
+    """
+    wanted = {prop.listing_id for alert in alerts for prop in alert.properties}
+    parsed = [d for d in details if d.listing_id in wanted and not _looks_unparsed(d)]
+    return evaluate_fill(
+        attempted=len(wanted),
+        failed=len(wanted) - len({d.listing_id for d in parsed}),
+        missing={
+            "address": sum(d.address is None for d in parsed),
+            "coordinates": sum(
+                d.latitude is None or d.longitude is None for d in parsed
+            ),
+            "price": sum(d.price_gbp is None for d in parsed),
+            "bedrooms": sum(d.bedrooms is None for d in parsed),
+            "description": sum(not d.description for d in parsed),
+        },
+        # Studios and plots are listed without a bedroom count.
+        max_missing_share={"bedrooms": 0.5},
+    )
+
+
+@dg.asset_check(
+    asset=zoopla_enriched_properties,
+    additional_ins={"zoopla_property_alerts": dg.AssetIn("zoopla_property_alerts")},
+)
+def zoopla_details_filled(
+    context: dg.AssetCheckExecutionContext,
+    cache: CacheResource,
+    smtp: SmtpResource,
+    zoopla_enriched_properties: list[ZooplaListingDetail],
+    zoopla_property_alerts: list[ZooplaPropertyAlert],
+) -> dg.AssetCheckResult:
+    """Fail when Zoopla detail pages stop yielding their core fields.
+
+    Zoopla changes its listing pages without notice, and a page the parser no
+    longer understands still produces a listing, only an empty one. A failure
+    is emailed to the owner.
+    """
+    return details_filled_result(
+        context,
+        cache=cache,
+        smtp=smtp,
+        check_name="zoopla_details_filled",
+        report=zoopla_fill_report(zoopla_property_alerts, zoopla_enriched_properties),
+    )

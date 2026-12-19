@@ -26,3 +26,28 @@ class RightmovePropertyAlert(BaseModel):
     subject: str
     received_at: datetime
     properties: list[RightmoveProperty]
+    # How many listings the subject announces; None when it does not say.
+    # Rightmove shows at most 14 of them, so this can exceed what is shown.
+    declared_count: int | None = None
+    # Distinct listing IDs linked anywhere in the email, collected without
+    # relying on its layout.
+    linked_listing_ids: list[str] = []
+    # Set when the email could not be read at all, so there is nothing to
+    # count; the alert then stands in for the email with no properties.
+    parse_error: str | None = None
+
+    @property
+    def missing_count(self) -> int:
+        """Listings the email links that the parser did not return.
+
+        Non-zero means the parser no longer matches Rightmove's email layout.
+        """
+        if self.parse_error is not None:
+            return 1
+        parsed = {prop.listing_id for prop in self.properties}
+        missing = len(set(self.linked_listing_ids) - parsed)
+        if not missing and not self.properties and self.declared_count:
+            # The subject promises listings but none are linked in a form we
+            # recognise: the listing URLs themselves have changed.
+            return 1
+        return missing
