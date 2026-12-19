@@ -278,6 +278,23 @@ def test_filter_requires_images_when_enabled():
     assert result == [prop_with]
 
 
+def test_filter_rejects_unknown_counts_unlike_the_pipelines():
+    prop = make_property().model_copy(
+        update={"number_of_images": None, "number_of_floorplans": None}
+    )
+
+    def kept(*, has_floorplans: bool, has_images: bool) -> bool:
+        return bool(
+            filter_properties_by_budget_and_features(
+                [prop], 0, 99999, has_floorplans, has_images, 0, "RENT"
+            )
+        )
+
+    assert kept(has_floorplans=False, has_images=False)
+    assert not kept(has_floorplans=True, has_images=False)
+    assert not kept(has_floorplans=False, has_images=True)
+
+
 def test_filter_excludes_property_without_url():
     prop = make_property(property_url=None)  # pyright: ignore[reportArgumentType]
     result = filter_properties_by_budget_and_features(
