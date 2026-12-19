@@ -9,8 +9,8 @@ from playwright.async_api import (
     TimeoutError as PlaywrightTimeoutError,
 )
 
+from zoopla.listing_parser import parse_zoopla_listing_html
 from zoopla.models import ZooplaListingDetail
-from zoopla.parser import parse_zoopla_listing_html
 
 logger = logging.getLogger(__name__)
 

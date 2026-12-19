@@ -14,7 +14,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
-from zoopla.parser import _parse_coordinates, parse_zoopla_listing_html
+from zoopla.listing_parser import _parse_coordinates, parse_zoopla_listing_html
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 _LISTING_URL = "https://www.zoopla.co.uk/for-sale/details/73095703/"

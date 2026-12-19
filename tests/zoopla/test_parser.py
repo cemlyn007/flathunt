@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from zoopla.models import AlertType
-from zoopla.parser import (
-    _extract_listing_id,
+from zoopla.alert_parser import (
     _parse_price,
     parse_zoopla_alert_email,
     parse_zoopla_alert_html,
 )
+from zoopla.listing_id import extract_listing_id
+from zoopla.models import AlertType
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -292,7 +292,7 @@ def test_parse_price(text: str, expected: int | None) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Group 7 — _extract_listing_id (parametrized)
+# Group 7 — extract_listing_id (parametrized)
 # ---------------------------------------------------------------------------
 
 
@@ -310,9 +310,9 @@ def test_parse_price(text: str, expected: int | None) -> None:
 )
 def test_extract_listing_id(url: str, expected: str | None) -> None:
     # Given  a URL string
-    # When   _extract_listing_id is called
+    # When   extract_listing_id is called
     # Then   the numeric listing id string is returned, or None if no /details/<id>/ segment
-    assert _extract_listing_id(url) == expected
+    assert extract_listing_id(url) == expected
 
 
 # ---------------------------------------------------------------------------

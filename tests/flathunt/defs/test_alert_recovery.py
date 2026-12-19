@@ -16,10 +16,9 @@ import pytest
 
 import flathunt.defs.rightmove_email.alerts as rightmove_alerts
 import flathunt.defs.zoopla.alerts as zoopla_alerts
+from flathunt.alert_inbox import RawAlertEmail
 from flathunt.defs.guards import open_guard_store
 from flathunt.defs.resources import CacheResource, ImapResource, SmtpResource
-from rightmove.imap import RightmoveRawEmail
-from zoopla.imap import ZooplaRawEmail
 
 _TESTS = Path(__file__).parent.parent.parent
 _ZOOPLA_EML = _TESTS / "zoopla" / "fixtures" / "price_reduced_7_properties.eml"
@@ -34,8 +33,6 @@ class _Site:
     asset: Any
     checks: tuple[Any, ...]
     config_cls: Any
-    raw_email_cls: Any
-    checker_name: str
     parser_name: str
     eml: Path
 
@@ -55,8 +52,6 @@ _SITES = [
             zoopla_alerts.zoopla_alerts_yield_listings,
         ),
         config_cls=zoopla_alerts.ZooplaAlertsConfig,
-        raw_email_cls=ZooplaRawEmail,
-        checker_name="ZooplaImapChecker",
         parser_name="parse_zoopla_alert_email",
         eml=_ZOOPLA_EML,
     ),
@@ -70,8 +65,6 @@ _SITES = [
             rightmove_alerts.rightmove_alerts_yield_listings,
         ),
         config_cls=rightmove_alerts.RightmoveAlertsConfig,
-        raw_email_cls=RightmoveRawEmail,
-        checker_name="RightmoveImapChecker",
         parser_name="parse_rightmove_alert_email",
         eml=_RIGHTMOVE_EML,
     ),
@@ -83,7 +76,7 @@ class _Mailbox:
 
     def __init__(self, site: _Site, message_ids: list[str]) -> None:
         self.emails = {
-            message_id: site.raw_email_cls(
+            message_id: RawAlertEmail(
                 uid=str(100 + i),
                 message_id=message_id,
                 subject=f"Alert {i}",
@@ -158,7 +151,7 @@ def make_harness(
 
     def _make(message_ids: list[str]) -> _Harness:
         mailbox = _Mailbox(site, message_ids)
-        patcher = patch.object(site.module, site.checker_name, return_value=mailbox)
+        patcher = patch.object(site.module, "AlertInboxChecker", return_value=mailbox)
         patcher.start()
         patches.append(patcher)
         return _Harness(
