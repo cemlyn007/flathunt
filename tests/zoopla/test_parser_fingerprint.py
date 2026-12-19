@@ -2,6 +2,7 @@
 
 import ast
 import importlib
+import importlib.util
 from pathlib import Path
 from types import ModuleType
 
@@ -11,27 +12,45 @@ from flathunt.defs.zoopla import alerts
 from flathunt.parse_guard import source_fingerprint
 
 
+def _is_zoopla(name: str) -> bool:
+    return name == "zoopla" or name.startswith("zoopla.")
+
+
+def _direct_zoopla_imports(module: ModuleType) -> set[ModuleType]:
+    """The ``zoopla`` modules imported by name, from the package or relatively."""
+    if module.__file__ is None:
+        return set()
+    found: set[ModuleType] = set()
+    for node in ast.walk(ast.parse(Path(module.__file__).read_text())):
+        if isinstance(node, ast.Import):
+            found |= {
+                importlib.import_module(alias.name)
+                for alias in node.names
+                if _is_zoopla(alias.name)
+            }
+        elif isinstance(node, ast.ImportFrom):
+            name = importlib.util.resolve_name(
+                "." * node.level + (node.module or ""), module.__package__
+            )
+            if not _is_zoopla(name):
+                continue
+            source = importlib.import_module(name)
+            for alias in node.names:
+                # "from zoopla import models" names a module, whereas
+                # "from zoopla.models import AlertType" names something in one.
+                member = getattr(source, alias.name, None)
+                found.add(member if isinstance(member, ModuleType) else source)
+    return found
+
+
 def _zoopla_modules_used_by(module: ModuleType) -> set[ModuleType]:
     """The module and every ``zoopla`` module it imports, directly or not."""
     found: set[ModuleType] = set()
-    pending = [module]
+    pending = {module}
     while pending:
         current = pending.pop()
-        if current in found or current.__file__ is None:
-            continue
         found.add(current)
-        for node in ast.walk(ast.parse(Path(current.__file__).read_text())):
-            if isinstance(node, ast.ImportFrom):
-                names = [node.module or ""]
-            elif isinstance(node, ast.Import):
-                names = [alias.name for alias in node.names]
-            else:
-                continue
-            pending += [
-                importlib.import_module(name)
-                for name in names
-                if name.startswith("zoopla.")
-            ]
+        pending |= _direct_zoopla_imports(current) - found
     return found
 
 
