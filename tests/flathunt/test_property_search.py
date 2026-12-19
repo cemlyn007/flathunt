@@ -54,6 +54,8 @@ def make_property(
         number_of_floorplans=number_of_floorplans,
         display_size=display_size,
         display_address="1 Test Street",
+        bedrooms=None,
+        bathrooms=None,
     )
 
 

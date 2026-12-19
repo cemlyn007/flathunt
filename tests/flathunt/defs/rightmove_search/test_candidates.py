@@ -29,6 +29,9 @@ def _map_property(
     return rightmove.models.MapProperty.model_validate({
         "id": id,
         "location": {"latitude": 51.5, "longitude": -0.1},
+        "bedrooms": None,
+        "bathrooms": None,
+        "displaySize": None,
         "numberOfImages": number_of_images,
         "numberOfFloorplans": 1,
         "summary": "",

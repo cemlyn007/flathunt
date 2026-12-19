@@ -14,19 +14,18 @@ from flathunt.listings.convert import (
     with_rightmove_details,
 )
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
+from tests.rightmove.payloads import living_costs
 from zoopla.models import ZooplaListingDetail, ZooplaListingFetchResult, ZooplaProperty
 
 _PAGE: dict[str, Any] = {
     "id": "1",
-    "livingCosts": {
-        "councilTaxExempt": False,
-        "councilTaxIncluded": False,
-        "councilTaxBand": "C",
-        "annualGroundRent": 250.0,
-        "groundRentReviewPeriodInYears": 10,
-        "groundRentPercentageIncrease": 5.0,
-        "annualServiceCharge": 1800.0,
-    },
+    "livingCosts": living_costs(
+        councilTaxBand="C",
+        annualGroundRent=250.0,
+        groundRentReviewPeriodInYears=10,
+        groundRentPercentageIncrease=5.0,
+        annualServiceCharge=1800.0,
+    ),
     "tenure": {"tenureType": "LEASEHOLD", "yearsRemainingOnLease": 99},
     "text": {"description": "A bright flat."},
     "bedrooms": 2,
@@ -145,6 +144,8 @@ class TestRightmoveSearch:
         number_of_floorplans=0,
         location=rightmove.models.Location(latitude=51.5, longitude=-0.1),
         display_size="1,000 sq. ft.",
+        bedrooms=None,
+        bathrooms=None,
     )
     _EXPECTED: ClassVar[dict[str, Any]] = {
         "id": 1,

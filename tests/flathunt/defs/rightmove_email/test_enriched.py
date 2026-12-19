@@ -8,12 +8,13 @@ import rightmove.models
 from flathunt.defs.rightmove_email.enriched import rightmove_enriched_properties
 from flathunt.listings.model import Listing
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
+from tests.rightmove.payloads import living_costs
 
 
 def _details(**overrides: Any) -> rightmove.models.PropertyDetails:
     base: dict[str, Any] = {
         "id": "1",
-        "livingCosts": {"councilTaxExempt": False, "councilTaxIncluded": False},
+        "livingCosts": living_costs(),
     }
     base.update(overrides)
     return rightmove.models.PropertyDetails.model_validate(base)

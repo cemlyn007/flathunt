@@ -55,6 +55,7 @@ from flathunt.defs.zoopla import (
 )
 from flathunt.notified_store import property_key
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
+from tests.rightmove.payloads import living_costs
 from zoopla.models import (
     AlertType,
     ZooplaListingDetail,
@@ -123,11 +124,7 @@ def _fetch_result(case: Case) -> rightmove.models.PropertyDetailsFetchResult:
         return rightmove.models.PropertyDetailsFetchResult(is_delisted=case.delisted)
     page: dict[str, Any] = {
         "id": str(case.id),
-        "livingCosts": {
-            "councilTaxExempt": False,
-            "councilTaxIncluded": False,
-            "councilTaxBand": case.council_tax_band,
-        },
+        "livingCosts": living_costs(councilTaxBand=case.council_tax_band),
         "tenure": {
             "tenureType": case.tenure,
             "yearsRemainingOnLease": case.lease_years,

@@ -15,8 +15,8 @@ class _PropertyBase(CamelCaseModel):
 
     id: int
     location: Location
-    bedrooms: int | None = None
-    bathrooms: int | None = None
+    bedrooms: int | None
+    bathrooms: int | None
     number_of_images: int
     number_of_floorplans: int
     summary: str
@@ -30,7 +30,7 @@ class _PropertyBase(CamelCaseModel):
     featured_property: bool
     customer: Customer
     auction: bool
-    display_size: str | None = None
+    display_size: str | None
     property_url: str
     channel: str
     saved: bool
