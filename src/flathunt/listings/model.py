@@ -4,7 +4,7 @@ from typing import Literal
 
 import pydantic
 
-from flathunt.models import parse_display_size_sqm
+from flathunt.listings.size import parse_display_size_sqm
 
 __all__ = ["Listing", "Source"]
 

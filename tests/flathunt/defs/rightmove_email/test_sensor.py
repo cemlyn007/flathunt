@@ -10,7 +10,7 @@ from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.rightmove_email.alerts import rightmove_email_sensor
 from flathunt.sources.alert_inbox import RawAlertEmail
 
-_FIXTURES = Path(__file__).parent.parent / "rightmove" / "fixtures"
+_FIXTURES = Path(__file__).parents[3] / "rightmove" / "fixtures"
 
 
 @pytest.fixture

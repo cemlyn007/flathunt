@@ -4,7 +4,7 @@ from typing import Literal
 
 import pydantic
 
-from flathunt.models import SQFT_TO_SQM
+from flathunt.listings.size import SQFT_TO_SQM
 
 
 class FloorPlanExtraction(pydantic.BaseModel):

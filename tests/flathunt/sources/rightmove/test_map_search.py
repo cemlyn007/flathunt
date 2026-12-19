@@ -8,10 +8,6 @@ from shapely.geometry import box as shapely_box
 import rightmove.api as rm_api
 import rightmove.models
 from flathunt.commute.coords import CommuteDest, LatLon
-from flathunt.filters import (
-    filter_by_commute,
-    filter_properties_by_budget_and_features,
-)
 from flathunt.sources.rightmove.area_search import get_property_ids_in_area
 from flathunt.sources.rightmove.map_search import (
     DEFAULT_ACTIVE_PROPERTY_TILE_CACHE_TTL,
@@ -19,6 +15,10 @@ from flathunt.sources.rightmove.map_search import (
     get_property_ids_in_area_cached,
 )
 from flathunt.storage.cache import ModelCache
+from flathunt.ui.filters import (
+    filter_by_commute,
+    filter_properties_by_budget_and_features,
+)
 
 # ---------------------------------------------------------------------------
 # Helpers

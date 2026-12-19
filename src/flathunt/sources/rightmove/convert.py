@@ -9,7 +9,7 @@ from typing import Any, Protocol
 
 import rightmove.models
 from flathunt.listings.model import Listing
-from flathunt.models import SQFT_TO_SQM
+from flathunt.listings.size import SQFT_TO_SQM
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 from zoopla.models import ZooplaListingFetchResult, ZooplaProperty, ZooplaPropertyAlert
 

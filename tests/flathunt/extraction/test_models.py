@@ -8,7 +8,7 @@ from flathunt.extraction.models import (
     FloorPlanExtraction,
     FloorPlanResult,
 )
-from flathunt.models import SQFT_TO_SQM
+from flathunt.listings.size import SQFT_TO_SQM
 
 
 class TestFloorPlanExtractionModel:

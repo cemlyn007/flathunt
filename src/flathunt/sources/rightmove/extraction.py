@@ -2,7 +2,7 @@
 
 import rightmove.models
 from flathunt.extraction.models import ListingExtractionInput
-from flathunt.models import parse_display_size_sqm
+from flathunt.listings.size import parse_display_size_sqm
 
 __all__ = [
     "rightmove_extraction_input",

@@ -16,7 +16,7 @@ from flathunt.defs.zoopla.alerts import (
 from flathunt.sources.alert_inbox import RawAlertEmail
 from zoopla.models import AlertType, ZooplaPropertyAlert
 
-_FIXTURES = Path(__file__).parent.parent / "zoopla" / "fixtures"
+_FIXTURES = Path(__file__).parents[3] / "zoopla" / "fixtures"
 
 
 @pytest.fixture
