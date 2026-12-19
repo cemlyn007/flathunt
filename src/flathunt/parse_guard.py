@@ -17,9 +17,11 @@ __all__ = [
     "GUARD_DB",
     "MAX_QUEUE_ATTEMPTS",
     "NOTIFICATION_INTERVAL",
+    "PAGE_RETRY_INTERVAL",
     "RETRY_BATCH_INTERVAL",
     "RETRY_BATCH_SIZE",
     "STALE_QUEUE_INTERVAL",
+    "UNREAD_HOLD",
     "ZERO_YIELD_STREAK",
     "FillReport",
     "IncompleteEmail",
@@ -44,6 +46,14 @@ RETRY_BATCH_INTERVAL = 25 * 60
 # times in total.
 STALE_QUEUE_INTERVAL = 24 * 3600
 MAX_QUEUE_ATTEMPTS = 3
+
+# A listing whose advert page could not be read is held back, and its alert
+# email queued again this often, until the page is read or the listing has been
+# waiting for UNREAD_HOLD. It is then let through on what its email card states.
+PAGE_RETRY_INTERVAL = 3600
+UNREAD_HOLD = 3 * 3600
+# After this long a listing that is unread again starts a new wait.
+_UNREAD_MEMORY = 24 * 3600
 
 # This many alert emails in a row without a single listing fails the volume
 # check, whatever the emails themselves appear to announce.
@@ -73,6 +83,18 @@ CREATE TABLE IF NOT EXISTS alert_yields (
     message_id     TEXT NOT NULL,
     processed_at   REAL NOT NULL,
     property_count INTEGER NOT NULL,
+    PRIMARY KEY (source, message_id)
+);
+CREATE TABLE IF NOT EXISTS unread_listings (
+    source          TEXT NOT NULL,
+    listing_id      TEXT NOT NULL,
+    first_unread_at REAL NOT NULL,
+    PRIMARY KEY (source, listing_id)
+);
+CREATE TABLE IF NOT EXISTS page_retries (
+    source     TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    retry_at   REAL NOT NULL,
     PRIMARY KEY (source, message_id)
 );
 CREATE TABLE IF NOT EXISTS notifications (
@@ -189,7 +211,15 @@ class ParseGuardStore:
     def mark_queued(
         self, source: str, message_ids: Iterable[str], fingerprint: str, now: float
     ) -> None:
-        """Record that these emails have been handed to a run."""
+        """Record that these emails have been handed to a run.
+
+        That run also makes the page retry an email was waiting for.
+        """
+        message_ids = list(message_ids)
+        self._conn.executemany(
+            "DELETE FROM page_retries WHERE source = ? AND message_id = ?",
+            [(source, m) for m in message_ids],
+        )
         self._conn.executemany(
             "INSERT INTO alert_emails"
             " (source, message_id, parser_fingerprint, first_seen_at,"
@@ -235,6 +265,53 @@ class ParseGuardStore:
             ],
         )
         self._conn.commit()
+
+    # -- unread advert pages ----------------------------------------------
+
+    def hold_unread(
+        self, source: str, listing_ids: Iterable[str], now: float
+    ) -> set[str]:
+        """Return which of these unread listings should still be held back.
+
+        The wait of a listing starts the first time it is passed here.
+        """
+        wanted = set(listing_ids)
+        self._conn.execute(
+            "DELETE FROM unread_listings WHERE first_unread_at <= ?",
+            (now - _UNREAD_MEMORY,),
+        )
+        self._conn.executemany(
+            "INSERT OR IGNORE INTO unread_listings"
+            " (source, listing_id, first_unread_at) VALUES (?, ?, ?)",
+            [(source, listing_id, now) for listing_id in wanted],
+        )
+        self._conn.commit()
+        rows = self._conn.execute(
+            "SELECT listing_id FROM unread_listings"
+            " WHERE source = ? AND first_unread_at > ?",
+            (source, now - UNREAD_HOLD),
+        ).fetchall()
+        return wanted & {row[0] for row in rows}
+
+    def schedule_page_retry(
+        self, source: str, message_ids: Iterable[str], retry_at: float
+    ) -> None:
+        """Have these emails queued again at ``retry_at``, to re-read their pages."""
+        self._conn.executemany(
+            "INSERT OR REPLACE INTO page_retries"
+            " (source, message_id, retry_at) VALUES (?, ?, ?)",
+            [(source, message_id, retry_at) for message_id in message_ids],
+        )
+        self._conn.commit()
+
+    def due_page_retries(self, source: str, now: float) -> list[str]:
+        """Emails to queue again because of an unread page, longest due first."""
+        rows = self._conn.execute(
+            "SELECT message_id FROM page_retries"
+            " WHERE source = ? AND retry_at <= ? ORDER BY retry_at, message_id",
+            (source, now),
+        ).fetchall()
+        return [row[0] for row in rows]
 
     # -- listing yield ----------------------------------------------------
 

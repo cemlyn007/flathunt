@@ -326,8 +326,16 @@ def _run(
     pipeline: Pipeline,
     cases: list[Case],
     tmp_path: Path,
+    *,
+    unread_hold: float = 0,
     **criteria: Any,
 ) -> Outcome:
+    """Run the pipeline once.
+
+    ``unread_hold`` is how long, in seconds, a listing with an unreadable page is
+    held back. By default it goes straight on, so that one run shows the rules.
+    """
+
     async def fetch_tiles(  # ruff: ignore[unused-async]
         *_args: object,
         predicate: Callable[[rightmove.models.MapProperty], bool],
@@ -336,10 +344,13 @@ def _run(
         yield [p for p in map(_map_property, cases) if predicate(p)]
 
     stubs = {"isochrone_intersection": [_REACHABLE], **pipeline.stubs(cases)}
-    with patch(
-        "flathunt.defs.rightmove_search.candidates"
-        ".fetch_properties_within_optimal_regions",
-        new=fetch_tiles,
+    with (
+        patch("flathunt.parse_guard.UNREAD_HOLD", unread_hold),
+        patch(
+            "flathunt.defs.rightmove_search.candidates"
+            ".fetch_properties_within_optimal_regions",
+            new=fetch_tiles,
+        ),
     ):
         result = dg.materialize(
             [*pipeline.assets, *starmap(_stub, stubs.items())],
@@ -633,6 +644,33 @@ def test_unreadable_page_is_still_held_to_the_budget(
     assert _run(pipeline, cases, tmp_path).final == [2]
 
 
+# The search has no alert email to queue again, and the map result already states
+# most of what the rules need.
+@email_pipelines
+def test_unreadable_page_is_tried_again_before_the_listing_is_emailed(
+    pipeline: Pipeline, tmp_path: Path
+) -> None:
+    # Given  a run in which one of two pages could not be read
+    unread = Case(1, page_fetched=False)
+    first = _run(pipeline, [unread, Case(2)], tmp_path, unread_hold=3600)
+
+    # Then   only the other listing goes on
+    assert first.final == [2]
+    assert first.candidate_metadata["candidate_count"] == 2
+    assert first.candidate_metadata["held_back_count"] == 1
+
+    # When   the page can be read by a later run, the listing is judged on it
+    read = _run(pipeline, [Case(1, floorplans=0)], tmp_path, unread_hold=3600)
+    assert read.final == []
+    assert _run(pipeline, [Case(1)], tmp_path, unread_hold=3600).final == [1]
+
+    # When   it still cannot be read, the listing goes on once the wait is over
+    waiting = _run(pipeline, [unread], tmp_path, unread_hold=3600)
+    assert pipeline.candidates not in waiting.outputs
+    assert waiting.candidate_metadata["held_back_count"] == 1
+    assert _run(pipeline, [unread], tmp_path, unread_hold=0).final == [1]
+
+
 # A Zoopla alert email states neither photos nor floor plans.
 @rightmove_pipelines
 def test_card_and_map_counts_are_used_when_the_page_is_unreadable(
@@ -688,6 +726,7 @@ def test_zoopla_metadata(tmp_path: Path) -> None:
         "after_isochrone": 4,
         "after_size": 3,
         "candidate_count": 3,
+        "held_back_count": 0,
     }
     assert outcome.final_metadata == {"total_count": 3, "matched_count": 2}
 
@@ -704,6 +743,7 @@ def test_rightmove_email_metadata(tmp_path: Path) -> None:
         "after_isochrone": 3,
         "after_size": 2,
         "candidate_count": 2,
+        "held_back_count": 0,
     }
     assert outcome.final_metadata == {"matched_count": 2, "final_count": 1}
 

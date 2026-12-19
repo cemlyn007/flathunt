@@ -1,10 +1,12 @@
 """Dagster-side plumbing shared by the Zoopla and Rightmove parsing guards.
 
-Three jobs live here:
+Four jobs live here:
 
 * ``plan_alert_batch`` / ``settle_alerts`` keep a ledger of alert emails that
   have been queued but not fully parsed, so an email the parser cannot read is
   kept and queued again once the parser changes.
+* ``hold_back_unread`` keeps listings whose advert page could not be read out
+  of the pipeline for a while, and has their alert emails queued again.
 * ``alerts_fully_parsed_result`` and friends turn guard findings into asset
   check results.
 * ``guard_check_result`` emails the owner when a check fails. A failed asset
@@ -23,8 +25,10 @@ import dagster as dg
 
 from flathunt.defs.notification.email import send_email
 from flathunt.defs.resources import CacheResource, SmtpResource
+from flathunt.listings.model import Listing, Source
 from flathunt.parse_guard import (
     GUARD_DB,
+    PAGE_RETRY_INTERVAL,
     RETRY_BATCH_INTERVAL,
     RETRY_BATCH_SIZE,
     ZERO_YIELD_STREAK,
@@ -39,6 +43,7 @@ __all__ = [
     "alerts_yield_listings_result",
     "details_filled_result",
     "guard_check_result",
+    "hold_back_unread",
     "open_guard_store",
     "plan_alert_batch",
     "settle_alerts",
@@ -104,8 +109,8 @@ def plan_alert_batch(
     """Decide which alert emails a sensor tick should queue, and record them.
 
     Unread emails are always queued. Emails kept from earlier runs join them
-    when they are due (see ``TrackedEmail.is_due``), at most RETRY_BATCH_SIZE
-    of them every RETRY_BATCH_INTERVAL seconds.
+    when they are due (see ``TrackedEmail.is_due`` and ``hold_back_unread``), at
+    most RETRY_BATCH_SIZE of them every RETRY_BATCH_INTERVAL seconds.
 
     Returns:
         The batch to launch a run for, or None when there is nothing to do.
@@ -118,11 +123,12 @@ def plan_alert_batch(
         retried: list[str] = []
         if last_retry_at is None or now - last_retry_at >= RETRY_BATCH_INTERVAL:
             fresh = set(message_ids)
-            retried = [
-                e.message_id
-                for e in store.due_for_retry(source, fingerprint, now)
-                if e.message_id not in fresh
-            ][:RETRY_BATCH_SIZE]
+            # Listings wait on the page retries, so those go first.
+            due = dict.fromkeys([
+                *store.due_page_retries(source, now),
+                *(e.message_id for e in store.due_for_retry(source, fingerprint, now)),
+            ])
+            retried = [m for m in due if m not in fresh][:RETRY_BATCH_SIZE]
         message_ids += retried
         if not message_ids:
             return None
@@ -188,6 +194,78 @@ def settle_alerts(
             len(incomplete),
             source,
         )
+
+
+class _Card(Protocol):
+    @property
+    def listing_id(self) -> str: ...
+
+
+class AlertWithCards(Protocol):
+    """An alert email whose listings can be told apart."""
+
+    message_id: str
+
+    @property
+    def properties(self) -> Sequence[_Card]: ...
+
+
+def hold_back_unread(
+    context: _HasLog,
+    *,
+    cache: CacheResource,
+    source: Source,
+    alerts: Sequence[AlertWithCards],
+    candidates: Sequence[Listing],
+    now: float | None = None,
+) -> list[Listing]:
+    """Leave out the candidates whose advert page should be tried again first.
+
+    A page that cannot be read is often fine an hour later, and a listing is only
+    emailed once. So the alert emails of an unread candidate are queued again
+    every PAGE_RETRY_INTERVAL seconds. Once it has waited for UNREAD_HOLD it is
+    let through as it is, so that no listing is lost.
+
+    Args:
+        context: Dagster execution context, for logging.
+        cache: Locates the guard database.
+        source: The site that sent the alerts.
+        alerts: The alert emails of this run.
+        candidates: The listings that passed the cheap filters. Those that were
+            rejected already are not worth another attempt.
+        now: The current time, for tests.
+
+    Returns:
+        The candidates that go on now.
+    """
+    now = time.time() if now is None else now
+    unread = [str(listing.id) for listing in candidates if not listing.page_read]
+    if not unread:
+        return list(candidates)
+    with open_guard_store(cache) as store:
+        held = store.hold_unread(source, unread, now)
+        store.schedule_page_retry(
+            source,
+            [
+                alert.message_id
+                for alert in alerts
+                if any(card.listing_id in held for card in alert.properties)
+            ],
+            now + PAGE_RETRY_INTERVAL,
+        )
+    if held:
+        context.log.warning(
+            "Held back %d listing(s) whose page could not be read; trying again "
+            "later: %s.",
+            len(held),
+            ", ".join(sorted(held)),
+        )
+    if len(unread) > len(held):
+        context.log.warning(
+            "Letting %d listing(s) through without their page, after waiting for it.",
+            len(unread) - len(held),
+        )
+    return [listing for listing in candidates if str(listing.id) not in held]
 
 
 # ---------------------------------------------------------------------------

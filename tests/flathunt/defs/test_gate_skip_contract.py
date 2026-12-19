@@ -46,11 +46,13 @@ def _criteria() -> SearchCriteriaResource:
     return SearchCriteriaResource(min_square_meters=50.0)
 
 
-def test_rightmove_email_candidates_skips_when_empty() -> None:
+def test_rightmove_email_candidates_skips_when_empty(tmp_path: Path) -> None:
     value, obs = drain_gate(
         rightmove_email_candidate_properties(
             context=dg.build_asset_context(),
             search_criteria=_criteria(),
+            cache=_cache(tmp_path),
+            rightmove_property_alerts=[],
             rightmove_enriched_properties=[],
             isochrone_intersection=[],
         )
@@ -90,11 +92,12 @@ def test_rightmove_email_matched_properties_skips_when_empty() -> None:
     assert obs[0].metadata["final_count"].value == 0
 
 
-def test_zoopla_candidates_skips_when_empty() -> None:
+def test_zoopla_candidates_skips_when_empty(tmp_path: Path) -> None:
     value, obs = drain_gate(
         zoopla_candidate_properties(
             context=dg.build_asset_context(),
             search_criteria=_criteria(),
+            cache=_cache(tmp_path),
             zoopla_property_alerts=[],
             zoopla_enriched_properties=[],
             isochrone_intersection=[],
