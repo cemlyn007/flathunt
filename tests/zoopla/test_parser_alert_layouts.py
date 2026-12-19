@@ -18,7 +18,11 @@ import pytest
 from flathunt.defs.resources import CacheResource, SmtpResource
 from flathunt.defs.zoopla.alerts import zoopla_alerts_fully_parsed
 from zoopla.models import AlertType, ZooplaPropertyAlert
-from zoopla.parser import parse_zoopla_alert_email, parse_zoopla_alert_html
+from zoopla.parser import (
+    _declared_count,
+    parse_zoopla_alert_email,
+    parse_zoopla_alert_html,
+)
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -289,3 +293,11 @@ def test_check_fails_when_an_alert_lost_listings(tmp_path: Path) -> None:
     assert not result.passed
     assert result.metadata["incomplete_alert_count"].value == 1
     assert result.metadata["missing_property_count"].value == 4
+
+
+def test_declared_count_ignores_other_numbers_in_the_subject() -> None:
+    subject = "New listings: 3 new properties for sale in SW11 2 bed flats"
+    assert _declared_count(subject, "") == 3
+    assert _declared_count("2 bed flats in SW11", "") is None
+    headline = "<h1>12 new  listings have come to market</h1>"
+    assert _declared_count("Weekly", headline) == 12
