@@ -2,6 +2,20 @@
 
 <!-- version list -->
 
+## v0.22.1 (2026-12-19)
+
+### Bug Fixes
+
+- Name only what an unread advert left unchecked
+  ([#40](https://github.com/cemlyn007/flathunt/pull/40),
+  [`bf00cbd`](https://github.com/cemlyn007/flathunt/commit/bf00cbd2e5e1a51c2c9c88970b68c916c7c603e1))
+
+### Refactoring
+
+- Group the code by purpose ([#41](https://github.com/cemlyn007/flathunt/pull/41),
+  [`ad80068`](https://github.com/cemlyn007/flathunt/commit/ad80068df7bac39ce57f1381df6a52694d32f3e1))
+
+
 ## v0.22.0 (2026-12-19)
 
 ### Features
