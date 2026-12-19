@@ -1,6 +1,28 @@
 # CHANGELOG
 
 
+## v0.20.3 (2026-12-19)
+
+### Bug Fixes
+
+- Parse every Zoopla alert email layout ([#26](https://github.com/cemlyn007/flathunt/pull/26),
+  [`ac7744a`](https://github.com/cemlyn007/flathunt/commit/ac7744a3444e8ff5a6071ca8a11338cb6a9c1772))
+
+Zoopla began sending a second alert-email layout in mid-November. The parser located listing cards
+  by one exact inline style, found none in the new layout, and returned an empty alert while the run
+  still succeeded, so about half of all alert listings were dropped unnoticed.
+
+Cards are now located from the listing links they contain rather than from their markup, which
+  covers both layouts and the weekly digest, and keeps working if the styling changes again.
+  "Similar properties nearby" suggestions are still left out. The agent phone number is read from
+  the tel: link itself, whose visible text is an icon in the older layout.
+
+Each alert now records the count its subject announces and the number of listing IDs it links, and a
+  new asset check on zoopla_property_alerts fails when fewer listings parse than the email reports.
+
+Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+
+
 ## v0.20.2 (2026-12-19)
 
 ### Bug Fixes
