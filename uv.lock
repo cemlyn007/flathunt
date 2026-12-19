@@ -889,7 +889,7 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=0.23.0" },
     { name = "python-dotenv", specifier = ">=1.2.1" },
     { name = "python-semantic-release", specifier = ">=10.7.0" },
-    { name = "ruff", specifier = ">=0.14.6" },
+    { name = "ruff", specifier = ">=0.17.8" },
     { name = "vulture", specifier = ">=2.16" },
 ]
 
