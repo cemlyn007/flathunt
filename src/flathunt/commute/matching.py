@@ -3,21 +3,13 @@
 import asyncio
 import logging
 from collections.abc import Sequence
-from typing import NamedTuple
 
 import pydantic
 
 from flathunt.commute.coords import CommuteDest
 from flathunt.commute.journeys import get_commute_durations
+from flathunt.listings.model import Listing
 from flathunt.storage.cache import ModelCache
-
-
-class CommuteCandidate(NamedTuple):
-    """A listing to match on commute time. Its coordinates may be unknown."""
-
-    property_id: int
-    lon: float | None
-    lat: float | None
 
 
 class MatchedProperty(pydantic.BaseModel):
@@ -47,7 +39,7 @@ def within_commute_limits(
 
 
 def match_by_commute(
-    candidates: Sequence[CommuteCandidate],
+    candidates: Sequence[Listing],
     dests: Sequence[CommuteDest],
     journey_cache: ModelCache[int | None],
     tfl_api_key: str,
@@ -77,25 +69,25 @@ def match_by_commute(
     if not dests:
         log.warning("No commute destinations configured; keeping all listings.")
         return [
-            MatchedProperty(property_id=c.property_id, commute_durations=[])
-            for c in candidates
+            MatchedProperty(property_id=listing.id, commute_durations=[])
+            for listing in candidates
         ]
 
     matched: list[MatchedProperty] = []
     located_ids: list[int] = []
     origins: list[tuple[float, float]] = []
-    for property_id, lon, lat in candidates:
-        if lon is None or lat is None:
+    for listing in candidates:
+        if listing.longitude is None or listing.latitude is None:
             log.info(
                 "Listing %s has no coordinates; keeping as commute-unknown.",
-                property_id,
+                listing.id,
             )
             matched.append(
-                MatchedProperty(property_id=property_id, commute_durations=[])
+                MatchedProperty(property_id=listing.id, commute_durations=[])
             )
         else:
-            located_ids.append(property_id)
-            origins.append((lon, lat))
+            located_ids.append(listing.id)
+            origins.append((listing.longitude, listing.latitude))
 
     log.info(
         "Fetching TfL commute durations for %d listing(s) x %d destination(s).",

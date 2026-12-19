@@ -1,15 +1,27 @@
 """What to extract with Claude for a Zoopla listing."""
 
 from flathunt.extraction.models import ListingExtractionInput
-from zoopla.models import ZooplaListingDetail
+from zoopla.models import ZooplaListingFetchResult
 
 __all__ = ["zoopla_extraction_input"]
 
 
-def zoopla_extraction_input(detail: ZooplaListingDetail) -> ListingExtractionInput:
-    """Describe what to extract for one Zoopla listing whose page was read."""
+def zoopla_extraction_input(
+    listing_id: str, fetch_result: ZooplaListingFetchResult | None
+) -> ListingExtractionInput | None:
+    """Describe what to extract for one Zoopla listing.
+
+    Args:
+        listing_id: The Zoopla listing ID.
+        fetch_result: Outcome of fetching the listing's advert page, if any.
+
+    Returns:
+        What to extract, or None if the advert page was not read.
+    """
+    if fetch_result is None or (detail := fetch_result.detail) is None:
+        return None
     return ListingExtractionInput(
-        listing_id=detail.listing_id,
+        listing_id=listing_id,
         description=detail.description,
         floor_plan_image_urls=detail.floorplan_urls,
         needs_floor_plan=detail.floor_area_sqft is None and bool(detail.floorplan_urls),

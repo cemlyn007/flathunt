@@ -7,7 +7,7 @@ import dagster as dg
 import pytest
 
 from flathunt.commute.matching import MatchedProperty
-from flathunt.defs.zoopla.extracted_attributes import zoopla_extracted_attributes
+from flathunt.defs.zoopla import zoopla_pipeline
 from zoopla.models import ZooplaListingDetail, ZooplaListingFetchResult
 
 
@@ -94,11 +94,11 @@ def _run(listings, batch_results, tmp_path, *, expect_submit=True):
         out = asyncio.run(
             cast(
                 Coroutine[Any, Any, dict],
-                zoopla_extracted_attributes(
+                cast(Any, zoopla_pipeline.extracted)(
                     context=dg.build_asset_context(),
                     cache=cache,
-                    zoopla_matched_ids=matched,
-                    zoopla_enriched_properties={
+                    matched_ids=matched,
+                    pages={
                         listing.listing_id: ZooplaListingFetchResult(detail=listing)
                         for listing in listings
                     },

@@ -7,6 +7,7 @@ do with that knowledge is decided for all sites in ``flathunt.listings.filters``
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+import rightmove.api
 import rightmove.models
 from flathunt.listings.model import Listing
 from flathunt.sources.alert_cards import unique_cards
@@ -26,7 +27,9 @@ def from_rightmove_map(prop: rightmove.models.MapProperty) -> Listing:
         id=prop.id,
         source="rightmove",
         display_address=prop.display_address,
-        property_url=prop.property_url,
+        property_url=None
+        if prop.property_url is None
+        else rightmove.api.property_url(prop.property_url),
         price_gbp=prop.price.amount if prop.price else None,
         bedrooms=prop.bedrooms,
         bathrooms=prop.bathrooms,
@@ -69,7 +72,7 @@ def from_rightmove_email(
             id=int(card.listing_id),
             source="rightmove",
             display_address=card.address or "",
-            property_url=f"/properties/{card.listing_id}",
+            property_url=rightmove.api.property_url(f"/properties/{card.listing_id}"),
             price_gbp=card.price_gbp,
             photo_count=card.photo_count,
             floorplan_count=card.floorplan_count,

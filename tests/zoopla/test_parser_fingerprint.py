@@ -9,8 +9,8 @@ from types import ModuleType
 import rightmove.email_parser
 import zoopla.alert_parser
 import zoopla.listing_parser
-from flathunt.defs.rightmove_email import alerts as rightmove_alerts
-from flathunt.defs.zoopla import alerts
+from flathunt.defs import rightmove_email as flathunt_rightmove
+from flathunt.defs import zoopla as flathunt_zoopla
 from flathunt.storage.parse_guard import source_fingerprint
 
 
@@ -59,13 +59,14 @@ def _site_modules_used_by(module: ModuleType) -> set[ModuleType]:
 def test_fingerprint_covers_exactly_what_the_alert_parser_uses() -> None:
     used = _site_modules_used_by(zoopla.alert_parser)
 
-    assert set(alerts._PARSER_MODULES) == used
+    modules = flathunt_zoopla._PARSER_MODULES
+    assert set(modules) == used
     assert zoopla.listing_parser not in used
-    assert source_fingerprint(*alerts._PARSER_MODULES) == alerts._PARSER_FINGERPRINT
+    assert source_fingerprint(*modules) == flathunt_zoopla._SOURCE.fingerprint
 
 
 def test_rightmove_fingerprint_covers_exactly_what_the_alert_parser_uses() -> None:
-    modules = rightmove_alerts._PARSER_MODULES
+    modules = flathunt_rightmove._PARSER_MODULES
 
     assert set(modules) == _site_modules_used_by(rightmove.email_parser)
-    assert source_fingerprint(*modules) == rightmove_alerts._PARSER_FINGERPRINT
+    assert source_fingerprint(*modules) == flathunt_rightmove._SOURCE.fingerprint

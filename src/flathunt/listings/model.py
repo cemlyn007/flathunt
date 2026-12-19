@@ -6,9 +6,12 @@ import pydantic
 
 from flathunt.listings.size import parse_display_size_sqm
 
-__all__ = ["Listing", "Source"]
+__all__ = ["SITE_NAMES", "Listing", "Source"]
 
 type Source = Literal["rightmove", "zoopla"]
+
+# How each site is named to the reader of an email.
+SITE_NAMES: dict[Source, str] = {"rightmove": "Rightmove", "zoopla": "Zoopla"}
 
 
 class Listing(pydantic.BaseModel):
@@ -26,7 +29,7 @@ class Listing(pydantic.BaseModel):
     id: int
     source: Source
     display_address: str
-    # A path for Rightmove, a full URL for Zoopla.
+    # The full address of the advert page.
     property_url: str | None = None
 
     # The figure the site shows: an asking price, or a rent for whatever period

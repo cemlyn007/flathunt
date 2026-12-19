@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any, NamedTuple
+from typing import Any
 
 from flathunt.commute.matching import MatchedProperty
 from flathunt.extraction.models import ExtractedAttributes
@@ -16,14 +16,7 @@ from flathunt.listings.filters import (
 )
 from flathunt.listings.model import Listing
 
-__all__ = ["FinalMatches", "final_matches"]
-
-
-class FinalMatches(NamedTuple):
-    """The listings to notify about, and how many there were before filtering."""
-
-    listings: list[Listing]
-    merged_count: int
+__all__ = ["final_matches"]
 
 
 def final_matches(
@@ -32,7 +25,7 @@ def final_matches(
     extracted: Mapping[str, ExtractedAttributes],
     criteria: Criteria,
     log: logging.Logger,
-) -> FinalMatches:
+) -> list[Listing]:
     """Complete the matched listings and drop those the new facts rule out.
 
     The candidate filters ran before the extraction, and for Rightmove's search
@@ -45,6 +38,9 @@ def final_matches(
         extracted: Attributes read by Claude, keyed by listing ID.
         criteria: The floor-plan, size and below-ground criteria.
         log: Logger for excluded listings and why.
+
+    Returns:
+        The listings to notify about.
     """
     by_id = {listing.id: listing for listing in candidates}
     merged: list[Listing] = []
@@ -74,7 +70,7 @@ def final_matches(
         len(merged),
         result.counts,
     )
-    return FinalMatches(result.listings, len(merged))
+    return result.listings
 
 
 def _merge(

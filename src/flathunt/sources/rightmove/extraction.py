@@ -36,25 +36,20 @@ def rightmove_extraction_input(
     fetch_result: rightmove.models.PropertyDetailsFetchResult | None,
     *,
     display_size: str | None = None,
-) -> ListingExtractionInput:
+) -> ListingExtractionInput | None:
     """Describe what to extract for one Rightmove listing.
 
     Args:
         listing_id: The Rightmove listing ID.
         fetch_result: Outcome of fetching the listing's detail page, if any.
-            Nothing is extracted for a listing without details.
         display_size: Size shown in the map search results. The floor plan is
             not read when this can be parsed. Alert emails do not carry it.
+
+    Returns:
+        What to extract, or None if the detail page was not read.
     """
-    details = fetch_result.details if fetch_result else None
-    if details is None:
-        return ListingExtractionInput(
-            listing_id=listing_id,
-            description=None,
-            floor_plan_image_urls=[],
-            needs_floor_plan=False,
-            needs_description=False,
-        )
+    if fetch_result is None or (details := fetch_result.details) is None:
+        return None
     urls = [fp.url for fp in details.floorplans]
     size_known = (
         details.size_sqm is not None or parse_display_size_sqm(display_size) is not None

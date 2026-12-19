@@ -15,10 +15,11 @@ import dagster as dg
 import pytest
 
 import flathunt.defs.alert_stage as alert_stage
-import flathunt.defs.rightmove_email.alerts as rightmove_alerts
-import flathunt.defs.zoopla.alerts as zoopla_alerts
+from flathunt.defs.alert_pipeline import AlertPipeline, build_alert_pipeline
 from flathunt.defs.guards import open_guard_store
 from flathunt.defs.resources import CacheResource, ImapResource, SmtpResource
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
+from flathunt.defs.zoopla import zoopla_pipeline
 from flathunt.sources.alert_inbox import RawAlertEmail
 
 _TESTS = Path(__file__).parent.parent.parent
@@ -28,41 +29,35 @@ _RIGHTMOVE_EML = next((_TESTS / "rightmove" / "fixtures").glob("*.eml"))
 
 @dataclass(frozen=True)
 class _Site:
-    name: str
-    module: Any
-    sensor: Any
-    asset: Any
-    checks: tuple[Any, ...]
+    pipeline: AlertPipeline
     eml: Path
+
+    @property
+    def name(self) -> str:
+        return self.pipeline.source.name
 
     @property
     def asset_name(self) -> str:
         return f"{self.name}_property_alerts"
 
+    def with_source(self, **changes: Any) -> "_Site":
+        """The site after part of its description has changed."""
+        source = replace(self.pipeline.source, **changes)
+        return replace(
+            self, pipeline=build_alert_pipeline(source, pages=self.pipeline.pages)
+        )
+
+    def with_changed_layout(self) -> "_Site":
+        """The site with a parser that its email layout has moved away from."""
+        parse = self.pipeline.source.parse
+        return self.with_source(
+            parse=lambda raw: parse(raw).model_copy(update={"properties": []})
+        )
+
 
 _SITES = [
-    _Site(
-        name="zoopla",
-        module=zoopla_alerts,
-        sensor=zoopla_alerts.zoopla_email_sensor,
-        asset=zoopla_alerts.zoopla_property_alerts,
-        checks=(
-            zoopla_alerts.zoopla_alerts_fully_parsed,
-            zoopla_alerts.zoopla_alerts_yield_listings,
-        ),
-        eml=_ZOOPLA_EML,
-    ),
-    _Site(
-        name="rightmove",
-        module=rightmove_alerts,
-        sensor=rightmove_alerts.rightmove_email_sensor,
-        asset=rightmove_alerts.rightmove_property_alerts,
-        checks=(
-            rightmove_alerts.rightmove_alerts_fully_parsed,
-            rightmove_alerts.rightmove_alerts_yield_listings,
-        ),
-        eml=_RIGHTMOVE_EML,
-    ),
+    _Site(pipeline=zoopla_pipeline, eml=_ZOOPLA_EML),
+    _Site(pipeline=rightmove_email_pipeline, eml=_RIGHTMOVE_EML),
 ]
 
 
@@ -110,12 +105,13 @@ class _Harness:
         ctx = dg.build_sensor_context(
             cursor=self.cursor, resources={"imap": self.imap, "cache": self.cache}
         )
-        result = self.site.sensor(ctx, imap=self.imap, cache=self.cache)
+        result: Any = self.site.pipeline.sensor(ctx, imap=self.imap, cache=self.cache)
         self.cursor = result.cursor
         return list(result.run_requests or [])
 
     def run(self, message_ids: list[str]) -> list[Any]:
-        return self.site.asset(
+        asset: Any = self.site.pipeline.alerts
+        return asset(
             dg.build_asset_context(),
             config=alert_stage.AlertsConfig(message_ids=message_ids),
             imap=self.imap,
@@ -163,21 +159,6 @@ def make_harness(
         patcher.stop()
 
 
-def _with_source(site: _Site, **changes: Any) -> Any:
-    """Replace part of the site's description for the length of a block."""
-    return patch.object(site.module, "_SOURCE", replace(site.module._SOURCE, **changes))
-
-
-def _layout_changed(site: _Site) -> Any:
-    """Make the site's parser behave as it does when the email layout changes."""
-    real_parser = site.module._SOURCE.parse
-
-    def _parse(raw_bytes: bytes) -> Any:
-        return real_parser(raw_bytes).model_copy(update={"properties": []})
-
-    return _with_source(site, parse=_parse)
-
-
 def test_fully_parsed_email_leaves_nothing_behind(
     make_harness: Callable[[list[str]], _Harness],
 ) -> None:
@@ -204,8 +185,8 @@ def test_incompletely_parsed_email_is_kept_without_looping(
     (request,) = harness.tick()
 
     # When   the run parses it
-    with _layout_changed(site):
-        (alert,) = harness.run_requested(request)
+    harness.site = site.with_changed_layout()
+    (alert,) = harness.run_requested(request)
 
     # Then   the email is kept
     assert alert.missing_count > 0
@@ -218,17 +199,15 @@ def test_incompletely_parsed_email_is_kept_without_looping(
 def test_kept_email_is_recovered_once_the_parser_is_fixed(
     make_harness: Callable[[list[str]], _Harness],
     site: _Site,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Given  an email kept because the parser could not read it
     harness = make_harness(["<a@example.com>"])
     (first,) = harness.tick()
-    with _layout_changed(site):
-        harness.run_requested(first)
+    harness.site = site.with_changed_layout()
+    harness.run_requested(first)
 
     # When   a fixed parser is deployed and the sensor ticks
-    fixed = replace(site.module._SOURCE, fingerprint="fixed-parser")
-    monkeypatch.setattr(site.module, "_SOURCE", fixed)
+    harness.site = site.with_source(fingerprint="fixed-parser")
     (retry,) = harness.tick()
 
     # Then   the email is queued again under a run key Dagster has not seen
@@ -249,7 +228,7 @@ def test_unreadable_email_does_not_cost_the_rest_of_the_batch(
     # Given  two queued emails, the first of which the parser chokes on
     harness = make_harness(["<bad@example.com>", "<good@example.com>"])
     (request,) = harness.tick()
-    real_parser = site.module._SOURCE.parse
+    real_parser = site.pipeline.source.parse
     calls = iter([ValueError("No HTML part found in email")])
 
     def _parse(raw_bytes: bytes) -> Any:
@@ -258,8 +237,8 @@ def test_unreadable_email_does_not_cost_the_rest_of_the_batch(
         return real_parser(raw_bytes)
 
     # When   the run parses them
-    with _with_source(site, parse=_parse):
-        bad, good = harness.run_requested(request)
+    harness.site = site.with_source(parse=_parse)
+    bad, good = harness.run_requested(request)
 
     # Then   the good one is parsed and the bad one is reported and kept
     assert good.properties
@@ -320,13 +299,17 @@ def test_failed_check_emails_the_owner_when_the_job_runs(
     )
 
     # When   the alerts asset and its checks execute as a real Dagster run
+    pipeline = site.with_changed_layout().pipeline
     with (
-        _layout_changed(site),
         patch("flathunt.defs.guards.send_email") as send,
         dg.DagsterInstance.ephemeral() as instance,
     ):
         result = dg.materialize(
-            [site.asset, *site.checks],
+            [
+                pipeline.alerts,
+                pipeline.alerts_fully_parsed,
+                pipeline.alerts_yield_listings,
+            ],
             instance=instance,
             resources={"imap": harness.imap, "cache": harness.cache, "smtp": smtp},
             run_config=request.run_config,

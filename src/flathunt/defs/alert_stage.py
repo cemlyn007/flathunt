@@ -1,16 +1,18 @@
 """The alert-email stage, written once for every site that sends alerts.
 
-Each site declares its own sensor and asset and hands both bodies here:
+``flathunt.defs.alert_pipeline`` builds each site's sensor and asset, whose
+bodies are here:
 
 * ``queue_alerts`` is the sensor: find unread emails, put them on the ledger,
   request one run for them and mark them as seen.
 * ``read_alerts`` is the asset: fetch those emails again, parse them and tell
   the ledger what became of each.
 
-What differs between sites is held in an ``AlertSource``.
+What differs between sites, here and in the later stages, is held in an
+``AlertSource``.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol, Self
 
@@ -19,6 +21,8 @@ from pydantic import Field
 
 from flathunt.defs.guards import ParsedAlert, plan_alert_batch, settle_alerts
 from flathunt.defs.resources import CacheResource, ImapResource
+from flathunt.extraction.models import ListingExtractionInput
+from flathunt.listings.model import Listing, Source
 from flathunt.sources.alert_inbox import AlertInboxChecker, RawAlertEmail
 
 __all__ = ["AlertSource", "AlertsConfig", "SiteAlert", "queue_alerts", "read_alerts"]
@@ -59,11 +63,21 @@ class SiteAlert(ParsedAlert, Protocol):
 
 
 @dataclass(frozen=True, kw_only=True)
-class AlertSource[AlertT: SiteAlert]:
-    """One site's alert emails, and how to read them."""
+class AlertSource[AlertT: SiteAlert, PageT]:
+    """One site that sends alert emails, and all its pipeline needs to know.
 
-    # Names the site on the ledger in parse_guard.db.
-    name: str
+    ``AlertT`` is the site's parsed alert email and ``PageT`` the outcome of
+    fetching one of its advert pages.
+    """
+
+    # Names the site on the ledger in parse_guard.db, in the run tags and in the
+    # names of its alerts asset, checks, sensor and notified asset.
+    name: Source
+    # Names the job and asset group, and starts the names of the assets between
+    # reading the adverts and notifying. Rightmove needs more than the site's name
+    # here, to tell its emails from its search.
+    pipeline: str
+
     # Part of the From address that identifies this site's alert emails.
     sender: str
     parse: Callable[[bytes], AlertT]
@@ -77,13 +91,23 @@ class AlertSource[AlertT: SiteAlert]:
     # imported: it must describe the parser that is running, not the files on
     # disk by the time an email is read.
     fingerprint: str
-    # The op behind the alerts asset, which is handed the emails to read.
-    op_name: str
-    # Run tags are "<tag_prefix>/batch_size" and "<tag_prefix>/retried_count".
-    tag_prefix: str
+
+    # Converts the alerts, and the advert pages by listing ID, to one listing each.
+    convert: Callable[[Iterable[AlertT], Mapping[str, PageT]], list[Listing]]
+    # Says what Claude should read for a listing, given its ID and advert page, or
+    # None if the page was not read.
+    extraction_input: Callable[[str, PageT | None], ListingExtractionInput | None]
+    # Starts the file names of the caches of what Claude read. Listing IDs are
+    # only unique within a site, so each site needs its own.
+    extraction_cache_prefix: str
+
+    @property
+    def alerts_name(self) -> str:
+        """The name of the alerts asset and of its op, which is configured by name."""
+        return f"{self.name}_property_alerts"
 
 
-def _open_inbox(imap: ImapResource, source: AlertSource[Any]) -> AlertInboxChecker:
+def _open_inbox(imap: ImapResource, source: AlertSource[Any, Any]) -> AlertInboxChecker:
     return AlertInboxChecker(
         imap.host,
         imap.port,
@@ -101,7 +125,7 @@ def _open_inbox(imap: ImapResource, source: AlertSource[Any]) -> AlertInboxCheck
 
 def queue_alerts(
     context: dg.SensorEvaluationContext,
-    source: AlertSource[Any],
+    source: AlertSource[Any, Any],
     *,
     imap: ImapResource,
     cache: CacheResource,
@@ -133,12 +157,14 @@ def queue_alerts(
                     run_key=batch.run_key,
                     run_config=dg.RunConfig(
                         ops={
-                            source.op_name: AlertsConfig(message_ids=batch.message_ids)
+                            source.alerts_name: AlertsConfig(
+                                message_ids=batch.message_ids
+                            )
                         }
                     ),
                     tags={
-                        f"{source.tag_prefix}/batch_size": str(len(batch.message_ids)),
-                        f"{source.tag_prefix}/retried_count": str(batch.retried_count),
+                        f"{source.name}/batch_size": str(len(batch.message_ids)),
+                        f"{source.name}/retried_count": str(batch.retried_count),
                     },
                 )
             )
@@ -166,7 +192,7 @@ def queue_alerts(
 
 def read_alerts[AlertT: SiteAlert](
     context: dg.AssetExecutionContext,
-    source: AlertSource[AlertT],
+    source: AlertSource[AlertT, Any],
     message_ids: Sequence[str],
     *,
     imap: ImapResource,
@@ -217,7 +243,7 @@ def read_alerts[AlertT: SiteAlert](
 
 def _parse_alert[AlertT: SiteAlert](
     context: dg.AssetExecutionContext,
-    source: AlertSource[AlertT],
+    source: AlertSource[AlertT, Any],
     message_id: str,
     raw_email: RawAlertEmail,
 ) -> AlertT:
@@ -236,7 +262,7 @@ def _parse_alert[AlertT: SiteAlert](
 
 
 def _log_alert[AlertT: SiteAlert](
-    context: dg.AssetExecutionContext, source: AlertSource[AlertT], alert: AlertT
+    context: dg.AssetExecutionContext, source: AlertSource[AlertT, Any], alert: AlertT
 ) -> None:
     context.log.info(
         "Parsed %d propert(ies) from alert (subject=%r).",

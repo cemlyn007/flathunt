@@ -51,9 +51,9 @@ def matched_properties(
     )
     metadata = {
         "matched_count": len(matched_property_ids),
-        "final_count": len(final.listings),
+        "final_count": len(final),
     }
-    if not final.listings:
+    if not final:
         yield dg.AssetObservation(asset_key=context.asset_key, metadata=metadata)
         return
-    yield dg.Output(final.listings, metadata=metadata)
+    yield dg.Output(final, metadata=metadata)

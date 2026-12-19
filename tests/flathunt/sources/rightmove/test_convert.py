@@ -77,7 +77,7 @@ class TestRightmoveEmail:
             "id": 1,
             "source": "rightmove",
             "display_address": "1 Test Street",
-            "property_url": "/properties/1",
+            "property_url": "https://www.rightmove.co.uk/properties/1",
             "price_gbp": 500_000,
             "photo_count": 12,
             "floorplan_count": 1,
@@ -126,7 +126,7 @@ class TestRightmoveEmail:
             "id": 1,
             "source": "rightmove",
             "display_address": "",
-            "property_url": "/properties/1",
+            "property_url": "https://www.rightmove.co.uk/properties/1",
         }
 
 
@@ -147,7 +147,7 @@ class TestRightmoveSearch:
         "id": 1,
         "source": "rightmove",
         "display_address": "1 Test Street",
-        "property_url": "/properties/1#/?channel=RES_BUY",
+        "property_url": "https://www.rightmove.co.uk/properties/1#/?channel=RES_BUY",
         "price_gbp": 500_000,
         "photo_count": 12,
         "floorplan_count": 0,
@@ -160,6 +160,11 @@ class TestRightmoveSearch:
         listing = from_rightmove_map(self._PROP)
 
         assert listing.model_dump(exclude_defaults=True) == self._EXPECTED
+
+    def test_map_result_without_a_url(self) -> None:
+        prop = self._PROP.model_copy(update={"property_url": None})
+
+        assert from_rightmove_map(prop).property_url is None
 
     def test_page_adds_what_the_map_does_not_state(self) -> None:
         listing = with_rightmove_details(from_rightmove_map(self._PROP), _fetched())

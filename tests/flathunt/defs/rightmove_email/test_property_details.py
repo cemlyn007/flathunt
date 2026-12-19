@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 import rightmove.models
-from flathunt.defs.rightmove_email.property_details import (
+from flathunt.defs.rightmove_email import (
     rightmove_email_property_details,
 )
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
@@ -75,7 +75,7 @@ def test_rightmove_email_property_details_fetches_each_unique_listing(
     mock_client.get_property_details = AsyncMock(side_effect=_fake_get)
 
     with patch(
-        "flathunt.defs.rightmove_email.property_details.rightmove.api.Rightmove",
+        "flathunt.defs.rightmove_email.rightmove.api.Rightmove",
         return_value=mock_client,
     ):
         result = asyncio.run(
@@ -129,7 +129,7 @@ def test_rightmove_email_property_details_dedupes_across_alerts(
     mock_client.get_property_details = AsyncMock(side_effect=_fake_get)
 
     with patch(
-        "flathunt.defs.rightmove_email.property_details.rightmove.api.Rightmove",
+        "flathunt.defs.rightmove_email.rightmove.api.Rightmove",
         return_value=mock_client,
     ):
         result = asyncio.run(
@@ -157,7 +157,7 @@ def test_rightmove_email_property_details_empty_alerts(tmp_path) -> None:
     mock_client.get_property_details = AsyncMock(return_value=MagicMock())
 
     with patch(
-        "flathunt.defs.rightmove_email.property_details.rightmove.api.Rightmove",
+        "flathunt.defs.rightmove_email.rightmove.api.Rightmove",
         return_value=mock_client,
     ):
         result = asyncio.run(
@@ -199,7 +199,7 @@ def test_rightmove_email_property_details_confirmed_delisted(tmp_path) -> None:
     mock_client.get_property_details = AsyncMock(side_effect=error)
 
     with patch(
-        "flathunt.defs.rightmove_email.property_details.rightmove.api.Rightmove",
+        "flathunt.defs.rightmove_email.rightmove.api.Rightmove",
         return_value=mock_client,
     ):
         result = asyncio.run(
@@ -243,7 +243,7 @@ def test_rightmove_email_property_details_transient_failure_not_delisted(
     )
 
     with patch(
-        "flathunt.defs.rightmove_email.property_details.rightmove.api.Rightmove",
+        "flathunt.defs.rightmove_email.rightmove.api.Rightmove",
         return_value=mock_client,
     ):
         result = asyncio.run(

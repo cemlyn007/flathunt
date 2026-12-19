@@ -3,9 +3,8 @@ import smtplib
 from datetime import UTC, datetime
 from email.message import EmailMessage
 
-import rightmove
 from flathunt.defs.resources import SmtpResource
-from flathunt.listings.model import Listing
+from flathunt.listings.model import SITE_NAMES, Listing
 
 
 def _format_size(prop: Listing) -> str:
@@ -73,12 +72,8 @@ def _property_card(prop: Listing, index: int) -> str:
 
     view_button = ""
     if prop.property_url:
-        if prop.source == "zoopla":
-            url = html.escape(prop.property_url)
-            label = "View on Zoopla"
-        else:
-            url = html.escape(rightmove.api.property_url(prop.property_url))
-            label = "View on Rightmove"
+        url = html.escape(prop.property_url)
+        label = f"View on {SITE_NAMES[prop.source]}"
         view_button = (
             f'<a href="{url}" style="display: inline-block; margin-top: 16px; '
             f"padding: 10px 20px; background-color: #00aeef; color: #ffffff; "

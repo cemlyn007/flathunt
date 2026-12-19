@@ -24,13 +24,17 @@ async def extracted_attributes(
 ) -> dict[str, ExtractedAttributes]:
     props_by_id = {p.id: p for p in candidate_properties}
     inputs = [
-        rightmove_extraction_input(
-            str(prop.id),
-            rightmove_property_details.get(prop.id),
-            display_size=prop.display_size,
-        )
+        extraction_input
         for matched in matched_property_ids
         if (prop := props_by_id.get(matched.property_id)) is not None
+        and (
+            extraction_input := rightmove_extraction_input(
+                str(prop.id),
+                rightmove_property_details.get(prop.id),
+                display_size=prop.display_size,
+            )
+        )
+        is not None
     ]
 
     caches = open_extraction_caches(cache.data_dir)

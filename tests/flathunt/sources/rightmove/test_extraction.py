@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 import rightmove.models
+from flathunt.extraction.models import ListingExtractionInput
 from flathunt.sources.rightmove.extraction import (
     rightmove_extraction_input,
     rightmove_needs_description,
@@ -37,6 +38,15 @@ def _fetched(**overrides: Any) -> rightmove.models.PropertyDetailsFetchResult:
     return rightmove.models.PropertyDetailsFetchResult(details=_details(**overrides))
 
 
+def _input(
+    fetched: rightmove.models.PropertyDetailsFetchResult, **kwargs: Any
+) -> ListingExtractionInput:
+    """Describe what to extract from a page that was read."""
+    result = rightmove_extraction_input("1", fetched, **kwargs)
+    assert result is not None
+    return result
+
+
 class TestRightmoveNeedsDescription:
     def test_no_details(self) -> None:
         assert rightmove_needs_description(None) is False
@@ -60,7 +70,7 @@ class TestRightmoveNeedsDescription:
 
 class TestRightmoveExtractionInput:
     def test_unknown_size_and_fields_need_both(self) -> None:
-        inp = rightmove_extraction_input("1", _fetched())
+        inp = _input(_fetched())
         assert inp.listing_id == "1"
         assert inp.description == "A flat"
         assert inp.floor_plan_image_urls == ["http://x/1.jpg", "http://x/2.jpg"]
@@ -69,22 +79,22 @@ class TestRightmoveExtractionInput:
 
     @pytest.mark.parametrize(
         "fetch_result",
-        [None, rightmove.models.PropertyDetailsFetchResult(is_delisted=True)],
-        ids=["not-fetched", "delisted"],
+        [
+            None,
+            rightmove.models.PropertyDetailsFetchResult(),
+            rightmove.models.PropertyDetailsFetchResult(is_delisted=True),
+        ],
+        ids=["not-attempted", "failed", "delisted"],
     )
-    def test_no_details_needs_nothing(self, fetch_result) -> None:
-        inp = rightmove_extraction_input("1", fetch_result)
-        assert inp.description is None
-        assert inp.floor_plan_image_urls == []
-        assert inp.needs_floor_plan is False
-        assert inp.needs_description is False
+    def test_nothing_to_extract_from_an_unread_page(self, fetch_result) -> None:
+        assert rightmove_extraction_input("1", fetch_result) is None
 
     def test_detail_page_size_skips_floor_plan(self) -> None:
-        inp = rightmove_extraction_input("1", _fetched(sizings=_SIZE))
+        inp = _input(_fetched(sizings=_SIZE))
         assert inp.needs_floor_plan is False
 
     def test_no_floor_plans_needs_no_floor_plan(self) -> None:
-        inp = rightmove_extraction_input("1", _fetched(floorplans=[]))
+        inp = _input(_fetched(floorplans=[]))
         assert inp.needs_floor_plan is False
 
     @pytest.mark.parametrize(
@@ -94,9 +104,9 @@ class TestRightmoveExtractionInput:
     def test_parseable_display_size_skips_floor_plan(
         self, display_size: str, needs_floor_plan: bool
     ) -> None:
-        inp = rightmove_extraction_input("1", _fetched(), display_size=display_size)
+        inp = _input(_fetched(), display_size=display_size)
         assert inp.needs_floor_plan is needs_floor_plan
 
     def test_empty_description_needs_no_description(self) -> None:
-        inp = rightmove_extraction_input("1", _fetched(text={"description": ""}))
+        inp = _input(_fetched(text={"description": ""}))
         assert inp.needs_description is False

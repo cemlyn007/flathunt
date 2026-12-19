@@ -12,8 +12,8 @@ import pytest
 
 import rightmove.models
 from flathunt.defs.resources import CacheResource, SmtpResource
-from flathunt.defs.rightmove_email.property_details import rightmove_details_filled
-from flathunt.defs.zoopla.enriched import zoopla_details_filled
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
+from flathunt.defs.zoopla import zoopla_pipeline
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 from tests.rightmove.payloads import living_costs
 from zoopla.models import (
@@ -198,17 +198,17 @@ def _zoopla_check(
         "floorplans": {"floorplan_urls": []},
     }
     with patch("flathunt.defs.guards.send_email") as send:
-        result = zoopla_details_filled(
+        result = zoopla_pipeline.details_filled(
             dg.build_asset_check_context(),
             cache=cache,
             smtp=smtp,
-            zoopla_enriched_properties={
+            pages={
                 i: ZooplaListingFetchResult(is_delisted=i in delisted)
                 if i in unread or i in delisted
                 else ZooplaListingFetchResult(detail=_zoopla_detail(i, **without[lost]))
                 for i in _IDS
             },
-            zoopla_property_alerts=[_zoopla_alert(_IDS)],
+            alerts=[_zoopla_alert(_IDS)],
         )
     return _outcome(result, send)
 
@@ -232,11 +232,11 @@ def _rightmove_check(
         "floorplans": ("floorplans",),
     }
     with patch("flathunt.defs.guards.send_email") as send:
-        result = rightmove_details_filled(
+        result = rightmove_email_pipeline.details_filled(
             dg.build_asset_check_context(),
             cache=cache,
             smtp=smtp,
-            rightmove_email_property_details={
+            pages={
                 i: rightmove.models.PropertyDetailsFetchResult(
                     is_delisted=i in delisted
                 )
@@ -244,7 +244,7 @@ def _rightmove_check(
                 else _rightmove_result(i, without=on_page.get(lost, ()))
                 for i in _IDS
             },
-            rightmove_property_alerts=[_rightmove_alert(_IDS, **on_card.get(lost, {}))],
+            alerts=[_rightmove_alert(_IDS, **on_card.get(lost, {}))],
         )
     return _outcome(result, send)
 

@@ -12,7 +12,7 @@ from flathunt.extraction.models import (
     ExtractedPropertyInfo,
     FloorPlanResult,
 )
-from flathunt.listings.final import FinalMatches, final_matches
+from flathunt.listings.final import final_matches
 from flathunt.listings.model import Listing
 
 _LOG = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ def _final(
     attributes: ExtractedAttributes | None = None,
     *,
     min_square_meters: float = 75.0,
-) -> FinalMatches:
+) -> list[Listing]:
     return final_matches(
         [MatchedProperty(property_id=listing.id, commute_durations=[20, None])],
         [listing],
@@ -54,7 +54,7 @@ def _final(
 
 
 def test_merges_everything_that_was_extracted() -> None:
-    [merged] = _final(_listing(), _EXTRACTED).listings
+    [merged] = _final(_listing(), _EXTRACTED)
 
     assert merged == _listing(
         commute_durations=[20, None],
@@ -72,7 +72,7 @@ def test_merges_everything_that_was_extracted() -> None:
 
 
 def test_stated_bedrooms_and_bathrooms_win() -> None:
-    [merged] = _final(_listing(bedrooms=3, bathrooms=0), _EXTRACTED).listings
+    [merged] = _final(_listing(bedrooms=3, bathrooms=0), _EXTRACTED)
 
     assert (merged.bedrooms, merged.bathrooms) == (3, 0)
 
@@ -81,9 +81,7 @@ def test_stated_bedrooms_and_bathrooms_win() -> None:
 def test_nothing_extracted_adds_only_the_commute(
     attributes: ExtractedAttributes | None,
 ) -> None:
-    assert _final(_listing(), attributes).listings == [
-        _listing(commute_durations=[20, None])
-    ]
+    assert _final(_listing(), attributes) == [_listing(commute_durations=[20, None])]
 
 
 @pytest.mark.parametrize(
@@ -118,11 +116,11 @@ def test_size_filter_uses_the_best_known_size(
         floor_plan=FloorPlanResult(total_sqm=extracted_sqm)
     )
 
-    assert bool(_final(_listing(**sizes), attributes).listings) is kept
+    assert bool(_final(_listing(**sizes), attributes)) is kept
 
 
 def test_only_matched_listings_are_merged_in_matched_order() -> None:
-    """A matched ID that is not a candidate is skipped and not counted."""
+    """A matched ID that is not a candidate is skipped."""
     final = final_matches(
         [MatchedProperty(property_id=i, commute_durations=[i]) for i in (3, 99, 1, 4)],
         [_listing(1), _listing(2), _listing(3), _listing(4, is_delisted=True)],
@@ -131,5 +129,4 @@ def test_only_matched_listings_are_merged_in_matched_order() -> None:
         _LOG,
     )
 
-    assert [(p.id, p.commute_durations) for p in final.listings] == [(3, [3]), (1, [1])]
-    assert final.merged_count == 3
+    assert [(p.id, p.commute_durations) for p in final] == [(3, [3]), (1, [1])]

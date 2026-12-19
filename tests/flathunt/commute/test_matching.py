@@ -12,11 +12,8 @@ import pytest
 
 from flathunt.commute.coords import CommuteDest
 from flathunt.commute.journey_cache import open_journey_cache
-from flathunt.commute.matching import (
-    CommuteCandidate,
-    MatchedProperty,
-    match_by_commute,
-)
+from flathunt.commute.matching import MatchedProperty, match_by_commute
+from flathunt.listings.model import Listing
 from flathunt.storage.cache import ModelCache
 
 BANK = CommuteDest(lon=-0.09, lat=51.51, max_duration=30)
@@ -39,8 +36,18 @@ def fetch() -> Iterator[AsyncMock]:
         yield mock
 
 
+def _listing(listing_id: int, lon: float | None, lat: float | None) -> Listing:
+    return Listing(
+        id=listing_id,
+        source="rightmove",
+        display_address="1 Test Street",
+        longitude=lon,
+        latitude=lat,
+    )
+
+
 def _match(
-    candidates: list[CommuteCandidate],
+    candidates: list[Listing],
     dests: list[CommuteDest],
     cache: ModelCache[int | None],
 ) -> list[MatchedProperty]:
@@ -59,7 +66,7 @@ def test_pairs_each_duration_with_its_listing_and_destination(
     fetch.side_effect = lambda _client, *journey: durations[journey]
 
     result = _match(
-        [CommuteCandidate(1, -0.1, 51.1), CommuteCandidate(2, -0.2, 51.2)],
+        [_listing(1, -0.1, 51.1), _listing(2, -0.2, 51.2)],
         [BANK, SOHO],
         journey_cache,
     )
@@ -81,7 +88,7 @@ def test_rejects_only_a_known_duration_over_the_limit(
 ) -> None:
     fetch.return_value = duration
 
-    result = _match([CommuteCandidate(1, -0.1, 51.1)], [BANK], journey_cache)
+    result = _match([_listing(1, -0.1, 51.1)], [BANK], journey_cache)
 
     expected = [MatchedProperty(property_id=1, commute_durations=[duration])]
     assert result == (expected if kept else [])
@@ -95,7 +102,7 @@ def test_logs_why_a_listing_was_rejected(
     fetch.return_value = 31
 
     with caplog.at_level(logging.INFO, logger=log.name):
-        _match([CommuteCandidate(1, -0.1, 51.1)], [BANK], journey_cache)
+        _match([_listing(1, -0.1, 51.1)], [BANK], journey_cache)
 
     assert "Listing 1 failed commute filter (durations=[31])." in caplog.messages
 
@@ -104,7 +111,7 @@ def test_listing_without_coordinates_is_kept_and_not_looked_up(
     journey_cache: ModelCache[int | None], fetch: AsyncMock
 ) -> None:
     result = _match(
-        [CommuteCandidate(1, None, 51.1), CommuteCandidate(2, -0.2, None)],
+        [_listing(1, None, 51.1), _listing(2, -0.2, None)],
         [BANK],
         journey_cache,
     )
@@ -122,14 +129,14 @@ def test_zero_is_a_coordinate(
     """Longitude 0 runs through London, so it must not read as missing."""
     fetch.return_value = 45
 
-    assert _match([CommuteCandidate(1, 0.0, 51.1)], [BANK], journey_cache) == []
+    assert _match([_listing(1, 0.0, 51.1)], [BANK], journey_cache) == []
 
 
 def test_no_destinations_keeps_everything_in_order(
     journey_cache: ModelCache[int | None], fetch: AsyncMock
 ) -> None:
     result = _match(
-        [CommuteCandidate(1, -0.1, 51.1), CommuteCandidate(2, None, None)],
+        [_listing(1, -0.1, 51.1), _listing(2, None, None)],
         [],
         journey_cache,
     )
@@ -150,7 +157,7 @@ def test_no_candidates_matches_nothing(
 
 def test_second_run_uses_the_cache(tmp_path: Path, fetch: AsyncMock) -> None:
     fetch.return_value = 20
-    candidates = [CommuteCandidate(1, -0.1, 51.1)]
+    candidates = [_listing(1, -0.1, 51.1)]
 
     first = _match(candidates, [BANK], open_journey_cache(tmp_path))
     second = _match(candidates, [BANK], open_journey_cache(tmp_path))

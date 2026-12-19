@@ -7,7 +7,7 @@ import dagster as dg
 import pytest
 
 from flathunt.defs.resources import CacheResource, ImapResource
-from flathunt.defs.rightmove_email.alerts import rightmove_email_sensor
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
 from flathunt.sources.alert_inbox import RawAlertEmail
 
 _FIXTURES = Path(__file__).parents[3] / "rightmove" / "fixtures"
@@ -68,7 +68,9 @@ class TestRightmoveEmailSensor:
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
             )
-            result = rightmove_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
+            result = rightmove_email_pipeline.sensor(
+                ctx, imap=fake_imap, cache=fake_cache
+            )
 
         assert isinstance(result, dg.SensorResult)
         assert result.run_requests == []
@@ -92,7 +94,9 @@ class TestRightmoveEmailSensor:
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
             )
-            result = rightmove_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
+            result = rightmove_email_pipeline.sensor(
+                ctx, imap=fake_imap, cache=fake_cache
+            )
 
         assert isinstance(result, dg.SensorResult)
         assert result.run_requests is not None
@@ -117,6 +121,6 @@ class TestRightmoveEmailSensor:
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
             )
-            rightmove_email_sensor(ctx, imap=fake_imap, cache=fake_cache)
+            rightmove_email_pipeline.sensor(ctx, imap=fake_imap, cache=fake_cache)
 
         checker.mark_seen.assert_called_once_with([raw_email.uid])

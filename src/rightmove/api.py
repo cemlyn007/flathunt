@@ -253,7 +253,8 @@ class Rightmove:
         """Fetch and parse the details page for a property.
 
         Args:
-            property_url: The property URL path (e.g. ``MapProperty.property_url``).
+            property_url: The property URL, or just its path (e.g.
+                ``MapProperty.property_url``).
 
         Returns:
             A ``PropertyDetails`` instance parsed from the page.
