@@ -25,6 +25,7 @@ import pytest
 from shapely.geometry import box
 
 import rightmove.models
+from flathunt.defs.alert_pipeline import AlertPipeline
 from flathunt.defs.notification import build_html_email
 from flathunt.defs.resources import (
     CacheResource,
@@ -32,22 +33,13 @@ from flathunt.defs.resources import (
     SearchCriteriaResource,
     TflResource,
 )
-from flathunt.defs.rightmove_email import (
-    rightmove_email_candidate_properties,
-    rightmove_email_matched_ids,
-    rightmove_email_matched_properties,
-    rightmove_enriched_properties,
-)
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
 from flathunt.defs.rightmove_search import (
     candidate_properties,
     matched_properties,
     matched_property_ids,
 )
-from flathunt.defs.zoopla import (
-    zoopla_candidate_properties,
-    zoopla_matched_ids,
-    zoopla_matched_properties,
-)
+from flathunt.defs.zoopla import zoopla_pipeline
 from flathunt.extraction.models import (
     ExtractedAttributes,
     ExtractedPropertyInfo,
@@ -243,13 +235,17 @@ class Pipeline:
     final: str
 
 
+def _filtering_assets(pipeline: AlertPipeline) -> tuple[dg.AssetsDefinition, ...]:
+    return pipeline.candidates, pipeline.matched_ids, pipeline.matched
+
+
 def _by_listing_id(cases: list[Case]) -> dict[str, ExtractedAttributes]:
     return {str(c.id): c.extracted for c in cases if c.extracted is not None}
 
 
 _ZOOPLA = Pipeline(
     source="zoopla",
-    assets=(zoopla_candidate_properties, zoopla_matched_ids, zoopla_matched_properties),
+    assets=_filtering_assets(zoopla_pipeline),
     stubs=lambda cases: {
         "zoopla_property_alerts": [
             ZooplaPropertyAlert(
@@ -270,12 +266,7 @@ _ZOOPLA = Pipeline(
 )
 _RIGHTMOVE_EMAIL = Pipeline(
     source="rightmove",
-    assets=(
-        rightmove_enriched_properties,
-        rightmove_email_candidate_properties,
-        rightmove_email_matched_ids,
-        rightmove_email_matched_properties,
-    ),
+    assets=_filtering_assets(rightmove_email_pipeline),
     stubs=lambda cases: {
         "rightmove_property_alerts": [
             RightmovePropertyAlert(
@@ -739,14 +730,7 @@ def test_email_pipeline_metadata(pipeline: Pipeline, tmp_path: Path) -> None:
         "candidate_count": 2,
         "held_back_count": 0,
     }
-    # Each asset keeps its own names for the matches before and after the filter.
-    names = {
-        "zoopla": ("total_count", "matched_count"),
-        "rightmove": ("matched_count", "final_count"),
-    }
-    assert outcome.final_metadata == dict(
-        zip(names[pipeline.source], (2, 1), strict=True)
-    )
+    assert outcome.final_metadata == {"matched_count": 2, "final_count": 1}
 
 
 def test_rightmove_search_metadata(tmp_path: Path) -> None:

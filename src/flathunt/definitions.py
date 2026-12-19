@@ -25,20 +25,7 @@ from flathunt.defs.resources import (
     TflResource,
     ZooplaResource,
 )
-from flathunt.defs.rightmove_email import (
-    rightmove_alerts_fully_parsed,
-    rightmove_alerts_yield_listings,
-    rightmove_details_filled,
-    rightmove_email_candidate_properties,
-    rightmove_email_extracted_attributes,
-    rightmove_email_matched_ids,
-    rightmove_email_matched_properties,
-    rightmove_email_property_details,
-    rightmove_email_sensor,
-    rightmove_enriched_properties,
-    rightmove_notified_properties,
-    rightmove_property_alerts,
-)
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
 from flathunt.defs.rightmove_search import (
     candidate_properties,
     extracted_attributes,
@@ -47,21 +34,12 @@ from flathunt.defs.rightmove_search import (
     notified_properties,
     rightmove_property_details,
 )
-from flathunt.defs.zoopla import (
-    zoopla_alerts_fully_parsed,
-    zoopla_alerts_yield_listings,
-    zoopla_candidate_properties,
-    zoopla_details_filled,
-    zoopla_email_sensor,
-    zoopla_enriched_properties,
-    zoopla_extracted_attributes,
-    zoopla_matched_ids,
-    zoopla_matched_properties,
-    zoopla_notified_properties,
-    zoopla_property_alerts,
-)
+from flathunt.defs.zoopla import zoopla_pipeline
 
 _resources_cfg = yaml.safe_load((REPO_ROOT / "resources.yaml").read_text())
+
+# One entry per site that sends alert emails.
+alert_pipelines = [zoopla_pipeline, rightmove_email_pipeline]
 
 all_assets = [
     roads_shapefile,
@@ -76,21 +54,7 @@ all_assets = [
     extracted_attributes,
     matched_properties,
     notified_properties,
-    zoopla_property_alerts,
-    zoopla_enriched_properties,
-    zoopla_candidate_properties,
-    zoopla_matched_ids,
-    zoopla_extracted_attributes,
-    zoopla_matched_properties,
-    zoopla_notified_properties,
-    rightmove_property_alerts,
-    rightmove_email_property_details,
-    rightmove_enriched_properties,
-    rightmove_email_candidate_properties,
-    rightmove_email_matched_ids,
-    rightmove_email_extracted_attributes,
-    rightmove_email_matched_properties,
-    rightmove_notified_properties,
+    *(asset for pipeline in alert_pipelines for asset in pipeline.assets),
 ]
 
 all_resources = {
@@ -110,56 +74,28 @@ all_resources = {
 
 # Every check emails the owner when it fails (see flathunt.defs.guards): a site
 # changing its emails or pages must not go unnoticed again.
-all_asset_checks = [
-    zoopla_alerts_fully_parsed,
-    zoopla_alerts_yield_listings,
-    zoopla_details_filled,
-    rightmove_alerts_fully_parsed,
-    rightmove_alerts_yield_listings,
-    rightmove_details_filled,
-]
+all_asset_checks = [check for pipeline in alert_pipelines for check in pipeline.checks]
 
 all_sensors = [
     monitor_roads_shapefile,
     monitor_tfl_topology,
-    zoopla_email_sensor,
-    rightmove_email_sensor,
+    *(pipeline.sensor for pipeline in alert_pipelines),
 ]
 
 # The email-alert jobs run dozens of times a day and each step does a few seconds
 # of work. Dagster's default multiprocess executor starts a fresh interpreter per
 # step, and every one of them re-imports this module -- about 9.5s of CPU on the
 # Pi, several times the cost of the steps themselves. Running the steps inside
-# the run process pays for that import once. The steps form a linear chain, so
-# nothing is lost by not running them in parallel.
-zoopla_job = dg.define_asset_job(
-    name="zoopla",
-    executor_def=dg.in_process_executor,
-    selection=dg.AssetSelection.assets(
-        "zoopla_property_alerts",
-        "zoopla_enriched_properties",
-        "zoopla_candidate_properties",
-        "zoopla_matched_ids",
-        "zoopla_extracted_attributes",
-        "zoopla_matched_properties",
-        "zoopla_notified_properties",
-    ),
-)
-
-rightmove_email_job = dg.define_asset_job(
-    name="rightmove_email",
-    executor_def=dg.in_process_executor,
-    selection=dg.AssetSelection.assets(
-        "rightmove_property_alerts",
-        "rightmove_email_property_details",
-        "rightmove_enriched_properties",
-        "rightmove_email_candidate_properties",
-        "rightmove_email_matched_ids",
-        "rightmove_email_extracted_attributes",
-        "rightmove_email_matched_properties",
-        "rightmove_notified_properties",
-    ),
-)
+# the run process pays for that import once. The steps depend on one another almost
+# in a straight line, so nothing is lost by not running them in parallel.
+alert_jobs = [
+    dg.define_asset_job(
+        name=pipeline.source.pipeline,
+        executor_def=dg.in_process_executor,
+        selection=dg.AssetSelection.assets(*pipeline.assets),
+    )
+    for pipeline in alert_pipelines
+]
 
 rightmove_search_job = dg.define_asset_job(
     name="rightmove_search",
@@ -173,18 +109,17 @@ rightmove_search_job = dg.define_asset_job(
     ),
 )
 
-all_jobs = [zoopla_job, rightmove_email_job, rightmove_search_job]
+all_jobs = [*alert_jobs, rightmove_search_job]
 
 _DAILY_CRON = os.environ.get("FLATHUNT__DAILY_CRON", "0 22 * * *")
 
 flathunt_job = dg.define_asset_job(
     name="flathunt",
     selection=dg.AssetSelection.groups(
-        "rightmove_search",
-        "rightmove_email",
-        "notification",
-        "zoopla",
         "network_data",
+        "rightmove_search",
+        *(pipeline.source.pipeline for pipeline in alert_pipelines),
+        "notification",
     ),
 )
 

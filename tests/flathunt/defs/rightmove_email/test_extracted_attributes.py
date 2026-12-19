@@ -8,9 +8,7 @@ import pytest
 
 import rightmove.models
 from flathunt.commute.matching import MatchedProperty
-from flathunt.defs.rightmove_email.extracted_attributes import (
-    rightmove_email_extracted_attributes,
-)
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
 from tests.rightmove.payloads import living_costs
 
 
@@ -104,11 +102,11 @@ def _run(
         out = asyncio.run(
             cast(
                 Coroutine[Any, Any, dict],
-                rightmove_email_extracted_attributes(
+                cast(Any, rightmove_email_pipeline.extracted)(
                     context=dg.build_asset_context(),
                     cache=cache,
-                    rightmove_email_matched_ids=matched,
-                    rightmove_email_property_details=details,
+                    matched_ids=matched,
+                    pages=details,
                 ),
             )
         )

@@ -58,7 +58,8 @@ async def fetch_property_details[K: (int, str)](
     other failure gives an empty result, so that the next run tries again.
 
     Args:
-        urls: URL path of each listing's detail page, keyed by listing ID.
+        urls: URL of each listing's detail page, or just its path, keyed by
+            listing ID.
         client: Rightmove client used for pages that are not cached.
         data_dir: Directory holding the cache database.
         log: Logger for per-listing progress, e.g. a Dagster run's logger.

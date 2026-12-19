@@ -20,9 +20,9 @@ import dagster as dg
 import pytest
 
 from flathunt.defs.resources import CacheResource, SmtpResource
-from flathunt.defs.rightmove_email.notified import rightmove_notified_properties
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
 from flathunt.defs.rightmove_search.notified import notified_properties
-from flathunt.defs.zoopla.notified import zoopla_notified_properties
+from flathunt.defs.zoopla import zoopla_pipeline
 from flathunt.listings.model import Listing, Source
 
 
@@ -35,14 +35,14 @@ class Pipeline(NamedTuple):
 
 SEARCH = Pipeline(notified_properties, "matched_properties", "rightmove", "Flathunt")
 RIGHTMOVE_EMAIL = Pipeline(
-    rightmove_notified_properties,
-    "rightmove_email_matched_properties",
+    rightmove_email_pipeline.notified,
+    "matched",
     "rightmove",
     "Flathunt (Rightmove)",
 )
 ZOOPLA = Pipeline(
-    zoopla_notified_properties,
-    "zoopla_matched_properties",
+    zoopla_pipeline.notified,
+    "matched",
     "zoopla",
     "Flathunt (Zoopla)",
 )

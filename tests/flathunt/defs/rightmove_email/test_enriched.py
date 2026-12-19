@@ -5,7 +5,7 @@ import dagster as dg
 import pytest
 
 import rightmove.models
-from flathunt.defs.rightmove_email.enriched import rightmove_enriched_properties
+from flathunt.defs.rightmove_email import rightmove_enriched_properties
 from flathunt.listings.model import Listing
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 from tests.rightmove.payloads import living_costs

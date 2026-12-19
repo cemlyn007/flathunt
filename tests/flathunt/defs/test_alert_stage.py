@@ -16,8 +16,6 @@ from unittest.mock import patch
 import dagster as dg
 import pytest
 
-import flathunt.defs.rightmove_email.alerts as rightmove_alerts
-import flathunt.defs.zoopla.alerts as zoopla_alerts
 import rightmove.email_models
 import rightmove.email_parser
 import zoopla.alert_parser
@@ -25,6 +23,8 @@ import zoopla.listing_id
 import zoopla.models
 from flathunt.defs.guards import open_guard_store
 from flathunt.defs.resources import CacheResource, ImapResource
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
+from flathunt.defs.zoopla import zoopla_pipeline
 from flathunt.storage.parse_guard import source_fingerprint
 
 _TESTS = Path(__file__).parent.parent.parent
@@ -55,11 +55,11 @@ _SITES = [
         group="zoopla",
         job="zoopla",
         sender="propertyalerts",
-        asset=zoopla_alerts.zoopla_property_alerts,
-        sensor=zoopla_alerts.zoopla_email_sensor,
+        asset=zoopla_pipeline.alerts,
+        sensor=zoopla_pipeline.sensor,
         checks=(
-            zoopla_alerts.zoopla_alerts_fully_parsed,
-            zoopla_alerts.zoopla_alerts_yield_listings,
+            zoopla_pipeline.alerts_fully_parsed,
+            zoopla_pipeline.alerts_yield_listings,
         ),
         parser_modules=(zoopla.alert_parser, zoopla.listing_id, zoopla.models),
         eml=_TESTS / "zoopla" / "fixtures" / "price_reduced_7_properties.eml",
@@ -73,11 +73,11 @@ _SITES = [
         group="rightmove_email",
         job="rightmove_email",
         sender="alert.rightmove.co.uk",
-        asset=rightmove_alerts.rightmove_property_alerts,
-        sensor=rightmove_alerts.rightmove_email_sensor,
+        asset=rightmove_email_pipeline.alerts,
+        sensor=rightmove_email_pipeline.sensor,
         checks=(
-            rightmove_alerts.rightmove_alerts_fully_parsed,
-            rightmove_alerts.rightmove_alerts_yield_listings,
+            rightmove_email_pipeline.alerts_fully_parsed,
+            rightmove_email_pipeline.alerts_yield_listings,
         ),
         parser_modules=(rightmove.email_parser, rightmove.email_models),
         eml=_TESTS

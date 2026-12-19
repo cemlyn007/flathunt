@@ -12,8 +12,8 @@ import dagster as dg
 import pytest
 
 from flathunt.defs.resources import CacheResource, ImapResource
-from flathunt.defs.rightmove_email.alerts import rightmove_email_sensor
-from flathunt.defs.zoopla.alerts import zoopla_email_sensor
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
+from flathunt.defs.zoopla import zoopla_pipeline
 from flathunt.sources.alert_inbox import AlertInboxChecker
 
 _RIGHTMOVE_SENDER = "alert.rightmove.co.uk"
@@ -142,8 +142,8 @@ def test_unseen_alerts_are_limited_to_the_sender(
 @pytest.mark.parametrize(
     ("sensor", "sender"),
     [
-        (rightmove_email_sensor, _RIGHTMOVE_SENDER),
-        (zoopla_email_sensor, _ZOOPLA_SENDER),
+        (rightmove_email_pipeline.sensor, _RIGHTMOVE_SENDER),
+        (zoopla_pipeline.sensor, _ZOOPLA_SENDER),
     ],
     ids=["rightmove", "zoopla"],
 )

@@ -16,7 +16,7 @@ import dagster as dg
 import pytest
 
 from flathunt.defs.resources import CacheResource, SmtpResource
-from flathunt.defs.zoopla.alerts import zoopla_alerts_fully_parsed
+from flathunt.defs.zoopla import zoopla_pipeline
 from zoopla.alert_parser import (
     _declared_count,
     parse_zoopla_alert_email,
@@ -259,7 +259,7 @@ def _alert(declared: int, parsed: int) -> ZooplaPropertyAlert:
 
 def _run_check(alerts: list[ZooplaPropertyAlert], tmp_path: Path) -> object:
     # No recipients are configured, so a failing check cannot send anything.
-    return zoopla_alerts_fully_parsed(
+    return zoopla_pipeline.alerts_fully_parsed(
         dg.build_asset_check_context(),
         cache=CacheResource(data_dir=str(tmp_path)),
         smtp=SmtpResource(
@@ -269,7 +269,7 @@ def _run_check(alerts: list[ZooplaPropertyAlert], tmp_path: Path) -> object:
             from_address="flathunt@example.com",
             to_addresses=[],
         ),
-        zoopla_property_alerts=alerts,
+        alerts=alerts,
     )
 
 

@@ -16,9 +16,9 @@ import pytest
 
 from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
-from flathunt.defs.rightmove_email.matched_ids import rightmove_email_matched_ids
+from flathunt.defs.rightmove_email import rightmove_email_pipeline
 from flathunt.defs.rightmove_search.matched import matched_property_ids
-from flathunt.defs.zoopla.matched_ids import zoopla_matched_ids
+from flathunt.defs.zoopla import zoopla_pipeline
 from flathunt.listings.model import Listing
 from flathunt.storage.cache import ModelCache
 from tests.flathunt.defs.gate_helpers import drain_gate
@@ -46,12 +46,9 @@ def _listing(place: Place) -> Listing:
 # The asset, and the name of its input that takes the listings
 type Pipeline = tuple[Any, str]
 
-ZOOPLA = pytest.param((zoopla_matched_ids, "zoopla_candidate_properties"), id="zoopla")
+ZOOPLA = pytest.param((zoopla_pipeline.matched_ids, "candidates"), id="zoopla")
 RIGHTMOVE_EMAIL = pytest.param(
-    (
-        rightmove_email_matched_ids,
-        "rightmove_email_candidate_properties",
-    ),
+    (rightmove_email_pipeline.matched_ids, "candidates"),
     id="rightmove_email",
 )
 RIGHTMOVE_SEARCH = pytest.param(

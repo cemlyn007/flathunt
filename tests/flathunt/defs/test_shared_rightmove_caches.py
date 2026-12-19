@@ -10,10 +10,8 @@ import pytest
 
 import rightmove.models
 from flathunt.commute.matching import MatchedProperty
-from flathunt.defs.rightmove_email.extracted_attributes import (
-    rightmove_email_extracted_attributes,
-)
-from flathunt.defs.rightmove_email.property_details import (
+from flathunt.defs.rightmove_email import (
+    rightmove_email_pipeline,
     rightmove_email_property_details,
 )
 from flathunt.defs.rightmove_search.details import rightmove_property_details
@@ -34,7 +32,7 @@ _CANDIDATES = [
         id=_ID,
         source="rightmove",
         display_address="1 Test St",
-        property_url=f"/properties/{_ID}#/?channel=RES_BUY",
+        property_url=f"https://www.rightmove.co.uk/properties/{_ID}#/?channel=RES_BUY",
     )
 ]
 _DETAILS = rightmove.models.PropertyDetails.model_validate({
@@ -111,14 +109,11 @@ def _search_extraction(tmp_path) -> Any:
 
 def _email_extraction(tmp_path) -> Any:
     return asyncio.run(
-        cast(
-            Any,
-            rightmove_email_extracted_attributes(
-                context=dg.build_asset_context(),
-                cache=_cache(tmp_path),
-                rightmove_email_matched_ids=_MATCHED,
-                rightmove_email_property_details={str(_ID): _FETCHED},
-            ),
+        cast(Any, rightmove_email_pipeline.extracted)(
+            context=dg.build_asset_context(),
+            cache=_cache(tmp_path),
+            matched_ids=_MATCHED,
+            pages={str(_ID): _FETCHED},
         )
     )
 

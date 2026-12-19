@@ -3,11 +3,7 @@ from collections.abc import Iterator
 import dagster as dg
 
 from flathunt.commute.journey_cache import open_journey_cache
-from flathunt.commute.matching import (
-    CommuteCandidate,
-    MatchedProperty,
-    match_by_commute,
-)
+from flathunt.commute.matching import MatchedProperty, match_by_commute
 from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
 from flathunt.listings.model import Listing
 
@@ -36,10 +32,7 @@ def matched_property_ids(
         an observation when there are none so that downstream steps are skipped.
     """
     matched = match_by_commute(
-        [
-            CommuteCandidate(prop.id, lon=prop.longitude, lat=prop.latitude)
-            for prop in candidate_properties
-        ],
+        candidate_properties,
         queries.commute_dests(),
         open_journey_cache(cache.data_dir),
         tfl_resource.api_key,

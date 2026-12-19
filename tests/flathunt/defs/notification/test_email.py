@@ -1,5 +1,6 @@
 """Tests for build_html_email: escaping, links and the size shown on each card."""
 
+import re
 from typing import Any
 
 import pytest
@@ -34,31 +35,21 @@ def test_listing_text_is_escaped(field: str) -> None:
     assert "&lt;script&gt;x&lt;/script&gt; &amp; Co" in body
 
 
-def test_rightmove_link_is_made_absolute() -> None:
-    body = build_html_email([_prop(source="rightmove", property_url="/properties/1")])
-
-    assert 'href="https://www.rightmove.co.uk/properties/1"' in body
-    assert "View on Rightmove" in body
-    assert "View on Zoopla" not in body
-
-
-def test_zoopla_link_is_used_as_is() -> None:
-    url = "https://www.zoopla.co.uk/for-sale/details/1/"
-    body = build_html_email([_prop(source="zoopla", property_url=url)])
+@pytest.mark.parametrize(
+    ("source", "site"), [("rightmove", "Rightmove"), ("zoopla", "Zoopla")]
+)
+def test_link_names_the_site(source: str, site: str) -> None:
+    url = "https://www.example.com/1/"
+    body = build_html_email([_prop(source=source, property_url=url)])
 
     assert f'href="{url}"' in body
-    assert "View on Zoopla" in body
-    assert "View on Rightmove" not in body
+    assert re.findall(r"View on (\w+)", body) == [site]
 
 
-@pytest.mark.parametrize(
-    ("source", "base"),
-    [("rightmove", "https://www.rightmove.co.uk"), ("zoopla", "")],
-)
-def test_link_cannot_break_out_of_the_href(source: str, base: str) -> None:
-    body = build_html_email([_prop(source=source, property_url='/p?a=1&b="><b>')])
+def test_link_cannot_break_out_of_the_href() -> None:
+    body = build_html_email([_prop(property_url='https://x/p?a=1&b="><b>')])
 
-    assert f'href="{base}/p?a=1&amp;b=&quot;&gt;&lt;b&gt;"' in body
+    assert 'href="https://x/p?a=1&amp;b=&quot;&gt;&lt;b&gt;"' in body
 
 
 def test_no_link_without_a_url() -> None:
