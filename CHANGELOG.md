@@ -1,6 +1,72 @@
 # CHANGELOG
 
 
+## v0.21.0 (2026-12-19)
+
+### Features
+
+- Guard against silent parsing failures ([#27](https://github.com/cemlyn007/flathunt/pull/27),
+  [`6a07e16`](https://github.com/cemlyn007/flathunt/commit/6a07e16fefb8d0943d1f32f321b52ce8ef8886c9))
+
+* fix: parse every Zoopla alert email layout
+
+Zoopla began sending a second alert-email layout in mid-November. The parser located listing cards
+  by one exact inline style, found none in the new layout, and returned an empty alert while the run
+  still succeeded, so about half of all alert listings were dropped unnoticed.
+
+Cards are now located from the listing links they contain rather than from their markup, which
+  covers both layouts and the weekly digest, and keeps working if the styling changes again.
+  "Similar properties nearby" suggestions are still left out. The agent phone number is read from
+  the tel: link itself, whose visible text is an icon in the older layout.
+
+Each alert now records the count its subject announces and the number of listing IDs it links, and a
+  new asset check on zoopla_property_alerts fails when fewer listings parse than the email reports.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+
+* feat: guard against silent parsing failures
+
+Zoopla changed its alert emails and the parser returned nothing for five weeks while every run
+  succeeded. The one check added since is only visible in the Dagster UI. These guards make a repeat
+  hard to miss and stop it costing the emails involved.
+
+Failed checks now email the owner through the existing SMTP path, at most once a day per check. A
+  send that fails is logged and tried again on the next failing run, and never fails the run itself.
+
+Alert emails are tracked from the moment a sensor queues them until a run reports them fully parsed.
+  One that is incompletely parsed is kept against a fingerprint of the parser's source and queued
+  again only when that fingerprint changes, so a broken parser is never retried against the same
+  email, and a fixed one picks its backlog up unprompted, 25 emails every 25 minutes. An email whose
+  run never reported back is queued again after a day, three times at most. An email the parser
+  raises on no longer fails the whole batch.
+
+Rightmove alert emails get the completeness measure Zoopla's have, based on the distinct listing IDs
+  linked in the email rather than its layout.
+
+New checks, for both sites: detail pages that could not be fetched or parsed, or that lost a core
+  field, across more than a quarter of a batch and at least three listings; and ten alert emails in
+  a row that produced no listings at all.
+
+* fix: read the announced Zoopla count only from its phrase
+
+A subject carrying another number, such as a postcode or bedroom count, could be mistaken for the
+  announced listing count and fail the completeness check for no reason.
+
+* fix: run one Dagster run at a time on the Pi
+
+Overlapping runs of a job share the filesystem IO manager's paths, so a later run could overwrite an
+  asset an earlier run had yet to read.
+
+* fix: release abandoned emails on a parser change, drop deleted ones quietly
+
+An email whose runs all died stayed on the ledger for good; it is now queued once more when the
+  parser changes. An email deleted from the mailbox no longer raises a parsing alarm.
+
+---------
+
+Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+
+
 ## v0.20.3 (2026-12-19)
 
 ### Bug Fixes
