@@ -20,7 +20,6 @@ dependencies = [
     "polyline>=2.0.2",
     "httpx>=0.28.1",
     "httpx-limiter>=0.4.0",
-    "pydantic-xml>=2.18.0",
     "geopandas>=1.1.1",
     "shapely>=2.1.2",
     "pyproj>=3.7.0",
@@ -33,7 +32,6 @@ dependencies = [
     "streamlit>=1.50.0",
     "pyarrow==22.0.0",
     "python-dotenv>=1.2.2",
-    "vulture>=2.16",
     "playwright>=1.58.0",
 ]
 
@@ -53,6 +51,7 @@ dev = [
     "python-dotenv>=1.2.1",
     "python-semantic-release==9.21",
     "ruff>=0.14.6",
+    "vulture>=2.16",
 ]
 
 [project.scripts]
