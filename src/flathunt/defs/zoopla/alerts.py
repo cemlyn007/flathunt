@@ -15,7 +15,7 @@ from flathunt.defs.guards import (
     alerts_yield_listings_result,
 )
 from flathunt.defs.resources import CacheResource, ImapResource, SmtpResource
-from flathunt.parse_guard import source_fingerprint
+from flathunt.storage.parse_guard import source_fingerprint
 from zoopla.alert_parser import parse_zoopla_alert_email
 from zoopla.models import AlertType, ZooplaPropertyAlert
 

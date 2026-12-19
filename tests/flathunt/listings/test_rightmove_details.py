@@ -119,7 +119,7 @@ async def test_pages_are_cached_for_seven_days(
     )
     client = _client([_details("1")])
     later = time.time() + age_days * _DAY
-    with patch("flathunt.cache.time.time", return_value=later):
+    with patch("flathunt.storage.cache.time.time", return_value=later):
         await fetch_property_details({1: "/1"}, client=client, data_dir=tmp_path)
     assert client.get_property_details.await_count == fetches
 

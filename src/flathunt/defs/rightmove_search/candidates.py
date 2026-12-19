@@ -10,7 +10,6 @@ from shapely.geometry.polygon import Polygon
 from shapely.ops import unary_union
 
 import rightmove.models
-from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource, SearchCriteriaResource
 from flathunt.geometry import poly_bng_to_wgs84, poly_bng_to_wgs84_coords
 from flathunt.listings.convert import from_rightmove_map
@@ -20,6 +19,7 @@ from flathunt.property_search import (
     count_tiles,
     fetch_properties_within_optimal_regions,
 )
+from flathunt.storage.cache import ModelCache
 
 logger = logging.getLogger(__name__)
 

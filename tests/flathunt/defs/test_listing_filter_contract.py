@@ -53,7 +53,7 @@ from flathunt.defs.zoopla import (
     zoopla_matched_ids,
     zoopla_matched_properties,
 )
-from flathunt.notified_store import property_key
+from flathunt.storage.notified_store import property_key
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 from tests.rightmove.payloads import living_costs
 from zoopla.models import (
@@ -349,7 +349,7 @@ def _run(
 
     stubs = {"isochrone_intersection": [_REACHABLE], **pipeline.stubs(cases)}
     with (
-        patch("flathunt.parse_guard.UNREAD_HOLD", unread_hold),
+        patch("flathunt.storage.parse_guard.UNREAD_HOLD", unread_hold),
         patch(
             "flathunt.defs.rightmove_search.candidates"
             ".fetch_properties_within_optimal_regions",

@@ -5,11 +5,11 @@ import logging
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from flathunt.cache import ModelCache
 from flathunt.coords import CommuteDest
 from flathunt.filters import within_commute_limits
 from flathunt.models import MatchedProperty
 from flathunt.property_search import get_commute_durations
+from flathunt.storage.cache import ModelCache
 
 
 class CommuteCandidate(NamedTuple):

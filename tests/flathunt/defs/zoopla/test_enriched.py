@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import dagster as dg
 import pytest
 
-from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource, ZooplaResource
 from flathunt.defs.zoopla import zoopla_enriched_properties
+from flathunt.storage.cache import ModelCache
 from zoopla.client import ListingRemovedError
 from zoopla.models import (
     AlertType,

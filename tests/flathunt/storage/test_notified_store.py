@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from flathunt.listings.model import Listing, Source
-from flathunt.notified_store import (
+from flathunt.storage.notified_store import (
     NOTIFIED_IDS_DB,
     load_notified_ids,
     property_key,
@@ -79,6 +79,6 @@ def test_saving_migrates_a_legacy_table_first(db_path: Path) -> None:
 
 
 def test_store_does_not_import_dagster() -> None:
-    code = "import sys, flathunt.notified_store; sys.exit('dagster' in sys.modules)"
+    code = "import sys, flathunt.storage.notified_store; sys.exit('dagster' in sys.modules)"
 
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0

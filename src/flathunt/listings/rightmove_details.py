@@ -9,7 +9,7 @@ import httpx
 
 import rightmove.api
 import rightmove.models
-from flathunt.cache import ModelCache
+from flathunt.storage.cache import ModelCache
 
 __all__ = ["DetailFetchReport", "fetch_property_details"]
 

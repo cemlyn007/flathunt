@@ -26,7 +26,7 @@ import dagster as dg
 from flathunt.defs.notification.email import send_email
 from flathunt.defs.resources import CacheResource, SmtpResource
 from flathunt.listings.model import Listing, Source
-from flathunt.parse_guard import (
+from flathunt.storage.parse_guard import (
     GUARD_DB,
     PAGE_RETRY_INTERVAL,
     RETRY_BATCH_INTERVAL,

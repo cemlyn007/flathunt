@@ -13,7 +13,6 @@ import streamlit as st
 from shapely import GeometryCollection, Point, Polygon
 
 import rightmove.models
-from flathunt.cache import ModelCache
 from flathunt.commute.journey_cache import JOURNEY_CACHE_FILENAME, open_journey_cache
 from flathunt.coords import CommuteDest
 from flathunt.filters import (
@@ -33,6 +32,7 @@ from flathunt.property_search import (
     fetch_properties_within_optimal_regions,
     get_commute_durations,
 )
+from flathunt.storage.cache import ModelCache
 
 logger = logging.getLogger("flathunt")
 

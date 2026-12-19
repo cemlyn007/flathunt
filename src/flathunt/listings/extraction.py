@@ -11,8 +11,8 @@ from flathunt.anthropic_extraction import (
     FloorPlanResult,
     ListingExtractionInput,
 )
-from flathunt.cache import ModelCache
 from flathunt.models import parse_display_size_sqm
+from flathunt.storage.cache import ModelCache
 
 __all__ = [
     "ExtractionCaches",

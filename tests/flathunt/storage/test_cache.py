@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from flathunt.cache import ModelCache
+from flathunt.storage.cache import ModelCache
 
 
 @pytest.fixture

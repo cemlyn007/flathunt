@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from flathunt.cache import ModelCache
 from flathunt.property_search import DEFAULT_JOURNEY_CACHE_TTL
+from flathunt.storage.cache import ModelCache
 
 # Changing this name abandons every cached journey in existing deployments.
 JOURNEY_CACHE_FILENAME = "journey_cache.db"

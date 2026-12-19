@@ -35,7 +35,7 @@ from flathunt.anthropic_extraction import (
     extract_attributes,
     extract_json_from_response,
 )
-from flathunt.cache import ModelCache
+from flathunt.storage.cache import ModelCache
 
 
 def _fake_result(
@@ -471,7 +471,7 @@ class TestExtractAttributesCacheSemantics:
         # extract_attributes should re-extract and return the fresh value.
         # We patch _purge_expired so the stale row survives cache construction,
         # and can then only be skipped by a TTL-aware reader (get), not peek.
-        with patch("flathunt.cache.ModelCache._purge_expired"):
+        with patch("flathunt.storage.cache.ModelCache._purge_expired"):
             fp_cache, _ = _caches(tmp_path)
             stale_item = fp_cache._adapter.dump_json(
                 FloorPlanResult(total_sqm=99.0)

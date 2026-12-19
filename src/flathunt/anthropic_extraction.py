@@ -18,8 +18,8 @@ import dagster as dg
 import httpx
 import pydantic
 
-from flathunt.cache import ModelCache
 from flathunt.models import SQFT_TO_SQM
+from flathunt.storage.cache import ModelCache
 from rightmove.anthropic_config import (
     MODEL,
     build_output_config,

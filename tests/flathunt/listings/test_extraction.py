@@ -73,10 +73,10 @@ class TestOpenExtractionCaches:
         caches.description.update([("1", ExtractedPropertyInfo())])
         now = time.time()
 
-        with patch("flathunt.cache.time.time", return_value=now + 29 * _DAY):
+        with patch("flathunt.storage.cache.time.time", return_value=now + 29 * _DAY):
             caches.floor_plan.get("1")
             caches.description.get("1")
-        with patch("flathunt.cache.time.time", return_value=now + 31 * _DAY):
+        with patch("flathunt.storage.cache.time.time", return_value=now + 31 * _DAY):
             with pytest.raises(KeyError):
                 caches.floor_plan.get("1")
             with pytest.raises(KeyError):

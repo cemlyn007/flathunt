@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-import flathunt.parse_guard as parse_guard
-from flathunt.parse_guard import (
+import flathunt.storage.parse_guard as parse_guard
+from flathunt.storage.parse_guard import (
     MAX_QUEUE_ATTEMPTS,
     NOTIFICATION_INTERVAL,
     STALE_QUEUE_INTERVAL,

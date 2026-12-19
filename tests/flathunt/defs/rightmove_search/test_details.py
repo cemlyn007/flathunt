@@ -162,13 +162,13 @@ def test_cached_page_is_reused_for_seven_days(tmp_path) -> None:
     _run(tmp_path, [_details("1")])
     now = time.time()
 
-    with patch("flathunt.cache.time.time", return_value=now + 6.9 * _DAY):
+    with patch("flathunt.storage.cache.time.time", return_value=now + 6.9 * _DAY):
         result, metadata, fetch = _run(tmp_path, [])
     fetch.assert_not_awaited()
     assert result[1].details is not None
     assert metadata["cache_hit_count"] == 1
 
-    with patch("flathunt.cache.time.time", return_value=now + 7.1 * _DAY):
+    with patch("flathunt.storage.cache.time.time", return_value=now + 7.1 * _DAY):
         _, metadata, fetch = _run(tmp_path, [_details("1")])
     assert fetch.await_count == 1
     assert metadata["fetched_count"] == 1

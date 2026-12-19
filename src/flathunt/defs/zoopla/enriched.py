@@ -5,12 +5,12 @@ from pathlib import Path
 
 import dagster as dg
 
-from flathunt.cache import ModelCache
 from flathunt.defs.guards import details_filled_result
 from flathunt.defs.resources import CacheResource, SmtpResource, ZooplaResource
 from flathunt.listings.convert import from_zoopla_alerts, unique_cards
 from flathunt.listings.fill import listing_fill_report
 from flathunt.property_search import DEFAULT_JOURNEY_CACHE_TTL
+from flathunt.storage.cache import ModelCache
 from zoopla.client import ListingRemovedError, ZooplaClient
 from zoopla.models import (
     ZooplaListingDetail,

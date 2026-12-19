@@ -10,11 +10,11 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from flathunt.cache import ModelCache
 from flathunt.commute.journey_cache import open_journey_cache
 from flathunt.commute.matching import CommuteCandidate, match_by_commute
 from flathunt.coords import CommuteDest
 from flathunt.models import MatchedProperty
+from flathunt.storage.cache import ModelCache
 
 BANK = CommuteDest(lon=-0.09, lat=51.51, max_duration=30)
 SOHO = CommuteDest(lon=-0.13, lat=51.52, max_duration=40)

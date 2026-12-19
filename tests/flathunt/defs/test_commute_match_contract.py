@@ -14,13 +14,13 @@ from unittest.mock import patch
 import dagster as dg
 import pytest
 
-from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
 from flathunt.defs.rightmove_email.matched_ids import rightmove_email_matched_ids
 from flathunt.defs.rightmove_search.matched import matched_property_ids
 from flathunt.defs.zoopla.matched_ids import zoopla_matched_ids
 from flathunt.listings.model import Listing
 from flathunt.models import MatchedProperty
+from flathunt.storage.cache import ModelCache
 from tests.flathunt.defs.gate_helpers import drain_gate
 
 # (listing ID, latitude, longitude)

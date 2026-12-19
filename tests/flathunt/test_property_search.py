@@ -9,7 +9,6 @@ from shapely.geometry import box as shapely_box
 
 import rightmove.api as rm_api
 import rightmove.models
-from flathunt.cache import ModelCache
 from flathunt.coords import CommuteDest, LatLon
 from flathunt.filters import (
     filter_by_commute,
@@ -23,6 +22,7 @@ from flathunt.property_search import (
     get_property_ids_in_area_cached,
 )
 from flathunt.search_utils import get_property_ids_in_area
+from flathunt.storage.cache import ModelCache
 
 # ---------------------------------------------------------------------------
 # Helpers

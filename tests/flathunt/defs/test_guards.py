@@ -19,7 +19,7 @@ from flathunt.defs.guards import (
 )
 from flathunt.defs.resources import CacheResource, SmtpResource
 from flathunt.listings.model import Listing
-from flathunt.parse_guard import (
+from flathunt.storage.parse_guard import (
     RETRY_BATCH_INTERVAL,
     RETRY_BATCH_SIZE,
     ZERO_YIELD_STREAK,
