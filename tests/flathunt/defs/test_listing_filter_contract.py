@@ -424,12 +424,51 @@ def test_extracted_size_is_filtered_at_the_end(
 @all_pipelines
 def test_stated_size_beats_extracted_size(pipeline: Pipeline, tmp_path: Path) -> None:
     case = Case(
-        1, sqft=1_000, map_size="92 sqm", page_sqm=92, extracted=_floor_plan(40)
+        1,
+        sqft=1_000,
+        map_size="1,000 sq. ft.",
+        page_sqm=92.9,
+        extracted=_floor_plan(40),
     )
     outcome = _run(pipeline, [case], tmp_path)
 
     assert outcome.final == [1]
-    assert "92 sqm" in outcome.emails[1]
+    assert "93 sqm" in outcome.emails[1]
+
+
+@all_pipelines
+def test_sizes_are_compared_exactly_and_shown_to_the_nearest_metre(
+    pipeline: Pipeline, tmp_path: Path
+) -> None:
+    """803 sq ft is 74.6 sq m and 814 sq ft is 75.6, however the site states it."""
+    stated = [
+        Case(1, sqft=803, map_size="803 sq. ft.", page_sqm=74.6),
+        Case(2, sqft=814, map_size="814 sq. ft.", page_sqm=75.6),
+    ]
+    extracted = [
+        Case(3, extracted=_floor_plan(74.6)),
+        Case(4, extracted=_floor_plan(75.6)),
+    ]
+    outcome = _run(pipeline, stated + extracted, tmp_path)
+
+    assert outcome.final == [2, 4]
+    assert "76 sqm" in outcome.emails[2]
+    assert "76 sqm" in outcome.emails[4]
+
+    fractional = _run(pipeline, stated, tmp_path, min_square_meters=75.5)
+    assert fractional.final == [2]
+
+
+@rightmove_pipelines
+def test_rightmove_page_supplies_size_beds_and_baths(
+    pipeline: Pipeline, tmp_path: Path
+) -> None:
+    cases = [Case(1, page_sqm=74.6), Case(2, page_sqm=80, page_beds=2, page_baths=1)]
+    outcome = _run(pipeline, cases, tmp_path)
+
+    assert outcome.final == [2]
+    assert "2 bed" in outcome.emails[2]
+    assert "1 bath" in outcome.emails[2]
 
 
 @all_pipelines
@@ -561,63 +600,6 @@ def test_zoopla_rejects_a_listing_whose_photos_were_not_parsed(tmp_path: Path) -
 def test_rightmove_search_does_not_check_the_price_itself(tmp_path: Path) -> None:
     """Rightmove applies the budget, and knows the period a rent is stated for."""
     assert _run(_RIGHTMOVE_SEARCH, [Case(1, price=450)], tmp_path).final == [1]
-
-
-def test_rightmove_search_ignores_beds_and_baths_of_the_detail_page(
-    tmp_path: Path,
-) -> None:
-    case = Case(1, page_beds=2, page_baths=1)
-
-    assert "— bed" in _run(_RIGHTMOVE_SEARCH, [case], tmp_path).emails[1]
-    assert "2 bed" in _run(_RIGHTMOVE_EMAIL, [case], tmp_path).emails[1]
-
-
-def test_detail_page_size_is_rounded_only_by_the_email_pipeline(
-    tmp_path: Path,
-) -> None:
-    """74.6 sq m counts as 75 for the email pipeline, and as 74.6 for the search."""
-    case = Case(1, page_sqm=74.6)
-
-    email = _run(_RIGHTMOVE_EMAIL, [case], tmp_path)
-    assert "75 sqm" in email.emails[1]
-    search = _run(_RIGHTMOVE_SEARCH, [case], tmp_path)
-    assert search.candidates == [1]
-    assert search.final == []
-
-
-def test_map_size_is_rounded_down_before_filtering(tmp_path: Path) -> None:
-    """814 sq ft is 75.6 sq m, which the search reads as 75."""
-    case = Case(1, map_size="814 sq. ft.")
-
-    assert (
-        _run(_RIGHTMOVE_SEARCH, [case], tmp_path, min_square_meters=75.5).candidates
-        == []
-    )
-    shown = _run(_RIGHTMOVE_SEARCH, [case], tmp_path).emails[1]
-    assert "75 sqm" in shown
-
-
-def test_zoopla_size_is_rounded_down_only_in_the_email(tmp_path: Path) -> None:
-    """Zoopla's 814 sq ft is filtered as 75.6 sq m, but shown as 75."""
-    outcome = _run(
-        _ZOOPLA,
-        [Case(1, sqft=814), Case(2, extracted=_floor_plan(75.6))],
-        tmp_path,
-        min_square_meters=75.5,
-    )
-
-    assert outcome.final == [1, 2]
-    assert "75 sqm" in outcome.emails[1]
-    assert "75 sqm" in outcome.emails[2]
-
-
-@rightmove_pipelines
-def test_rightmove_shows_the_extracted_size_to_the_nearest_metre(
-    pipeline: Pipeline, tmp_path: Path
-) -> None:
-    case = Case(1, extracted=_floor_plan(75.6))
-
-    assert "76 sqm" in _run(pipeline, [case], tmp_path).emails[1]
 
 
 # ---------------------------------------------------------------------------

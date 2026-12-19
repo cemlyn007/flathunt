@@ -60,77 +60,62 @@ def from_rightmove_map(prop: rightmove.models.MapProperty) -> Listing:
     )
 
 
-def with_rightmove_details(
-    listing: Listing,
-    fetched: rightmove.models.PropertyDetailsFetchResult | None,
-) -> Listing:
-    """Add the detail page to a listing that came from Rightmove's map search.
-
-    The map search already stated the bedrooms and bathrooms. When it did not,
-    they stay unknown, even if the detail page has them.
-
-    Args:
-        listing: A listing made by ``from_rightmove_map``.
-        fetched: Outcome of fetching the detail page, if it was attempted.
-    """
-    details = fetched.details if fetched else None
-    return listing.model_copy(
-        update={
-            "detail_sqm": details.size_sqm if details else None,
-            **_rightmove_detail_fields(fetched),
-        }
-    )
-
-
 def from_rightmove_email(
     card: RightmoveProperty,
     fetched: rightmove.models.PropertyDetailsFetchResult | None,
 ) -> Listing:
-    """Convert a card of a Rightmove alert email and the listing's detail page.
+    """Convert a card of a Rightmove alert email and the listing's advert page.
 
     Args:
         card: The listing as the alert email shows it.
-        fetched: Outcome of fetching the detail page, if it was attempted.
+        fetched: Outcome of fetching the advert page, if it was attempted.
     """
-    details = fetched.details if fetched else None
-    location = details.location if details else None
-    size_sqm = details.size_sqm if details else None
-    return Listing(
-        id=int(card.listing_id),
-        source="rightmove",
-        display_address=card.address or "",
-        property_url=f"/properties/{card.listing_id}",
-        price_gbp=card.price_gbp,
-        photo_count=card.photo_count,
-        floorplan_count=card.floorplan_count,
-        bedrooms=details.bedrooms if details else None,
-        bathrooms=details.bathrooms if details else None,
-        latitude=location.latitude if location else None,
-        longitude=location.longitude if location else None,
-        # To the nearest square metre, so that 74.6 passes a minimum of 75. The
-        # search pipeline does not round: see ``with_rightmove_details``.
-        detail_sqm=None if size_sqm is None else float(round(size_sqm)),
-        **_rightmove_detail_fields(fetched),
+    return with_rightmove_details(
+        Listing(
+            id=int(card.listing_id),
+            source="rightmove",
+            display_address=card.address or "",
+            property_url=f"/properties/{card.listing_id}",
+            price_gbp=card.price_gbp,
+            photo_count=card.photo_count,
+            floorplan_count=card.floorplan_count,
+        ),
+        fetched,
     )
 
 
-def _rightmove_detail_fields(
+def with_rightmove_details(
+    listing: Listing,
     fetched: rightmove.models.PropertyDetailsFetchResult | None,
-) -> dict[str, Any]:
-    """Return the fields that only a Rightmove detail page states."""
+) -> Listing:
+    """Add what the advert page states to a listing from a search or an email.
+
+    Args:
+        listing: The listing as the map search or the alert email shows it.
+        fetched: Outcome of fetching the advert page, if it was attempted.
+    """
     if fetched is None:
-        return {}
-    if fetched.details is None:
-        return {"is_delisted": fetched.is_delisted}
-    details = fetched.details
-    costs = details.living_costs
-    return {
-        "is_delisted": fetched.is_delisted,
-        "council_tax_band": costs.council_tax_band,
-        "annual_ground_rent": costs.annual_ground_rent,
-        "ground_rent_review_period_in_years": costs.ground_rent_review_period_in_years,
-        "ground_rent_percentage_increase": costs.ground_rent_percentage_increase,
-        "annual_service_charge": costs.annual_service_charge,
-        "tenure_type": details.tenure_type,
-        "years_remaining_on_lease": details.years_remaining_on_lease,
-    }
+        return listing
+    updates: dict[str, Any] = {"is_delisted": fetched.is_delisted}
+    if (details := fetched.details) is not None:
+        costs = details.living_costs
+        updates |= {
+            "detail_sqm": details.size_sqm,
+            "council_tax_band": costs.council_tax_band,
+            "annual_ground_rent": costs.annual_ground_rent,
+            "ground_rent_review_period_in_years": (
+                costs.ground_rent_review_period_in_years
+            ),
+            "ground_rent_percentage_increase": costs.ground_rent_percentage_increase,
+            "annual_service_charge": costs.annual_service_charge,
+            "tenure_type": details.tenure_type,
+            "years_remaining_on_lease": details.years_remaining_on_lease,
+        }
+        if listing.bedrooms is None:
+            updates["bedrooms"] = details.bedrooms
+        if listing.bathrooms is None:
+            updates["bathrooms"] = details.bathrooms
+        if listing.latitude is None and details.location is not None:
+            updates["latitude"] = details.location.latitude
+            updates["longitude"] = details.location.longitude
+    return listing.model_copy(update=updates)

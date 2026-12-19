@@ -84,7 +84,7 @@ class TestRightmoveEmail:
             "bathrooms": 1,
             "latitude": 51.5,
             "longitude": -0.1,
-            "detail_sqm": 75.0,
+            "detail_sqm": 74.6,
             **_PAGE_ONLY,
         }
 
@@ -145,15 +145,27 @@ class TestRightmoveSearch:
 
         assert listing.model_dump(exclude_defaults=True) == self._EXPECTED
 
-    def test_detail_page_adds_only_what_the_map_does_not_state(self) -> None:
-        """Its size is exact; its bedrooms and bathrooms are not used."""
+    def test_page_adds_what_the_map_does_not_state(self) -> None:
         listing = with_rightmove_details(from_rightmove_map(self._PROP), _fetched())
 
         assert listing.model_dump(exclude_defaults=True) == {
             **self._EXPECTED,
             "detail_sqm": 74.6,
+            "bedrooms": 2,
+            "bathrooms": 1,
             **_PAGE_ONLY,
         }
+
+    def test_page_does_not_replace_what_the_map_states(self) -> None:
+        listing = with_rightmove_details(
+            from_rightmove_map(self._PROP).model_copy(
+                update={"bedrooms": 0, "bathrooms": 3}
+            ),
+            _fetched(location={"latitude": 1.0, "longitude": 2.0}),
+        )
+
+        assert (listing.bedrooms, listing.bathrooms) == (0, 3)
+        assert (listing.latitude, listing.longitude) == (51.5, -0.1)
 
     @pytest.mark.parametrize("is_delisted", [False, True])
     def test_without_a_page_the_map_result_stays(self, is_delisted: bool) -> None:

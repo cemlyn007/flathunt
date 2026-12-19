@@ -26,7 +26,7 @@ def parse_display_size_sqm(display_size: str | None) -> float | None:
     if display_size.endswith(" sq. ft."):
         try:
             square_ft = int(display_size.removesuffix(" sq. ft.").replace(",", ""))
-            return float(int(square_ft * SQFT_TO_SQM))
+            return square_ft * SQFT_TO_SQM
         except (ValueError, AttributeError):
             return None
     elif display_size.endswith(" sqm"):

@@ -79,13 +79,11 @@ def test_size_follows_the_shared_precedence(sizes: dict[str, Any], shown: str) -
     assert f"&#9634; {shown}</span>" in build_html_email([_prop(**sizes)])
 
 
-@pytest.mark.parametrize(
-    ("source", "shown"), [("rightmove", "76 sqm"), ("zoopla", "75 sqm")]
-)
-def test_only_zoopla_sizes_are_rounded_down(source: str, shown: str) -> None:
+@pytest.mark.parametrize("source", ["rightmove", "zoopla"])
+def test_size_is_shown_to_the_nearest_square_metre(source: str) -> None:
     body = build_html_email([_prop(source=source, detail_sqm=75.6)])
 
-    assert f"&#9634; {shown}</span>" in body
+    assert "&#9634; 76 sqm</span>" in body
 
 
 @pytest.mark.parametrize(
