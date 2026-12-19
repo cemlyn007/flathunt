@@ -1,7 +1,7 @@
 # Rust toolchain for building the flathunt._core extension. It is only ever
 # bind-mounted into the build step below, so none of it lands in the final
 # image. Keep the version in step with rust-toolchain.toml.
-FROM rust:1.91.1-slim AS rust
+FROM rust:1.100.1-slim AS rust
 
 FROM python:3.12-slim
 
