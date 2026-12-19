@@ -1,25 +1,16 @@
 """Zoopla attribute extraction via the shared Anthropic batch layer."""
 
-import logging
-from pathlib import Path
-
 import dagster as dg
 
 from flathunt.anthropic_extraction import (
-    DESCRIPTION_CACHE_TTL,
-    FLOOR_PLAN_CACHE_TTL,
     ExtractedAttributes,
-    ExtractedPropertyInfo,
-    FloorPlanResult,
     ListingExtractionInput,
     extract_attributes,
 )
-from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource
+from flathunt.listings.extraction import open_extraction_caches
 from flathunt.models import MatchedProperty
 from zoopla.models import ZooplaListingDetail
-
-logger = logging.getLogger(__name__)
 
 __all__ = ["zoopla_extracted_attributes"]
 
@@ -32,16 +23,7 @@ async def zoopla_extracted_attributes(
     zoopla_candidate_properties: list[ZooplaListingDetail],
 ) -> dict[str, ExtractedAttributes]:
     detail_by_id = {d.listing_id: d for d in zoopla_candidate_properties}
-    fp_cache: ModelCache[FloorPlanResult] = ModelCache(
-        FloorPlanResult,
-        Path(cache.data_dir) / "zoopla_floor_plan_cache.db",
-        ttl=FLOOR_PLAN_CACHE_TTL,
-    )
-    desc_cache: ModelCache[ExtractedPropertyInfo] = ModelCache(
-        ExtractedPropertyInfo,
-        Path(cache.data_dir) / "zoopla_description_cache.db",
-        ttl=DESCRIPTION_CACHE_TTL,
-    )
+    caches = open_extraction_caches(cache.data_dir, prefix="zoopla_")
 
     inputs: list[ListingExtractionInput] = []
     for matched in zoopla_matched_ids:
@@ -61,7 +43,9 @@ async def zoopla_extracted_attributes(
             )
         )
 
-    result = await extract_attributes(inputs, fp_cache, desc_cache, context)
+    result = await extract_attributes(
+        inputs, caches.floor_plan, caches.description, context
+    )
     context.add_output_metadata({
         "matched_count": len(zoopla_matched_ids),
         "extracted_count": len(result),

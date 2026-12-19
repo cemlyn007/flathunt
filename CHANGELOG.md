@@ -2,6 +2,80 @@
 
 <!-- version list -->
 
+## v0.21.1 (2026-12-19)
+
+### Bug Fixes
+
+- Apply the detail-page and floor-plan sizes in the size filter
+  ([#30](https://github.com/cemlyn007/flathunt/pull/30),
+  [`110f1b5`](https://github.com/cemlyn007/flathunt/commit/110f1b5647b9fbe6e4dd009f62d02d7bcb73da1b))
+
+* fix: apply the detail-page and floor-plan sizes in the size filter
+
+The Rightmove search filter kept flats it knew were too small. It ignored the size on the listing's
+  detail page, and it ignored the floor-plan size whenever display_size was present but could not be
+  parsed.
+
+FinalProperty.size_sqm now holds the one precedence rule (parseable display_size, then detail page,
+  then floor plan) and is used by both Rightmove filters and the notification email. Unknown sizes
+  are still kept.
+
+Also remove rightmove_email_matches.db and rightmove_search_matches.db, which were written but never
+  read.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+* test: cover the notified assets and the notification email
+
+---------
+
+Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Refactoring
+
+- Remove unused TfL endpoints and models ([#28](https://github.com/cemlyn007/flathunt/pull/28),
+  [`63cb1ab`](https://github.com/cemlyn007/flathunt/commit/63cb1ab33cf122a31e5db01bbeeb4801feb54ea7))
+
+* refactor: remove unused TfL endpoints and models
+
+The app only calls get_all_lines_routes, get_stop_points_by_line and get_journey_results. Drop the
+  station facilities, stop points by mode, lines by mode and timetable calls, with the models and
+  tests that only they needed, plus the StopPointSearch models that no endpoint used.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+* build: drop pydantic-xml and make vulture a dev dependency
+
+Nothing imports pydantic-xml now the TfL XML models are gone, and vulture is only run by pre-commit
+  and the Taskfile.
+
+---------
+
+Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+
+- Split the Zoopla parser and share one IMAP checker
+  ([#29](https://github.com/cemlyn007/flathunt/pull/29),
+  [`6cbf880`](https://github.com/cemlyn007/flathunt/commit/6cbf880f957458d474258e3513a20d1cf0e394a8))
+
+* refactor: split the Zoopla parser and share one IMAP checker
+
+src/zoopla/parser.py becomes alert_parser.py (alert emails) and listing_parser.py (listing pages),
+  with the listing-ID helper both use in listing_id.py. The Zoopla parser fingerprint now covers the
+  alert parser, that helper and the models, and no longer the listing-page parser.
+
+The Rightmove and Zoopla IMAP modules differed only in class names and the sender searched for, so
+  flathunt.alert_inbox replaces both and takes the sender as an argument. It now has direct tests
+  against a fake connection.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+* test: follow every import form when checking the Zoopla fingerprint
+
+---------
+
+Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+
+
 ## v0.21.0 (2026-12-19)
 
 ### Features

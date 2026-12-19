@@ -1,21 +1,12 @@
 import asyncio
-import logging
-from pathlib import Path
 
 import dagster as dg
-import httpx
 
 import rightmove.api
 import rightmove.models
-from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource
+from flathunt.listings.rightmove_details import fetch_property_details
 from flathunt.models import MatchedProperty
-
-logger = logging.getLogger(__name__)
-
-_PROPERTY_DETAILS_CACHE_TTL = 7 * 24 * 3600  # 7 days
-_DETAILS_CONCURRENCY = 3
-_DELISTED_STATUS_CODES = frozenset({404, 410})
 
 
 @dg.asset(group_name="rightmove_search")
@@ -27,8 +18,8 @@ def rightmove_property_details(
 ) -> dict[int, rightmove.models.PropertyDetailsFetchResult]:
     """Fetch Rightmove property detail pages for all matched properties.
 
-    Results are cached in a SQLite database with a 7-day TTL so that
-    re-running the enrichment pipeline does not re-fetch unchanged pages.
+    Pages are cached for 7 days in a database shared with the Rightmove email
+    pipeline, so neither pipeline re-fetches a page the other has seen.
 
     Args:
         context: Dagster asset execution context, used for progress logging.
@@ -42,95 +33,18 @@ def rightmove_property_details(
         and whose ``is_delisted`` is ``True`` only when Rightmove confirmed the
         listing no longer exists (HTTP 404/410).
     """
-    if not matched_property_ids:
-        context.add_output_metadata({
-            "total_count": 0,
-            "cache_hit_count": 0,
-            "fetched_count": 0,
-            "failed_count": 0,
-            "delisted_count": 0,
-        })
-        return {}
-
-    matched_set = {m.property_id for m in matched_property_ids}
-    props_by_id = {p.id: p for p in candidate_properties if p.id in matched_set}
-
-    details_cache_path = Path(cache.data_dir) / "property_details_cache.db"
-    details_cache: ModelCache[rightmove.models.PropertyDetails] = ModelCache(
-        rightmove.models.PropertyDetails,
-        details_cache_path,
-        ttl=_PROPERTY_DETAILS_CACHE_TTL,
+    matched_ids = [m.property_id for m in matched_property_ids]
+    url_by_id = {p.id: p.property_url for p in candidate_properties}
+    report = asyncio.run(
+        fetch_property_details(
+            {i: url_by_id[i] for i in matched_ids if i in url_by_id},
+            client=rightmove.api.Rightmove(),
+            data_dir=cache.data_dir,
+        )
     )
-
-    rightmove_client = rightmove.api.Rightmove()
-
-    async def _fetch_all() -> dict[int, rightmove.models.PropertyDetailsFetchResult]:
-        details_semaphore = asyncio.Semaphore(_DETAILS_CONCURRENCY)
-        result: dict[int, rightmove.models.PropertyDetailsFetchResult] = {}
-        cache_hit_count = 0
-        fetched_count = 0
-        failed_count = 0
-        delisted_count = 0
-
-        for matched in matched_property_ids:
-            prop = props_by_id.get(matched.property_id)
-            if prop is None:
-                result[matched.property_id] = (
-                    rightmove.models.PropertyDetailsFetchResult()
-                )
-                continue
-
-            cache_key = str(prop.id)
-            try:
-                details = details_cache.get(cache_key)
-                result[prop.id] = rightmove.models.PropertyDetailsFetchResult(
-                    details=details
-                )
-                cache_hit_count += 1
-                logger.debug("Property details cache hit for property %d.", prop.id)
-            except KeyError:
-                try:
-                    async with details_semaphore:
-                        details = await rightmove_client.get_property_details(
-                            prop.property_url
-                        )
-                    details_cache.update([(cache_key, details)])
-                    result[prop.id] = rightmove.models.PropertyDetailsFetchResult(
-                        details=details
-                    )
-                    fetched_count += 1
-                except httpx.HTTPStatusError as exc:
-                    if exc.response.status_code in _DELISTED_STATUS_CODES:
-                        logger.info(
-                            "Property %d confirmed delisted by Rightmove (status=%d).",
-                            prop.id,
-                            exc.response.status_code,
-                        )
-                        result[prop.id] = rightmove.models.PropertyDetailsFetchResult(
-                            is_delisted=True
-                        )
-                        delisted_count += 1
-                    else:
-                        logger.exception(
-                            "Failed to fetch property details for property %d.",
-                            prop.id,
-                        )
-                        result[prop.id] = rightmove.models.PropertyDetailsFetchResult()
-                        failed_count += 1
-                except Exception:
-                    logger.exception(
-                        "Failed to fetch property details for property %d.", prop.id
-                    )
-                    result[prop.id] = rightmove.models.PropertyDetailsFetchResult()
-                    failed_count += 1
-
-        context.add_output_metadata({
-            "total_count": len(matched_property_ids),
-            "cache_hit_count": cache_hit_count,
-            "fetched_count": fetched_count,
-            "failed_count": failed_count,
-            "delisted_count": delisted_count,
-        })
-        return result
-
-    return asyncio.run(_fetch_all())
+    context.add_output_metadata({"total_count": len(matched_ids), **report.counts()})
+    # A matched property that is not among the candidates has no URL to fetch.
+    return {
+        i: report.results.get(i, rightmove.models.PropertyDetailsFetchResult())
+        for i in matched_ids
+    }

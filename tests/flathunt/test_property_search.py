@@ -127,13 +127,10 @@ def test_filter_by_commute_mismatched_durations_and_queries_raises():
 
 
 def test_get_commute_durations_reshapes_flat_to_2d():
-    props = [
-        make_property(id=1, longitude=-0.1, latitude=51.5),
-        make_property(id=2, longitude=-0.2, latitude=51.6),
-    ]
+    origins = [(-0.1, 51.5), (-0.2, 51.6)]
     queries = [CommuteDest(-0.3, 51.7, 30), CommuteDest(-0.4, 51.8, 30)]
 
-    # Flat order: prop0->q0, prop0->q1, prop1->q0, prop1->q1
+    # Flat order: origin0->q0, origin0->q1, origin1->q0, origin1->q1
     flat_durations = [10, 20, 30, 40]
 
     async def mock_gen(*args, **kwargs):  # ruff: ignore[unused-async]
@@ -146,15 +143,15 @@ def test_get_commute_durations_reshapes_flat_to_2d():
     ):
         result = asyncio.run(
             get_commute_durations(
-                props, queries, cache=create_autospec(ModelCache), tfl_api_key="key"
+                origins, queries, cache=create_autospec(ModelCache), tfl_api_key="key"
             )
         )
 
     assert result == [[10, 20], [30, 40]]
 
 
-def test_get_commute_durations_single_property_single_query():
-    prop = make_property(id=1, longitude=-0.1, latitude=51.5)
+def test_get_commute_durations_single_origin_single_query():
+    origins = [(-0.1, 51.5)]
     queries = [CommuteDest(-0.2, 51.6, 30)]
 
     async def mock_gen(*args, **kwargs):  # ruff: ignore[unused-async]
@@ -166,14 +163,14 @@ def test_get_commute_durations_single_property_single_query():
     ):
         result = asyncio.run(
             get_commute_durations(
-                [prop], queries, cache=create_autospec(ModelCache), tfl_api_key="key"
+                origins, queries, cache=create_autospec(ModelCache), tfl_api_key="key"
             )
         )
 
     assert result == [[15]]
 
 
-def test_get_commute_durations_empty_properties():
+def test_get_commute_durations_no_origins():
     async def mock_gen(*args, **kwargs):  # ruff: ignore[unused-async]
         return
         yield  # make it an async generator
@@ -195,7 +192,7 @@ def test_get_commute_durations_empty_properties():
 
 
 def test_get_commute_durations_passes_correct_to_froms():
-    prop = make_property(id=1, longitude=-0.1, latitude=51.5)
+    origins = [(-0.1, 51.5)]
     queries = [CommuteDest(-0.2, 51.6, 30)]
 
     captured = []
@@ -210,7 +207,7 @@ def test_get_commute_durations_passes_correct_to_froms():
     ):
         asyncio.run(
             get_commute_durations(
-                [prop], queries, cache=create_autospec(ModelCache), tfl_api_key="key"
+                origins, queries, cache=create_autospec(ModelCache), tfl_api_key="key"
             )
         )
 

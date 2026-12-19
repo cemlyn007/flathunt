@@ -179,6 +179,33 @@ def test_only_new_properties_are_emailed_and_recorded(
 
 
 @all_pipelines
+@pytest.mark.parametrize(
+    ("ids", "already_notified"),
+    [((), 0), ((3, 4), 0), ((1, 3), 1), ((1, 2), 2)],
+    ids=["no-properties", "all-new", "some-new", "none-new"],
+)
+def test_already_notified_count_covers_only_this_runs_properties(
+    pipeline: Pipeline,
+    ids: tuple[int, ...],
+    already_notified: int,
+    smtp_server: MagicMock,
+    tmp_path: Path,
+) -> None:
+    """Other properties in the shared database are not counted."""
+    _seed_notified(
+        tmp_path, f"{pipeline.source}:1", f"{pipeline.source}:2", "other:3", "other:4"
+    )
+
+    metadata = _run(pipeline, _props(pipeline, *ids), tmp_path)
+
+    assert metadata == {
+        "total_count": len(ids),
+        "already_notified_count": already_notified,
+        "new_count": len(ids) - already_notified,
+    }
+
+
+@all_pipelines
 def test_second_run_does_not_email_again(
     pipeline: Pipeline, smtp_server: MagicMock, tmp_path: Path
 ) -> None:
