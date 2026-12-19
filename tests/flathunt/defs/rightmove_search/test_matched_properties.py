@@ -15,6 +15,7 @@ from flathunt.defs.resources import SearchCriteriaResource
 from flathunt.defs.rightmove_search.matched_properties import matched_properties
 from flathunt.models import MatchedProperty
 from tests.flathunt.defs.gate_helpers import drain_gate
+from tests.rightmove.payloads import living_costs
 
 # ---------------------------------------------------------------------------
 # Shared model-construction helpers (mirror test_extracted_attributes.py)
@@ -56,20 +57,13 @@ def _details(
     annual_ground_rent: float | None = None,
     council_tax_band: str | None = None,
 ) -> rightmove.models.PropertyDetails:
-    living_costs: dict[str, Any] = {
-        "councilTaxExempt": False,
-        "councilTaxIncluded": False,
-    }
-    if annual_service_charge is not None:
-        living_costs["annualServiceCharge"] = annual_service_charge
-    if annual_ground_rent is not None:
-        living_costs["annualGroundRent"] = annual_ground_rent
-    if council_tax_band is not None:
-        living_costs["councilTaxBand"] = council_tax_band
-
     raw: dict[str, Any] = {
         "id": id,
-        "livingCosts": living_costs,
+        "livingCosts": living_costs(
+            annualServiceCharge=annual_service_charge,
+            annualGroundRent=annual_ground_rent,
+            councilTaxBand=council_tax_band,
+        ),
     }
     if description is not None:
         raw["text"] = {"description": description}
