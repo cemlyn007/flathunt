@@ -12,6 +12,7 @@ from zoopla.parser import parse_zoopla_alert_email
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "zoopla_alerts_fully_parsed",
     "zoopla_email_sensor",
     "zoopla_property_alerts",
 ]
@@ -48,6 +49,15 @@ def zoopla_property_alerts(
                 alert.alert_type.value,
                 alert.subject,
             )
+            if alert.missing_count:
+                context.log.warning(
+                    "Alert %r reports %s listing(s) and links %d, but only %d parsed: "
+                    "the email layout has probably changed.",
+                    alert.subject,
+                    alert.declared_count,
+                    alert.linked_listing_count,
+                    len(alert.properties),
+                )
             for prop in alert.properties:
                 context.log.info(
                     "  %s — %s — £%s",
@@ -60,8 +70,32 @@ def zoopla_property_alerts(
     context.add_output_metadata({
         "alert_count": len(alerts),
         "property_count": total_properties,
+        "missing_property_count": sum(a.missing_count for a in alerts),
     })
     return alerts
+
+
+@dg.asset_check(asset=zoopla_property_alerts)
+def zoopla_alerts_fully_parsed(
+    zoopla_property_alerts: list[ZooplaPropertyAlert],
+) -> dg.AssetCheckResult:
+    """Fail when an alert email reports more listings than the parser returned.
+
+    Zoopla changes its email layout without notice. A parser that no longer
+    matches returns nothing and the run still succeeds, so this check is what
+    makes the regression visible.
+    """
+    incomplete = [a for a in zoopla_property_alerts if a.missing_count]
+    return dg.AssetCheckResult(
+        passed=not incomplete,
+        severity=dg.AssetCheckSeverity.ERROR,
+        metadata={
+            "alert_count": len(zoopla_property_alerts),
+            "incomplete_alert_count": len(incomplete),
+            "missing_property_count": sum(a.missing_count for a in incomplete),
+            "incomplete_subjects": [a.subject for a in incomplete[:5]],
+        },
+    )
 
 
 @dg.sensor(

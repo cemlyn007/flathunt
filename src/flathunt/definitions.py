@@ -45,6 +45,7 @@ from flathunt.defs.rightmove_search import (
     rightmove_property_details,
 )
 from flathunt.defs.zoopla import (
+    zoopla_alerts_fully_parsed,
     zoopla_candidate_properties,
     zoopla_email_sensor,
     zoopla_enriched_properties,
@@ -215,6 +216,7 @@ def flathunt_on_graph_update(
 
 defs = dg.Definitions(
     assets=all_assets,
+    asset_checks=[zoopla_alerts_fully_parsed],
     resources=all_resources,
     jobs=[flathunt_job, *all_jobs],
     schedules=[flathunt_schedule],

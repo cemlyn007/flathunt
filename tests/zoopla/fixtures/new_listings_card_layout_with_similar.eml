@@ -1,0 +1,1474 @@
+Message-ID: <new_listings_card_layout_with_similar@fixture.example.com>
+Subject: New listings: 2 new properties for sale in London
+Date: Fri, 18 Dec 2026 21:47:57 +0000
+From: Zoopla <propertyalerts@example.com>
+To: user@example.com
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html>
+<html lang=3D"en" xmlns=3D"http://www.w3.org/1999/xhtml" xmlns:v=3D"urn:schem=
+as-microsoft-com:vml" xmlns:o=3D"urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset=3D"utf-8">
+  <!-- utf-8 works for most cases -->
+  <meta name=3D"viewport" content=3D"width=3Ddevice-width">
+  <!-- Forcing initial scale -->
+  <meta http-equiv=3D"X-UA-Compatible" content=3D"IE=3Dedge">
+  <!--Use the latest (edge) version of IE rendering engine -->
+  <title></title>
+  <!-- The title tag shows in email notifications, like Android 4.4. -->
+  <!------------- Web Font / @font-face : BEGIN ---------------------->
+  <!--[if mso]>
+  <style>
+    * { font-family: Tahoma, sans-serif; !important; }
+    a.button-tertiary { text-decoration: underline; }
+  </style>
+  <![endif]-->
+  <!--[if !mso]><!-->
+  <link rel=3D"preconnect" href=3D"https://example.com/">
+  <link href=3D"https://example.com/" rel=3D"stylesheet">
+  <style type=3D"text/css">
+    @font-face {
+      font-family: "ZooplaLight";
+      font-style: normal;
+      font-weight: 100;
+      src: url("https://www.zoopla.co.uk/fonts/ZooplaSans-Regular.woff2") for=
+mat("woff2");
+    }
+
+    @font-face {
+      font-family: "ZooplaRegular";
+      font-style: normal;
+      font-weight: 400;
+      src: url(https://www.zoopla.co.uk/fonts/ZooplaSans-Regular.woff2) forma=
+t("woff2");
+    }
+
+    @font-face {
+      font-family: "ZooplaBold";
+      font-style: normal;
+      font-weight: 600;
+      src: url("https://www.zoopla.co.uk/fonts/ZooplaSans-Bold.woff2") format=
+("woff2");
+    }
+      a.button-tertiary { text-decoration: none !important; }
+  </style>
+  <!--<![endif]-->
+  <!------------- Web Font / @font-face : END ---------------------->
+  <!------------- CSS Reset : BEGIN ---------------------->
+  <style>
+      /* What it does: Remove spaces around the email design added by some em=
+ail clients. */
+      /* Beware: It can remove the padding / margin and add a background colo=
+r to the compose a reply window. */
+      html,
+      body {
+          margin: 0 auto !important;
+          padding: 0 !important;
+          height: 100% !important;
+          width: 100% !important;
+          font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif;
+      }
+      /* What it does: Stops email clients resizing small text. */
+      * {
+          -ms-text-size-adjust: 100%;
+          -webkit-text-size-adjust: 100%;
+          /*outline: 1px solid green;*/
+      }
+      /* What it does: Centers email on Android 4.4 */
+      div[style*=3D"margin: 16px 0"] {
+          margin: 0 !important;
+      }
+      /* What it does: Stops Outlook from adding extra spacing to tables. */
+      table,
+      td {
+          mso-table-lspace: 0pt !important;
+          mso-table-rspace: 0pt !important;
+          padding: 0;
+          margin: 0;
+      }
+      /* What it does: Fixes webkit padding issue. Fix for Yahoo mail table a=
+lignment bug. Applies table-layout to the first 2 tables then removes for any=
+thing nested deeper. */
+      table {
+          border-spacing: 0 !important;
+          /*border-collapse: collapse !important;*/
+          table-layout: fixed !important;
+          margin: 0 auto !important;
+      }
+      table table table {
+          table-layout: auto;
+      }
+      /* What it does: Uses a better rendering method when resizing images in=
+ IE. */
+      img {
+          -ms-interpolation-mode:bicubic;
+      }
+      /* What it does: A work-around for email clients meddling in triggered =
+links. */
+      *[x-apple-data-detectors],  /* iOS */
+      .x-gmail-data-detectors,    /* Gmail */
+      .x-gmail-data-detectors *,
+      .aBn {
+          border-bottom: 0 !important;
+          cursor: default !important;
+          color: inherit !important;
+          text-decoration: none !important;
+          font-size: inherit !important;
+          font-family: inherit !important;
+          font-weight: inherit !important;
+          line-height: inherit !important;
+      }
+      /* What it does: Prevents Gmail from displaying an download button on l=
+arge, non-linked images. */
+      .a6S {
+          display: none !important;
+          opacity: 0.01 !important;
+      }
+      /* If the above doesn't work, add a .g-img class to any image in questi=
+on. */
+      img.g-img + div {
+          display: none !important;
+      }
+      /* What it does: Prevents underlining the button text in Windows 10 */
+      .button-link {
+          text-decoration: none !important;
+      }
+      @media only screen and (min-device-width: 375px) and (max-device-width:=
+ 413px) { /* iPhone 6 and 6+ */
+          .email-container {
+              min-width: 375px !important;
+          }
+      }
+      /* What it does: Forces Gmail app to display email full width */
+      /*u ~ div .email-container {
+      min-width: 100vw;
+      }*/
+      p {
+          margin-block-start: 0;
+          margin-block-end: 0;
+          margin-inline-start: 0px;
+          margin-inline-end: 0px;
+      }
+      td.soc {
+      }
+      td.soc img {
+      }
+      .whiteLink a { color: #fff !!important; }
+  </style>
+  <!------------- CSS Reset : END ---------------------->
+  <!------------- Progressive Enhancements : BEGIN ---------------------->
+  <style>
+      /* What it does: Hover styles for buttons */
+      .button-td,
+      .button-a {
+          transition: all 100ms ease-in;
+      }
+      .button-td:hover,
+      .button-a:hover {
+          background: #662dbe !important;
+          /*border-color: #662dbe !important;*/
+          box-shadow: rgb(50 39 68 / 8%) 0px 0px 0.75rem, rgb(50 39 68 / 32%)=
+ 0px 0px 1px, rgb(50 39 68 / 80%) 0px 0.5rem 1rem -0.5rem;
+      }
+      .button-td.secondary:hover,
+      .button-td.secondary a:hover {
+          background: #322744 !important;
+          color: #fff !important;
+      }
+      a.button-tertiary:hover {
+          border-bottom: 2px solid #8046F1 !important;
+      }
+      .purple-journey-line-left {
+          border-left: 4px solid #8046F1;
+          width: 552px !important;
+          border-top-left-radius: 0 !important;
+          border-bottom-left-radius: 0 !important;
+      }
+      h1, h2, h3 {
+          margin-block-start: 0em;
+          margin-block-end: 0em;
+      }
+  </style>
+  <style type=3D"text/css">
+      /* Media Queries */
+      @media screen and (max-width: 640px) {
+          .hide-on-mobile {
+              display: none !important;
+          }
+          .show-on-mobile {
+              display: block !important;
+              max-height: none !important;
+              overflow: visible !important;
+          }
+          .fullMobile {
+              width: 100% !important;
+              min-width: 100% !important;
+          }
+          .autoMobile {
+              width: auto !important;
+              float: left !important;
+          }
+          .left-on-mobile {
+              float: left !important;
+          }
+          .fullMobile.left td {
+              /*padding-top: 24px;*/
+          }
+          .divider {
+              padding: 8px 0 24px 0 !important;
+          }
+          .button-wrapper-space {
+              /*padding: 0 0 16px 0 !important;*/
+          }
+          td.soc img {
+              float: left !important;
+          }
+          .noPaddingSidesMobile {
+              padding-left: 0 !important;
+              padding-right: 0 !important;
+          }
+          .mob-jl {
+              background-image: url("https://go.advantage.zpg.co.uk/l/143391/=
+2021-05-28/2zbrhd/143391/1622240331fZ1PwZq7/footer_line_mob.png");
+              background-size: contain;
+              padding-top: 75px;
+              background-position: top right;
+              background-repeat: no-repeat;
+          }
+          .mob-jl-2 {
+              background-image: url("https://go.advantage.zpg.co.uk/l/143391/=
+2021-05-02/2z92ns/143391/1619982277bFM1D6zR/footer_line_width.png");
+              background-size: 624px;
+              padding-top: 75px;
+              background-position: top right;
+              width: 100% !important;
+              display: block !important;
+          }
+          .mob-jl img {
+              display: none !important;
+          }
+          .top {
+              padding-top: 10px !important;
+          }
+          .bottom {
+              margin-bottom: 30px !important;
+          }
+          .divider td, .divider img {
+              /*max-width: */
+              min-height: 21px !important;
+          }
+          .title,
+          h1 {
+              font-size: 16px !important;
+              line-height: 16px !important;
+          }
+          .section-title,
+          h2 {
+              font-size: 24px !important;
+              line-height: 32px !important;
+              /*padding: 23px 0 15px 0 !important;*/
+          }
+          .section-subtitle,
+          h3 {
+              font-size: 20px !important;
+              line-height: 30px !important;
+              /*font-weight: 300 !important;*/
+          }
+          .bold-body,
+          h4 {
+              /*font-weight: 300 !important;*/
+          }
+          .small-hero {
+              font-size: 40px !important;
+              line-height: 48px !important;
+          }
+          .mob-header h1 {
+              font-size: 34px !important;
+              /*padding-bottom: 20px !important;*/
+          }
+          /* What it does: Generic utility class for centering. Useful for im=
+ages, buttons, and nested tables. */
+          .center-on-narrow {
+              display: block !important;
+              margin-left: auto !important;
+              margin-right: auto !important;
+              float: none !important;
+              padding-right: 20px !important;
+              padding-left: 20px !important;
+          }
+          table.center-on-narrow {
+              display: inline-block !important;
+          }
+          .articleHalf {
+              max-width: 100% !important;
+              width: 100% !important;
+              float: none !important;
+              /*padding-bottom: 50px;*/
+          }
+          .devicewidth {
+              width: 100% !important;
+          }
+          .center {
+              /*text-align: center !important;*/
+          }
+          td.center {
+              padding-left: 0 !important;
+              padding-right: 0 !important;
+          }
+          td.innerContent {
+              padding: 16px 16px 16px 16px !important;
+          }
+          .articleHalf.right.img {
+              display: table-header-group !important;
+          }
+          .articleHalf.left.text {
+              display: table-footer-group !important;
+          }
+          .purple-journey-line-left {
+              width: 100% !important;
+          }
+          /*
+          u + .gm_body,
+          .gm_test {
+          background: #fff !important;
+          }
+          u + .gm_body .gm_logo_hide,
+          .gm_test .gm_logo_hide {
+          display: none !important;
+          }*/
+          u .gm_body center {
+              background: #000 !important;
+          }
+          .footerLogo {
+              padding-bottom: 16px !important;
+          }
+          .spacer.h_8 { height: 8px !important; }
+          .spacer.h_16 { height: 16px !important; }
+          .spacer.h_24 { height: 24px !important; }
+      }
+      /* 3 equal-width columns Layout Pattern CSS */
+      @media only screen and (max-width: 620px) {
+          td .pattern table {
+              max-width:100%!important;
+          }
+          td .pattern .col{
+              width: 1%;
+          }
+      }
+      @media only screen and (max-width: 600px) {
+          td .pattern .col{
+              width: 100%;
+              display: block;
+              padding: 0 !important;
+          }
+          td .pattern .col-left,
+          td .pattern .col-mid {
+              margin-bottom: 20px;
+          }
+          .heightSpacer {
+              height: 16px !important;
+          }
+          td .phone-number {
+              max-width: 100% !important;
+              width: 210px!important;
+          }
+          td .mobile-padding {
+              padding: 16px 16px 0px 16px!important;
+          }
+          td.rowText {
+              padding: 12px 0px 0px 0px !important;
+          }
+          td .mp-top {
+              padding: 16px 16px 0px 16px !important;
+          }
+          td .mp-mid {
+              padding: 4px 16px 0px 16px !important;
+          }
+          td .mp-bottom {
+              padding: 4px 16px 14px 16px !important;
+          }
+          td .property-cta {
+              padding: 0px 0px 16px 12px!important;
+          }
+		 =20
+		       	  td .similar-properties-image {
+			 height:100%!important;
+		  }
+		 =20
+		  table .similar-padding {
+			  padding:0px!important;
+		  }
+		 =20
+		 =20
+		 =20
+		  table .mobile-cta
+		  {
+		      width:100%!important;
+		  }
+      }
+  </style>
+=09
+=09
+	       <style type=3D"text/css">
+      /* Media Queries */
+      @media screen and (max-width: 640px) {
+		=20
+		 =20
+
+		   td .similar-properties-image {
+			 height:100%!important;
+		  }
+		 =20
+=09
+		 =20
+		  }
+	  </style>
+=09
+  <style type=3D"text/css">
+      /* keep MSO-specific CSS out of the main block, as gmail strips out the=
+ entire
+    <style> block if it finds code that is not relevant to it */
+      @media (prefers-color-scheme: dark ) {
+          .dm-table {
+              background: none !important;
+              color: #fff !important;
+          }
+      }
+  </style>
+  <!------------- Progressive Enhancements : END ---------------------->
+  <!-- What it does: Makes background images in 72ppi Outlook render at corre=
+ct size. -->
+  <!--[if gte mso 9]>
+  <xml>
+    <o:OfficeDocumentSettings>
+      <o:AllowPNG/>
+      <o:PixelsPerInch>96</o:PixelsPerInch>
+    </o:OfficeDocumentSettings>
+  </xml>
+  <![endif]-->
+</head>
+<body class=3D"gm_body" width=3D"100%" bgcolor=3D"#ffffff" style=3D"margin: 0=
+; mso-line-height-rule: exactly;">
+<center style=3D"width: 100%; text-align: center; background: #ffffff;">
+  <div class=3D"email-container" style=3D"width: calc(100% - 20px); max-width=
+: 640px;margin: auto; padding: 8px; box-sizing: border-box; position: relativ=
+e;">
+    <!--[if mso]>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"624" align=3D"center">
+      <tr>
+        <td width=3D"624">
+    <![endif]-->
+    <!------------- Email Header : BEGIN ---------------------->
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" align=3D"left" style=3D"width:100%; max-width: 624px; margin: auto;" c=
+lass=3D"main">
+      <tr>
+        <!--  background: none, specifically on the TD is important for both =
+outlook normal mode and dark mode  -->
+		   <!------------- SPACER ------------------->
+
+<tr><td>   <div style=3D"height: 16px;"></div> </td></tr>
+
+                <!------------- SPACER ------------------->
+      </tr>
+    </table>
+    <!------------- Email Header : END ---------------------->
+    <!------------- Round corners top : BEGIN ---------------------->
+    <!-- <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" bor=
+der=3D"0" bgcolor=3D"#ffffff" style=3D"width:100%; max-width: 624px; backgrou=
+nd-color: #ffffff; border-radius: 20px 20px 0 0; margin: auto;">
+      <tr>
+        <td style=3D"border-radius: 20px 20px 0 0;" align=3D"left">
+          <img class=3D"heightSpacer" src=3D"https://go.advantage.zpg.co.uk/l=
+/143391/2021-04-13/2z8h8b/143391/16183431862fZyFzLg/spacer.gif" height=3D"20"=
+ style=3D"height: 20px;" />
+        </td>
+      </tr>
+      </table>-->
+    <!------------- Round corners top : END ---------------------->
+    <!------------- Email Body : BEGIN ---------------------->
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" bgcolor=3D"#ffffff" align=3D"center" style=3D"width:100%; max-width:62=
+4px; background-color: #ffffff; border-radius:24px;">
+      <tr>
+        <td style=3D"padding:12px 32px 12px 32px;" align=3D"left" class=3D"in=
+nerContent">
+          <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" bo=
+rder=3D"0" bgcolor=3D"#ffffff" align=3D"center" style=3D"width:100%; backgrou=
+nd-color: #ffffff;">
+            <!------------- Head section : BEGIN ---------------------->
+            <tr>
+              <td>
+                <h1 style=3D"margin: 0; font-family: 'ZooplaLight', 'Poppins'=
+, 'Helvetica', Tahoma, sans-serif; font-size: 22px; line-height: 32px; color:=
+ #322744; font-weight: 400; -webkit-font-smoothing: antialiased; margin: 10px=
+ 0 10px 0; font-style: normal;">
+                   We have 2 new properties that might be of interest=20
+
+                </h1>
+              </td>
+            </tr>
+            <!------------- Head section : END ---------------------->
+            <tr><td><div style=3D"height: 20px;"></div></td></tr>
+
+            <!------------- PROPERTY LISTINGS : BEGIN ---------------------->
+<tr>
+  <td bgcolor=3D"#ffffff" align=3D"left" style=3D"background: #ffffff; border=
+: 1px solid #D1D0CF; border-radius: 8px; padding: 14px; font-size: 0; line-he=
+ight: 0;">
+    <!--[if mso]><table role=3D"presentation" width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr><td width=3D"228" valign=3D"top"><![endi=
+f]-->
+    <div class=3D"articleHalf left" style=3D"display: inline-block; width: 10=
+0%; max-width: 228px; vertical-align: top;">
+      <a href=3D"https://www.zoopla.co.uk/for-sale/details/75019769//" target=
+=3D"_blank"><img src=3D"https://lid.zoocdn.com/645/430/00c3c906b2590c0ae29fdf=
+fad87ab4ce725b04b5.jpg" alt=3D"1 bed flat for sale" width=3D"228" style=3D"di=
+splay: block; width: 100%; height: auto; border-radius: 6px;"></a>
+    </div>
+    <!--[if mso]></td><td width=3D"16" style=3D"width: 16px;">&nbsp;</td><td =
+width=3D"270" valign=3D"top"><![endif]-->
+    <div class=3D"articleHalf right" style=3D"display: inline-block; width: 1=
+00%; max-width: 284px; vertical-align: top;">
+      <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspaci=
+ng=3D"0" border=3D"0">
+        <tr>
+          <td class=3D"rowText" valign=3D"top" style=3D"padding: 0 0 0 16px;">
+            <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cel=
+lspacing=3D"0" border=3D"0">
+              <tr>
+                <td valign=3D"top" align=3D"left" style=3D"font-family: 'Zoop=
+laBold', 'Poppins', Tahoma, sans-serif; font-size: 22px; line-height: 32px; c=
+olor: #322744; font-weight: 600; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/750197=
+69//" style=3D"color: #322744; text-decoration: none;" target=3D"_blank">&pou=
+nd;265,000</a>
+                </td>
+                <td valign=3D"top" align=3D"right" width=3D"64" style=3D"widt=
+h: 64px; text-align: right;">
+                  <img src=3D"https://st.zoocdn.com/zoopla_static_agent_logo_=
+(777873).png" alt=3D"Chestertons" height=3D"28" style=3D"display: block; marg=
+in-left: auto; height: 28px; width: auto; max-width: 60px;">
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 8px 0 0 0; font-family: '=
+ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-height: =
+24px; color: #322744; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/750197=
+69//" style=3D"color: #322744; font-weight: 600; text-decoration: none;" targ=
+et=3D"_blank">1 bed flat for sale</a><br>
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/750197=
+69//" style=3D"color: #595963; font-size: 14px; line-height: 20px; font-weigh=
+t: 600; text-decoration: none;" target=3D"_blank">Barker House, Dulwich SE21<=
+/a>
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 12px 0 0 0; font-family: =
+'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 14px; line-height:=
+ 20px; color: #595963; -webkit-font-smoothing: antialiased;">
+                  Marketed by Chestertons.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
+    <!-- Desktop: Call left, Enquire right -->
+    <div class=3D"hide-on-mobile" style=3D"font-size: 0; line-height: 0;">
+    <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</div>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+      <tr>
+        <td width=3D"49%" align=3D"center" style=3D"border-radius: 4px; backg=
+round: #ffffff; text-align: center; border: 1px solid #322744; white-space: n=
+owrap;">
+              <a href=3D"tel:020 8115 0399" style=3D"display: block; padding:=
+ 12px 4px; color: #322744; font-weight: 600; text-decoration: none; font-fami=
+ly: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-hei=
+ght: 22px; white-space: nowrap; -webkit-font-smoothing: antialiased;" target=
+=3D"_blank">Call 020 8115 0399</a>
+            </td>
+        <td width=3D"12" style=3D"width: 12px; font-size: 0; line-height: 0;"=
+>&nbsp;</td>
+        <td width=3D"49%" align=3D"center" style=3D"border-radius: 4px; backg=
+round: #8046F1; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/75=
+019769/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+      </tr>
+    </table>
+    </div>
+    <!-- Mobile: Enquire on top, Call below -->
+    <div class=3D"show-on-mobile" style=3D"display: none; max-height: 0; over=
+flow: hidden; mso-hide: all;">
+      <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</d=
+iv>
+      <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+        <tr>
+          <td align=3D"center" style=3D"border-radius: 4px; background: #8046=
+F1; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/75=
+019769/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+        </tr>
+        <tr><td height=3D"8" style=3D"height: 8px; font-size: 0; line-height:=
+ 0;">&nbsp;</td></tr>
+        <tr>
+          <td align=3D"center" style=3D"border-radius: 4px; background: #ffff=
+ff; text-align: center; border: 1px solid #322744; white-space: nowrap;">
+              <a href=3D"tel:020 8115 0399" style=3D"display: block; padding:=
+ 12px 4px; color: #322744; font-weight: 600; text-decoration: none; font-fami=
+ly: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-hei=
+ght: 22px; white-space: nowrap; -webkit-font-smoothing: antialiased;" target=
+=3D"_blank">Call 020 8115 0399</a>
+            </td>
+        </tr>
+      </table>
+    </div>
+  </td>
+</tr>
+<tr><td><div style=3D"height: 16px;"></div></td></tr>
+<tr>
+  <td bgcolor=3D"#ffffff" align=3D"left" style=3D"background: #ffffff; border=
+: 1px solid #D1D0CF; border-radius: 8px; padding: 14px; font-size: 0; line-he=
+ight: 0;">
+    <!--[if mso]><table role=3D"presentation" width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr><td width=3D"228" valign=3D"top"><![endi=
+f]-->
+    <div class=3D"articleHalf left" style=3D"display: inline-block; width: 10=
+0%; max-width: 228px; vertical-align: top;">
+      <a href=3D"https://www.zoopla.co.uk/for-sale/details/75019770//" target=
+=3D"_blank"><img src=3D"https://lid.zoocdn.com/645/430/5b3f19960b1b4b10828584=
+9ffb8634522c652e6e.jpg" alt=3D"3 bed semi detached for sale" width=3D"228" st=
+yle=3D"display: block; width: 100%; height: auto; border-radius: 6px;"></a>
+    </div>
+    <!--[if mso]></td><td width=3D"16" style=3D"width: 16px;">&nbsp;</td><td =
+width=3D"270" valign=3D"top"><![endif]-->
+    <div class=3D"articleHalf right" style=3D"display: inline-block; width: 1=
+00%; max-width: 284px; vertical-align: top;">
+      <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspaci=
+ng=3D"0" border=3D"0">
+        <tr>
+          <td class=3D"rowText" valign=3D"top" style=3D"padding: 0 0 0 16px;">
+            <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cel=
+lspacing=3D"0" border=3D"0">
+              <tr>
+                <td valign=3D"top" align=3D"left" style=3D"font-family: 'Zoop=
+laBold', 'Poppins', Tahoma, sans-serif; font-size: 22px; line-height: 32px; c=
+olor: #322744; font-weight: 600; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/750197=
+70//" style=3D"color: #322744; text-decoration: none;" target=3D"_blank">&pou=
+nd;550,000</a>
+                </td>
+                <td valign=3D"top" align=3D"right" width=3D"64" style=3D"widt=
+h: 64px; text-align: right;">
+                  <img src=3D"https://st.zoocdn.com/zoopla_static_agent_logo_=
+(777873).png" alt=3D"Chestertons" height=3D"28" style=3D"display: block; marg=
+in-left: auto; height: 28px; width: auto; max-width: 60px;">
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 8px 0 0 0; font-family: '=
+ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-height: =
+24px; color: #322744; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/750197=
+70//" style=3D"color: #322744; font-weight: 600; text-decoration: none;" targ=
+et=3D"_blank">3 bed semi detached for sale</a><br>
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/750197=
+70//" style=3D"color: #595963; font-size: 14px; line-height: 20px; font-weigh=
+t: 600; text-decoration: none;" target=3D"_blank">Broseley Grove, London SE26=
+</a>
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 12px 0 0 0; font-family: =
+'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 14px; line-height:=
+ 20px; color: #595963; -webkit-font-smoothing: antialiased;">
+                  Marketed by Chestertons.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
+    <!-- Desktop: Call left, Enquire right -->
+    <div class=3D"hide-on-mobile" style=3D"font-size: 0; line-height: 0;">
+    <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</div>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+      <tr>
+        <td width=3D"49%" align=3D"center" style=3D"border-radius: 4px; backg=
+round: #ffffff; text-align: center; border: 1px solid #322744; white-space: n=
+owrap;">
+              <a href=3D"tel:020 8115 0399" style=3D"display: block; padding:=
+ 12px 4px; color: #322744; font-weight: 600; text-decoration: none; font-fami=
+ly: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-hei=
+ght: 22px; white-space: nowrap; -webkit-font-smoothing: antialiased;" target=
+=3D"_blank">Call 020 8115 0399</a>
+            </td>
+        <td width=3D"12" style=3D"width: 12px; font-size: 0; line-height: 0;"=
+>&nbsp;</td>
+        <td width=3D"49%" align=3D"center" style=3D"border-radius: 4px; backg=
+round: #8046F1; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/75=
+019770/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+      </tr>
+    </table>
+    </div>
+    <!-- Mobile: Enquire on top, Call below -->
+    <div class=3D"show-on-mobile" style=3D"display: none; max-height: 0; over=
+flow: hidden; mso-hide: all;">
+      <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</d=
+iv>
+      <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+        <tr>
+          <td align=3D"center" style=3D"border-radius: 4px; background: #8046=
+F1; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/75=
+019770/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+        </tr>
+        <tr><td height=3D"8" style=3D"height: 8px; font-size: 0; line-height:=
+ 0;">&nbsp;</td></tr>
+        <tr>
+          <td align=3D"center" style=3D"border-radius: 4px; background: #ffff=
+ff; text-align: center; border: 1px solid #322744; white-space: nowrap;">
+              <a href=3D"tel:020 8115 0399" style=3D"display: block; padding:=
+ 12px 4px; color: #322744; font-weight: 600; text-decoration: none; font-fami=
+ly: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-hei=
+ght: 22px; white-space: nowrap; -webkit-font-smoothing: antialiased;" target=
+=3D"_blank">Call 020 8115 0399</a>
+            </td>
+        </tr>
+      </table>
+    </div>
+  </td>
+</tr>
+<tr><td><div style=3D"height: 16px;"></div></td></tr>
+<!------------- PROPERTY LISTINGS : END ---------------------->
+<!-- SIMILAR PROPERTIES : BEGIN -->
+<tr>
+  <td>
+    <p style=3D"margin: 10px 0 20px 0; font-family: 'ZooplaRegular', 'Poppins=
+', Tahoma, sans-serif; font-size: 28px; line-height: 40px; color: #322744; fo=
+nt-weight: 700; -webkit-font-smoothing: antialiased; font-style: normal;">Sim=
+ilar properties nearby</p>
+  </td>
+</tr>
+<tr>
+  <td bgcolor=3D"#ffffff" align=3D"left" style=3D"background: #ffffff; border=
+: 1px solid #D1D0CF; border-radius: 8px; padding: 14px; font-size: 0; line-he=
+ight: 0;">
+    <!--[if mso]><table role=3D"presentation" width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr><td width=3D"228" valign=3D"top"><![endi=
+f]-->
+    <div class=3D"articleHalf left" style=3D"display: inline-block; width: 10=
+0%; max-width: 228px; vertical-align: top;">
+      <a href=3D"https://www.zoopla.co.uk/for-sale/details/73435645//" target=
+=3D"_blank"><img src=3D"https://lid.zoocdn.com/354/255/d66aa567c562bd57ba6ad2=
+ec0dd87a8a2fda12e1.jpg" alt=3D"2 bed flat for sale" width=3D"228" style=3D"di=
+splay: block; width: 100%; height: auto; border-radius: 6px;"></a>
+    </div>
+    <!--[if mso]></td><td width=3D"16" style=3D"width: 16px;">&nbsp;</td><td =
+width=3D"270" valign=3D"top"><![endif]-->
+    <div class=3D"articleHalf right" style=3D"display: inline-block; width: 1=
+00%; max-width: 284px; vertical-align: top;">
+      <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspaci=
+ng=3D"0" border=3D"0">
+        <tr>
+          <td class=3D"rowText" valign=3D"top" style=3D"padding: 0 0 0 16px;">
+            <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cel=
+lspacing=3D"0" border=3D"0">
+              <tr>
+                <td valign=3D"top" align=3D"left" style=3D"font-family: 'Zoop=
+laBold', 'Poppins', Tahoma, sans-serif; font-size: 22px; line-height: 32px; c=
+olor: #322744; font-weight: 600; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/734356=
+45//" style=3D"color: #322744; text-decoration: none;" target=3D"_blank">=C2=
+=A3300,000</a>
+                </td>
+                <td valign=3D"top" align=3D"right" width=3D"64" style=3D"widt=
+h: 64px; text-align: right;">
+                  <img src=3D"https://st.zoocdn.com/zoopla_static_agent_logo_=
+(74320).jpeg" alt=3D"iMove Property" height=3D"28" style=3D"display: block; m=
+argin-left: auto; height: 28px; width: auto; max-width: 60px;">
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 8px 0 0 0; font-family: '=
+ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-height: =
+24px; color: #322744; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/734356=
+45//" style=3D"color: #322744; font-weight: 600; text-decoration: none;" targ=
+et=3D"_blank">2 bed flat for sale</a><br>
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/734356=
+45//" style=3D"color: #595963; font-size: 14px; line-height: 20px; font-weigh=
+t: 600; text-decoration: none;" target=3D"_blank">Kingswood Estate, London SE=
+21</a>
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 12px 0 0 0; font-family: =
+'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 14px; line-height:=
+ 20px; color: #595963; -webkit-font-smoothing: antialiased;">
+                  Marketed by iMove Property.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
+    <!-- Desktop: Call left, Enquire right -->
+    <div class=3D"hide-on-mobile" style=3D"font-size: 0; line-height: 0;">
+    <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</div>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+      <tr>
+        <td align=3D"center" style=3D"border-radius: 4px; background: #8046F1=
+; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/73=
+435645/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+      </tr>
+    </table>
+    </div>
+    <!-- Mobile: Enquire on top, Call below -->
+    <div class=3D"show-on-mobile" style=3D"display: none; max-height: 0; over=
+flow: hidden; mso-hide: all;">
+      <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</d=
+iv>
+      <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+        <tr>
+          <td align=3D"center" style=3D"border-radius: 4px; background: #8046=
+F1; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/73=
+435645/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+        </tr>
+      </table>
+    </div>
+  </td>
+</tr>
+<tr><td><div style=3D"height: 16px;"></div></td></tr>
+<tr>
+  <td bgcolor=3D"#ffffff" align=3D"left" style=3D"background: #ffffff; border=
+: 1px solid #D1D0CF; border-radius: 8px; padding: 14px; font-size: 0; line-he=
+ight: 0;">
+    <!--[if mso]><table role=3D"presentation" width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr><td width=3D"228" valign=3D"top"><![endi=
+f]-->
+    <div class=3D"articleHalf left" style=3D"display: inline-block; width: 10=
+0%; max-width: 228px; vertical-align: top;">
+      <a href=3D"https://www.zoopla.co.uk/for-sale/details/72893583//" target=
+=3D"_blank"><img src=3D"https://lid.zoocdn.com/354/255/00c3c906b2590c0ae29fdf=
+fad87ab4ce725b04b5.jpg" alt=3D"1 bed flat for sale" width=3D"228" style=3D"di=
+splay: block; width: 100%; height: auto; border-radius: 6px;"></a>
+    </div>
+    <!--[if mso]></td><td width=3D"16" style=3D"width: 16px;">&nbsp;</td><td =
+width=3D"270" valign=3D"top"><![endif]-->
+    <div class=3D"articleHalf right" style=3D"display: inline-block; width: 1=
+00%; max-width: 284px; vertical-align: top;">
+      <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspaci=
+ng=3D"0" border=3D"0">
+        <tr>
+          <td class=3D"rowText" valign=3D"top" style=3D"padding: 0 0 0 16px;">
+            <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cel=
+lspacing=3D"0" border=3D"0">
+              <tr>
+                <td valign=3D"top" align=3D"left" style=3D"font-family: 'Zoop=
+laBold', 'Poppins', Tahoma, sans-serif; font-size: 22px; line-height: 32px; c=
+olor: #322744; font-weight: 600; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/728935=
+83//" style=3D"color: #322744; text-decoration: none;" target=3D"_blank">=C2=
+=A3265,000</a>
+                </td>
+                <td valign=3D"top" align=3D"right" width=3D"64" style=3D"widt=
+h: 64px; text-align: right;">
+                  <img src=3D"https://st.zoocdn.com/zoopla_static_agent_logo_=
+(388600).png" alt=3D"CKB Estate Agents" height=3D"28" style=3D"display: block=
+; margin-left: auto; height: 28px; width: auto; max-width: 60px;">
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 8px 0 0 0; font-family: '=
+ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-height: =
+24px; color: #322744; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/728935=
+83//" style=3D"color: #322744; font-weight: 600; text-decoration: none;" targ=
+et=3D"_blank">1 bed flat for sale</a><br>
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/728935=
+83//" style=3D"color: #595963; font-size: 14px; line-height: 20px; font-weigh=
+t: 600; text-decoration: none;" target=3D"_blank">Barker House, Kingswood Est=
+ate, Dulwich SE21</a>
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 12px 0 0 0; font-family: =
+'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 14px; line-height:=
+ 20px; color: #595963; -webkit-font-smoothing: antialiased;">
+                  Marketed by CKB Estate Agents.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
+    <!-- Desktop: Call left, Enquire right -->
+    <div class=3D"hide-on-mobile" style=3D"font-size: 0; line-height: 0;">
+    <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</div>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+      <tr>
+        <td align=3D"center" style=3D"border-radius: 4px; background: #8046F1=
+; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/72=
+893583/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+      </tr>
+    </table>
+    </div>
+    <!-- Mobile: Enquire on top, Call below -->
+    <div class=3D"show-on-mobile" style=3D"display: none; max-height: 0; over=
+flow: hidden; mso-hide: all;">
+      <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</d=
+iv>
+      <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+        <tr>
+          <td align=3D"center" style=3D"border-radius: 4px; background: #8046=
+F1; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/72=
+893583/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+        </tr>
+      </table>
+    </div>
+  </td>
+</tr>
+<tr><td><div style=3D"height: 16px;"></div></td></tr>
+<tr>
+  <td bgcolor=3D"#ffffff" align=3D"left" style=3D"background: #ffffff; border=
+: 1px solid #D1D0CF; border-radius: 8px; padding: 14px; font-size: 0; line-he=
+ight: 0;">
+    <!--[if mso]><table role=3D"presentation" width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr><td width=3D"228" valign=3D"top"><![endi=
+f]-->
+    <div class=3D"articleHalf left" style=3D"display: inline-block; width: 10=
+0%; max-width: 228px; vertical-align: top;">
+      <a href=3D"https://www.zoopla.co.uk/for-sale/details/72561529//" target=
+=3D"_blank"><img src=3D"https://lid.zoocdn.com/354/255/7e6e8d27c3a0f908bcd886=
+91dfcd7ee4bf4c5107.jpg" alt=3D"2 bed flat for sale" width=3D"228" style=3D"di=
+splay: block; width: 100%; height: auto; border-radius: 6px;"></a>
+    </div>
+    <!--[if mso]></td><td width=3D"16" style=3D"width: 16px;">&nbsp;</td><td =
+width=3D"270" valign=3D"top"><![endif]-->
+    <div class=3D"articleHalf right" style=3D"display: inline-block; width: 1=
+00%; max-width: 284px; vertical-align: top;">
+      <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspaci=
+ng=3D"0" border=3D"0">
+        <tr>
+          <td class=3D"rowText" valign=3D"top" style=3D"padding: 0 0 0 16px;">
+            <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cel=
+lspacing=3D"0" border=3D"0">
+              <tr>
+                <td valign=3D"top" align=3D"left" style=3D"font-family: 'Zoop=
+laBold', 'Poppins', Tahoma, sans-serif; font-size: 22px; line-height: 32px; c=
+olor: #322744; font-weight: 600; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/725615=
+29//" style=3D"color: #322744; text-decoration: none;" target=3D"_blank">=C2=
+=A3285,000</a>
+                </td>
+                <td valign=3D"top" align=3D"right" width=3D"64" style=3D"widt=
+h: 64px; text-align: right;">
+                  <img src=3D"https://st.zoocdn.com/zoopla_static_agent_logo_=
+(762335).png" alt=3D"Foxtons - Crystal Palace" height=3D"28" style=3D"display=
+: block; margin-left: auto; height: 28px; width: auto; max-width: 60px;">
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 8px 0 0 0; font-family: '=
+ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-height: =
+24px; color: #322744; -webkit-font-smoothing: antialiased;">
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/725615=
+29//" style=3D"color: #322744; font-weight: 600; text-decoration: none;" targ=
+et=3D"_blank">2 bed flat for sale</a><br>
+                  <a href=3D"https://www.zoopla.co.uk/for-sale/details/725615=
+29//" style=3D"color: #595963; font-size: 14px; line-height: 20px; font-weigh=
+t: 600; text-decoration: none;" target=3D"_blank">Julian House, Kingswood Est=
+ate, West Dulwich, London SE21</a>
+                </td>
+              </tr>
+              <tr>
+                <td colspan=3D"2" style=3D"padding: 12px 0 0 0; font-family: =
+'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 14px; line-height:=
+ 20px; color: #595963; -webkit-font-smoothing: antialiased;">
+                  Marketed by Foxtons - Crystal Palace.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
+    <!-- Desktop: Call left, Enquire right -->
+    <div class=3D"hide-on-mobile" style=3D"font-size: 0; line-height: 0;">
+    <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</div>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+      <tr>
+        <td align=3D"center" style=3D"border-radius: 4px; background: #8046F1=
+; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/72=
+561529/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+      </tr>
+    </table>
+    </div>
+    <!-- Mobile: Enquire on top, Call below -->
+    <div class=3D"show-on-mobile" style=3D"display: none; max-height: 0; over=
+flow: hidden; mso-hide: all;">
+      <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</d=
+iv>
+      <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+        <tr>
+          <td align=3D"center" style=3D"border-radius: 4px; background: #8046=
+F1; text-align: center; border: 1px solid #8046F1;">
+              <a href=3D"https://www.zoopla.co.uk/for-sale/details/contact/72=
+561529/" style=3D"display: block; padding: 12px 4px; color: #ffffff; text-dec=
+oration: none; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; f=
+ont-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased;" targ=
+et=3D"_blank"><strong>Make an enquiry</strong></a>
+            </td>
+        </tr>
+      </table>
+    </div>
+  </td>
+</tr>
+<tr><td><div style=3D"height: 16px;"></div></td></tr>
+<!-- SIMILAR PROPERTIES : END -->
+<!-- NEW HOMES DEVELOPERS : BEGIN -->
+<tr>
+  <td>
+    <p style=3D"margin: 10px 0 20px 0; font-family: 'ZooplaRegular', 'Poppins=
+', Tahoma, sans-serif; font-size: 28px; line-height: 40px; color: #322744; fo=
+nt-weight: 700; -webkit-font-smoothing: antialiased; font-style: normal;">New=
+ Developments nearby</p>
+  </td>
+</tr>
+<tr>
+  <td bgcolor=3D"#ffffff" align=3D"left" style=3D"background: #ffffff; border=
+: 1px solid #D1D0CF; border-radius: 8px; padding: 14px; font-size: 0; line-he=
+ight: 0;">
+    <!--[if mso]><table role=3D"presentation" width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr><td width=3D"228" valign=3D"top"><![endi=
+f]-->
+    <div class=3D"articleHalf left" style=3D"display: inline-block; width: 10=
+0%; max-width: 228px; vertical-align: top;">
+      <a href=3D"https://example.com/" target=3D"_blank"><img src=3D"https://=
+lid.zoocdn.com/645/430/55bb490c1fc810f44f4cb3c8fca3c1c126b22382.jpg:p" alt=3D=
+"Fish Island Point" width=3D"228" style=3D"display: block; width: 100%; heigh=
+t: auto; border-radius: 6px;"></a>
+    </div>
+    <!--[if mso]></td><td width=3D"16" style=3D"width: 16px;">&nbsp;</td><td =
+width=3D"270" valign=3D"top"><![endif]-->
+    <div class=3D"articleHalf right" style=3D"display: inline-block; width: 1=
+00%; max-width: 284px; vertical-align: top;">
+      <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspaci=
+ng=3D"0" border=3D"0">
+        <tr>
+          <td class=3D"rowText" valign=3D"top" style=3D"padding: 0 0 0 16px; =
+font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 14px;=
+ line-height: 20px; color: #595963; -webkit-font-smoothing: antialiased;">
+            <a href=3D"https://example.com/" style=3D"font-family: 'ZooplaBol=
+d', 'Poppins', Tahoma, sans-serif; font-size: 22px; line-height: 32px; color:=
+ #322744; font-weight: 600; text-decoration: none;" target=3D"_blank">Fish Is=
+land Point, E3</a><br>
+            <div style=3D"height: 8px; line-height: 8px; font-size: 0;">&nbsp=
+;</div>
+            1 bed - from =C2=A3135,000<br>2 bed - from =C2=A3146,250<br>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
+    <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</div>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+      <tr>
+        <td align=3D"center" style=3D"border-radius: 4px; background: #ffffff=
+; text-align: center; border: 1px solid #322744;">
+          <a href=3D"https://example.com/" style=3D"display: block; padding: =
+12px 4px; color: #322744; text-decoration: none; font-family: 'ZooplaRegular'=
+, 'Poppins', Tahoma, sans-serif; font-size: 16px; font-weight: 600; line-heig=
+ht: 22px; -webkit-font-smoothing: antialiased;" target=3D"_blank">View develo=
+per details</a>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<tr><td><div style=3D"height: 16px;"></div></td></tr>
+<tr>
+  <td bgcolor=3D"#ffffff" align=3D"left" style=3D"background: #ffffff; border=
+: 1px solid #D1D0CF; border-radius: 8px; padding: 14px; font-size: 0; line-he=
+ight: 0;">
+    <!--[if mso]><table role=3D"presentation" width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr><td width=3D"228" valign=3D"top"><![endi=
+f]-->
+    <div class=3D"articleHalf left" style=3D"display: inline-block; width: 10=
+0%; max-width: 228px; vertical-align: top;">
+      <a href=3D"https://example.com/" target=3D"_blank"><img src=3D"https://=
+lid.zoocdn.com/645/430/50c29fd861f97c4b81cbda0479b3b4d2a0fd690b.jpg:p" alt=3D=
+"Bermondsey" width=3D"228" style=3D"display: block; width: 100%; height: auto=
+; border-radius: 6px;"></a>
+    </div>
+    <!--[if mso]></td><td width=3D"16" style=3D"width: 16px;">&nbsp;</td><td =
+width=3D"270" valign=3D"top"><![endif]-->
+    <div class=3D"articleHalf right" style=3D"display: inline-block; width: 1=
+00%; max-width: 284px; vertical-align: top;">
+      <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspaci=
+ng=3D"0" border=3D"0">
+        <tr>
+          <td class=3D"rowText" valign=3D"top" style=3D"padding: 0 0 0 16px; =
+font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 14px;=
+ line-height: 20px; color: #595963; -webkit-font-smoothing: antialiased;">
+            <a href=3D"https://example.com/" style=3D"font-family: 'ZooplaBol=
+d', 'Poppins', Tahoma, sans-serif; font-size: 22px; line-height: 32px; color:=
+ #322744; font-weight: 600; text-decoration: none;" target=3D"_blank">Bermond=
+sey, SE1</a><br>
+            <div style=3D"height: 8px; line-height: 8px; font-size: 0;">&nbsp=
+;</div>
+            2 bed - from =C2=A3850,000<br>1 bed - from =C2=A3680,000<br>3 bed=
+ - from =C2=A31,260,000<br>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
+    <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</div>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+      <tr>
+        <td align=3D"center" style=3D"border-radius: 4px; background: #ffffff=
+; text-align: center; border: 1px solid #322744;">
+          <a href=3D"https://example.com/" style=3D"display: block; padding: =
+12px 4px; color: #322744; text-decoration: none; font-family: 'ZooplaRegular'=
+, 'Poppins', Tahoma, sans-serif; font-size: 16px; font-weight: 600; line-heig=
+ht: 22px; -webkit-font-smoothing: antialiased;" target=3D"_blank">View develo=
+per details</a>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<tr><td><div style=3D"height: 16px;"></div></td></tr>
+<tr>
+  <td bgcolor=3D"#ffffff" align=3D"left" style=3D"background: #ffffff; border=
+: 1px solid #D1D0CF; border-radius: 8px; padding: 14px; font-size: 0; line-he=
+ight: 0;">
+    <!--[if mso]><table role=3D"presentation" width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr><td width=3D"228" valign=3D"top"><![endi=
+f]-->
+    <div class=3D"articleHalf left" style=3D"display: inline-block; width: 10=
+0%; max-width: 228px; vertical-align: top;">
+      <a href=3D"https://example.com/" target=3D"_blank"><img src=3D"https://=
+st.zoocdn.com/r/enBnX2FnZW50X3N0YXRpY19hZ2VudF9wcm9maWxlX2ltYWdlc18oMTY5ODQ3N=
+TcxKS5qcGc/e4nGqJDebCjxTkU0FqZJAwv29nPjt_NMNmatBSEAzRU/645x430.webp" alt=3D"S=
+tories Wharf" width=3D"228" style=3D"display: block; width: 100%; height: aut=
+o; border-radius: 6px;"></a>
+    </div>
+    <!--[if mso]></td><td width=3D"16" style=3D"width: 16px;">&nbsp;</td><td =
+width=3D"270" valign=3D"top"><![endif]-->
+    <div class=3D"articleHalf right" style=3D"display: inline-block; width: 1=
+00%; max-width: 284px; vertical-align: top;">
+      <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspaci=
+ng=3D"0" border=3D"0">
+        <tr>
+          <td class=3D"rowText" valign=3D"top" style=3D"padding: 0 0 0 16px; =
+font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 14px;=
+ line-height: 20px; color: #595963; -webkit-font-smoothing: antialiased;">
+            <a href=3D"https://example.com/" style=3D"font-family: 'ZooplaBol=
+d', 'Poppins', Tahoma, sans-serif; font-size: 22px; line-height: 32px; color:=
+ #322744; font-weight: 600; text-decoration: none;" target=3D"_blank">Stories=
+ Wharf, E16</a><br>
+            <div style=3D"height: 8px; line-height: 8px; font-size: 0;">&nbsp=
+;</div>
+            2 bed - from =C2=A3101,875<br>0 bed - from =C2=A374,000<br>1 bed =
+- from =C2=A391,250<br>3 bed - from =C2=A3133,750<br>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
+    <div style=3D"height: 14px; line-height: 14px; font-size: 0;">&nbsp;</div>
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" width=3D"100%">
+      <tr>
+        <td align=3D"center" style=3D"border-radius: 4px; background: #ffffff=
+; text-align: center; border: 1px solid #322744;">
+          <a href=3D"https://example.com/" style=3D"display: block; padding: =
+12px 4px; color: #322744; text-decoration: none; font-family: 'ZooplaRegular'=
+, 'Poppins', Tahoma, sans-serif; font-size: 16px; font-weight: 600; line-heig=
+ht: 22px; -webkit-font-smoothing: antialiased;" target=3D"_blank">View develo=
+per details</a>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<tr><td><div style=3D"height: 16px;"></div></td></tr>
+<!-- NEW HOMES DEVELOPERS : END -->
+
+=09
+
+				   <!------------- SPACER ------------------->
+
+<tr><td>   <div style=3D"height: 16px;"></div> </td></tr>
+
+                <!------------- SPACER ------------------->
+
+               <!---------- NEW HOMES DEVELOPERS END ----------->
+
+            <!---- BANNER GOES HERE ---->
+
+		   <!------------- SPACER ------------------->
+
+<tr><td>   <div style=3D"height: 16px;"></div> </td></tr>
+
+                <!------------- SPACER ------------------->
+
+            <!-- BANNER -->
+            <tr>
+               <td align=3D"center">
+                  <table role=3D"presentation" style=3D"width: 100%; border: =
+0; border-spacing: 0;">
+                     <tr>
+                        <td align=3D"center" style=3D"font-size: 0px;">
+                           <a href=3D"https://example.com/" >
+                          =20
+                           </a>
+                          =20
+                        </td>
+                     </tr>
+                  </table>
+               </td>
+            </tr>
+
+            <!-- BANNER END -->
+           =20
+            <!-- BANNER ENDS -->
+		   <!------------- SPACER ------------------->
+
+<tr><td>   <div style=3D"height: 16px;"></div> </td></tr>
+
+                <!------------- SPACER ------------------->
+            <!------------- Section : BEGIN ---------------------->
+            <tr>
+              <td>
+                <h2 style=3D"margin: 0; font-family: 'ZooplaRegular', 'Poppin=
+s', Tahoma, sans-serif;font-size: 28px; line-height: 40px; color: #322744; fo=
+nt-weight: 600; -webkit-font-smoothing: antialiased; margin: 0 0 24px 0;">
+                  Stay in the know
+                </h2>
+                <p class=3D"center" style=3D"margin: 0 0 24px 0;font-size: 16=
+px; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif;line-height: =
+24px; color: #322744;">
+                  Update your email preferences and be the first to hear all =
+the latest news and updates from Zoopla.
+                </p>
+              </td>
+            </tr>
+            <!------------- Section : END ---------------------->
+            <tr>
+              <td>
+                <table cellspacing=3D"0" cellpadding=3D"0" border=3D"0" bgcol=
+or=3D"#ffffff" style=3D"width:100%; max-width: 624px;">
+                  <tr>
+                    <!------------ item 1 ------------->
+                    <td style=3D"text-align: left; vertical-align: top;" widt=
+h=3D"60" valign=3D"top">
+                      <a href=3D"https://example.com/"><img src=3D"https://d1=
+5k2d11r6t6rl.cloudfront.net/public/users/Integrators/669d5713-9b6a-46bb-bd7e-=
+c542cff6dd6a/161f603a5825444c99208374a422de04/email_1.png" width=3D"40" style=
+=3D"width: 40px;"></a>
+                    </td>
+                    <td style=3D"text-align: left; vertical-align: top;" vali=
+gn=3D"top">
+                      <p style=3D"margin: 0; font-family: 'ZooplaBold', 'Helv=
+etica', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-height: 40px; co=
+lor: #322744; font-weight: 600; -webkit-font-smoothing: antialiased; margin: =
+0 0 24px 0; text-decoration: underline; text-decoration-color: #8046F1; text-=
+underline-offset: 0.64ex;">
+                        <a href=3D"https://example.com/" style=3D"font-family=
+: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-heigh=
+t: 40px; color: #322744; font-weight: 600; -webkit-font-smoothing: antialiase=
+d; margin: 0 0 24px 0; text-decoration: underline; text-decoration-color: #80=
+46F1; text-underline-offset: 0.64ex;"> Email preferences </a>
+                      </p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <!------------ item 2 ------------->
+                    <td style=3D"text-align: left; vertical-align: top;" widt=
+h=3D"80" valign=3D"top">
+                      <a href=3D"https://example.com/"><img src=3D"https://d1=
+5k2d11r6t6rl.cloudfront.net/public/users/Integrators/669d5713-9b6a-46bb-bd7e-=
+c542cff6dd6a/161f603a5825444c99208374a422de04/alert.png" width=3D"40" style=
+=3D"width: 40px;"></a>
+                    </td>
+                    <td style=3D"text-align: left; vertical-align: top;" vali=
+gn=3D"top">
+                      <p style=3D"margin: 0; font-family: 'ZooplaRegular', 'P=
+oppins', Tahoma, sans-serif; font-size: 16px; line-height: 40px; color: #3227=
+44; font-weight: 600; -webkit-font-smoothing: antialiased; margin: 0 0 0px 0;=
+ text-decoration: underline; text-decoration-color: #8046F1; text-underline-o=
+ffset: 0.64ex;"> <a href=3D"https://example.com/" style=3D"font-family: 'Zoop=
+laRegular', 'Poppins', Tahoma, sans-serif; font-size: 16px; line-height: 40px=
+; color: #322744; font-weight: 600; -webkit-font-smoothing: antialiased; marg=
+in: 0 0 0px 0; text-decoration: underline; text-decoration-color: #8046F1; te=
+xt-underline-offset: 0.64ex;">
+                        Change alert frequency </a>
+                      </p>
+                    </td>
+                  </tr>
+          		   <!------------- SPACER ------------------->
+
+<tr><td>   <div style=3D"height: 16px;"></div> </td></tr>
+
+                <!------------- SPACER ------------------->
+                  <!------------ items end ------------->
+                  <tr>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <!------------- Email Body : END ---------------------->
+          </table>
+        </td>
+      </tr>
+    </table>
+    <!------------- Round corners bottom : BEGIN ---------------------->
+    <!-- <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" bor=
+der=3D"0" bgcolor=3D"#ffffff" style=3D"width:100%; max-width: 624px; backgrou=
+nd-color: #ffffff; border-radius: 0 0 20px 20px; margin: auto;">
+      <tr>
+        <td style=3D"border-radius: 0 0 20px 20px;" align=3D"left" bgcolor=3D=
+"#ffffff">
+          <img src=3D"https://go.advantage.zpg.co.uk/l/143391/2021-04-13/2z8h=
+8b/143391/16183431862fZyFzLg/spacer.gif" height=3D"16" style=3D"height: 16px;=
+" />
+        </td>
+      </tr>
+      </table>-->
+    <!------------- Round corners bottom : END ---------------------->
+		   <!------------- SPACER ------------------->
+
+<tr><td>   <div style=3D"height: 16px;"></div> </td></tr>
+
+                <!------------- SPACER ------------------->
+    <!------------- Email TCs WITHOUT JOURNEY LINE : BEGIN ------------------=
+---->
+    <table role=3D"presentation" cellspacing=3D"0" cellpadding=3D"0" border=
+=3D"0" align=3D"center" width=3D"100%" style=3D"max-width: 624px; background-=
+color: #ffffff; border-radius: 20px;">
+      <tr>
+        <!--  background: none, specifically on the TD is important for both =
+outlook normal mode and dark mode  -->
+        <td bgcolor=3D"#ffffff" class=3D"footer-logo" style=3D"text-align: le=
+ft;padding: 24px 24px 24px 24px; border-radius: 24px; background-color: #ffff=
+ff;"><img width=3D"112" style=3D"width: 112px;" alt=3D"" src=3D"https://libra=
+ry.iterable.com/2179/10110/196e3a8c6a074f5dbe2d5b9bf13e2a6b-Zoopla-Logo-Brigh=
+t-Purple.png" /></td>
+      </tr>
+      <tr>
+        <td bgcolor=3D"#ffffff" class=3D"bottom" style=3D"font-size:12px; lin=
+e-height: 16px; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; =
+padding: 0px 24px 24px 24px; text-align: left; color: #322744; background: #f=
+fffff; border-radius: 24px; font-style: normal; ">
+          This email has been sent to user@example.com<br>
+          <strong>Ensure you keep receiving your alerts</strong>, add user@ex=
+ample.com to your address list. <br><br>
+          We hope you enjoyed receiving this message. Feel free to <strong>co=
+ntact us</strong> with any question or feedback.
+          <br><br>
+          However, if you'd rather not receive future emails from Zoopla.co.u=
+k then please unsubscribe from this property alert. It might take us a few da=
+ys to process your request.
+        </td>
+      </tr>
+      <tr>
+        <td bgcolor=3D"#ffffff" class=3D"bottom" style=3D"font-size:12px; lin=
+e-height: 16px; font-family: 'ZooplaRegular', 'Poppins', Tahoma, sans-serif; =
+padding: 0px 24px 24px 24px; text-align: left; color: #322744; background: #f=
+fffff; border-radius: 24px; font-style: normal; ">
+          <a target=3D"_blank" style=3D"color: #322744; text-decoration: unde=
+rline;" href=3D"https://example.com/">Unsubscribe</a>
+          | <a target=3D"_blank" style=3D"color: #322744; text-decoration: un=
+derline;" href=3D"https://example.com/">Privacy Policy</a>
+          <br />
+          <br />
+          =C2=A9 2026 Zoopla Limited. All rights reserved. Zoopla Limited, Th=
+e Cooperage, 5 Copper Row, London SE1 2LH Registered in England and Wales wit=
+h company number 06074771
+
+        </td>
+      </tr>
+    </table>
+    <!------------- Email TCs WITHOUT JOURNEY LINE : END --------------------=
+-->
+    <!--[if mso]>
+    </td>
+    </tr>
+    </table>
+    <![endif]-->
+  </div>
+</center>
+</body>
+</html>
