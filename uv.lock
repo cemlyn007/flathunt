@@ -822,7 +822,6 @@ dependencies = [
     { name = "polyline" },
     { name = "pyarrow" },
     { name = "pydantic" },
-    { name = "pydantic-xml" },
     { name = "pyogrio" },
     { name = "pyproj" },
     { name = "python-dotenv" },
@@ -831,7 +830,6 @@ dependencies = [
     { name = "streamlit" },
     { name = "tenacity" },
     { name = "tqdm" },
-    { name = "vulture" },
 ]
 
 [package.optional-dependencies]
@@ -850,6 +848,7 @@ dev = [
     { name = "python-dotenv" },
     { name = "python-semantic-release" },
     { name = "ruff" },
+    { name = "vulture" },
 ]
 
 [package.metadata]
@@ -869,7 +868,6 @@ requires-dist = [
     { name = "polyline", specifier = ">=2.0.2" },
     { name = "pyarrow", specifier = ">=26.0.1" },
     { name = "pydantic", specifier = ">=2.0.0" },
-    { name = "pydantic-xml", specifier = ">=2.18.0" },
     { name = "pyogrio", specifier = ">=0.11.0" },
     { name = "pyproj", specifier = ">=3.7.0" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
@@ -878,7 +876,6 @@ requires-dist = [
     { name = "streamlit", specifier = ">=1.68.0" },
     { name = "tenacity" },
     { name = "tqdm", specifier = ">=4.0.0" },
-    { name = "vulture", specifier = ">=2.16" },
 ]
 provides-extras = ["dev"]
 
@@ -893,6 +890,7 @@ dev = [
     { name = "python-dotenv", specifier = ">=1.2.1" },
     { name = "python-semantic-release", specifier = ">=10.7.0" },
     { name = "ruff", specifier = ">=0.14.6" },
+    { name = "vulture", specifier = ">=2.16" },
 ]
 
 [[package]]
@@ -3218,19 +3216,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ed/1d/0e2d5bb47dc729ddf21fb846cb1ac85baf6290eca5ef1ee3d871712496f4/pydantic_core-2.50.5-graalpy313-graalpy253_313_native-macosx_11_0_arm64.whl", hash = "sha256:d7826407ed74ff8e6cc6e6df7ffbf180e9b449ab1516f28eb5f6e2a489bc5129", size = 2054207, upload-time = "2026-11-19T12:56:17.916Z" },
     { url = "https://files.pythonhosted.org/packages/59/61/f1b75d2dffa662c4326adc6b16881f98158717cfd461936c2f0c36d9d1c8/pydantic_core-2.50.5-graalpy313-graalpy253_313_native-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:c415a8da7c89a3dd32d988a9117bf0a52371769b77b0943bcfd50b281ecefb8d", size = 2125491, upload-time = "2026-11-19T12:56:19.202Z" },
     { url = "https://files.pythonhosted.org/packages/e5/78/104a8c414f58132acaa6b2ce4cc3441b8cc556df0f7fcc9ca8c07473f17a/pydantic_core-2.50.5-graalpy313-graalpy253_313_native-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:ea7429e3adb2f2fd81e2d6e8942e5c1cd760a6e6be5b7574d2ee5499b5e19e67", size = 2284742, upload-time = "2026-11-19T12:56:20.825Z" },
-]
-
-[[package]]
-name = "pydantic-xml"
-version = "2.22.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "pydantic" },
-    { name = "pydantic-core" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/6c/b5/eb7a11ba976a6f7f5b49fc41affbc3139999f0e8d7100579e33a607e97b5/pydantic_xml-2.22.0.tar.gz", hash = "sha256:3f3382a0aaa5117e117541cdb4e5b6ceeaa7d9ffeea7b30e742a8b221589bca8", size = 26863, upload-time = "2026-10-18T14:44:06.164Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/f5/0996ae493cbfac75053996058fd7c08455d1aa9419bd6613323814126b14/pydantic_xml-2.22.0-py3-none-any.whl", hash = "sha256:ba457056a6e8fa94bd7d9da0441480127740cf03ed59cf4e60abc0390512ab27", size = 43467, upload-time = "2026-10-18T14:44:07.565Z" },
 ]
 
 [[package]]

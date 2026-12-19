@@ -1,3 +1,5 @@
+"""Read property-alert emails from an IMAP mailbox, for any one sender."""
+
 import email
 import email.utils
 import imaplib
@@ -7,11 +9,11 @@ from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["RightmoveImapChecker", "RightmoveRawEmail"]
+__all__ = ["AlertInboxChecker", "RawAlertEmail"]
 
 
 @dataclass
-class RightmoveRawEmail:
+class RawAlertEmail:
     uid: str
     message_id: str
     subject: str
@@ -19,18 +21,27 @@ class RightmoveRawEmail:
     raw_bytes: bytes
 
 
-class RightmoveImapChecker:
+class AlertInboxChecker:
     def __init__(
-        self, host: str, port: int, username: str, password: str, mailbox: str = "INBOX"
+        self,
+        host: str,
+        port: int,
+        username: str,
+        password: str,
+        mailbox: str = "INBOX",
+        *,
+        sender: str,
     ) -> None:
+        """Set up a checker for alerts whose From header contains ``sender``."""
         self._host = host
         self._port = port
         self._username = username
         self._password = password
         self._mailbox = mailbox
+        self._sender = sender
         self._connection: imaplib.IMAP4_SSL | None = None
 
-    def __enter__(self) -> "RightmoveImapChecker":
+    def __enter__(self) -> "AlertInboxChecker":
         self._connection = imaplib.IMAP4_SSL(self._host, self._port)
         self._connection.login(self._username, self._password)
         self._connection.select(f'"{self._mailbox}"', readonly=False)
@@ -51,9 +62,9 @@ class RightmoveImapChecker:
             raise RuntimeError("Not connected; use as a context manager")
         return self._connection
 
-    def fetch_unseen_alerts(self) -> list[RightmoveRawEmail]:
+    def fetch_unseen_alerts(self) -> list[RawAlertEmail]:
         conn = self._require_connection()
-        status, data = conn.uid("SEARCH", "UNSEEN", 'FROM "alert.rightmove.co.uk"')
+        status, data = conn.uid("SEARCH", "UNSEEN", f'FROM "{self._sender}"')
         if status != "OK":
             raise RuntimeError(f"IMAP SEARCH failed: {status}")
 
@@ -66,7 +77,7 @@ class RightmoveImapChecker:
         if status != "OK":
             raise RuntimeError(f"IMAP FETCH failed: {status}")
 
-        results: list[RightmoveRawEmail] = []
+        results: list[RawAlertEmail] = []
         for i in range(0, len(fetch_data), 2):
             response_part = fetch_data[i]
             if not isinstance(response_part, tuple):
@@ -79,7 +90,7 @@ class RightmoveImapChecker:
             date_str = msg.get("Date", "")
             received_at = _parse_date(date_str)
             results.append(
-                RightmoveRawEmail(
+                RawAlertEmail(
                     uid=uid_str,
                     message_id=message_id,
                     subject=subject,
@@ -90,7 +101,7 @@ class RightmoveImapChecker:
 
         return results
 
-    def fetch_by_message_id(self, message_id: str) -> RightmoveRawEmail:
+    def fetch_by_message_id(self, message_id: str) -> RawAlertEmail:
         conn = self._require_connection()
         status, data = conn.uid("SEARCH", "HEADER", "Message-ID", message_id)
         if status != "OK":
@@ -110,7 +121,7 @@ class RightmoveImapChecker:
         subject = msg.get("Subject", "")
         date_str = msg.get("Date", "")
         received_at = _parse_date(date_str)
-        return RightmoveRawEmail(
+        return RawAlertEmail(
             uid=uid_str,
             message_id=message_id,
             subject=subject,

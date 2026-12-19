@@ -15,7 +15,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
-from zoopla.parser import _parse_real_estate_ld, parse_zoopla_listing_html
+from zoopla.listing_parser import _parse_real_estate_ld, parse_zoopla_listing_html
 
 _LISTING_URL = "https://www.zoopla.co.uk/for-sale/details/12345678/"
 

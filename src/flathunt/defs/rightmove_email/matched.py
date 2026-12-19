@@ -1,42 +1,15 @@
 import logging
-import sqlite3
 from collections.abc import Iterator
-from datetime import UTC, datetime
-from pathlib import Path
 
 import dagster as dg
 
 from flathunt.anthropic_extraction import ExtractedAttributes
-from flathunt.defs.resources import CacheResource, SearchCriteriaResource
-from flathunt.models import FinalProperty, MatchedProperty, parse_display_size_sqm
+from flathunt.defs.resources import SearchCriteriaResource
+from flathunt.models import FinalProperty, MatchedProperty
 
 logger = logging.getLogger(__name__)
 
 __all__ = ["rightmove_email_matched_properties"]
-
-_EMAIL_MATCHES_DB = "rightmove_email_matches.db"
-
-
-def _open_matches_db(path: Path) -> sqlite3.Connection:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS email_matches ("
-        "  property_id TEXT PRIMARY KEY,"
-        "  found_at INTEGER NOT NULL"
-        ")"
-    )
-    conn.commit()
-    return conn
-
-
-def _record_matched_ids(path: Path, ids: list[str]) -> None:
-    now = int(datetime.now(tz=UTC).timestamp())
-    with _open_matches_db(path) as conn:
-        conn.executemany(
-            "INSERT OR IGNORE INTO email_matches (property_id, found_at) VALUES (?, ?)",
-            [(pid, now) for pid in ids],
-        )
 
 
 def _merge(
@@ -71,7 +44,6 @@ def _merge(
 def rightmove_email_matched_properties(
     context: dg.AssetExecutionContext,
     search_criteria: SearchCriteriaResource,
-    cache: CacheResource,
     rightmove_email_matched_ids: list[MatchedProperty],
     rightmove_email_candidate_properties: list[FinalProperty],
     rightmove_email_extracted_attributes: dict[str, ExtractedAttributes],
@@ -80,13 +52,11 @@ def rightmove_email_matched_properties(
 
     All cheap filters (price, photos, isochrone) and the commute filter have
     already been applied upstream.  This asset merges vision/LLM-extracted
-    attributes into the surviving candidates, applies a null-safe size filter,
-    then records matched IDs in the matches DB.
+    attributes into the surviving candidates, then applies a null-safe size filter.
 
     Args:
         context: Dagster execution context.
         search_criteria: Minimum floor area threshold.
-        cache: Cache resource providing the data directory path.
         rightmove_email_matched_ids: Listings that passed all upstream filters,
             paired with per-destination commute durations.
         rightmove_email_candidate_properties: Enriched FinalProperty objects for
@@ -113,18 +83,13 @@ def rightmove_email_matched_properties(
         )
         merged.append(_merge(prop, attrs, matched.commute_durations))
 
-    # Null-safe size filter: display_size takes precedence over extracted_sqm.
-    # Unknown size (both None) → KEPT, consistent with prior behaviour.
+    # Null-safe size filter: unknown size → KEPT.
     size_passed: list[FinalProperty] = []
     for fp in merged:
         if search_criteria.exclude_below_ground and fp.is_below_ground is True:
             context.log.info("Property %s is below ground; excluding.", fp.id)
             continue
-        sqm = (
-            parse_display_size_sqm(fp.display_size)
-            if fp.display_size
-            else fp.extracted_sqm
-        )
+        sqm = fp.size_sqm
         if sqm is None or sqm >= search_criteria.min_square_meters:
             size_passed.append(fp)
         else:
@@ -134,9 +99,6 @@ def rightmove_email_matched_properties(
                 sqm,
                 search_criteria.min_square_meters,
             )
-
-    db_path = Path(cache.data_dir) / _EMAIL_MATCHES_DB
-    _record_matched_ids(db_path, [str(p.id) for p in size_passed])
 
     metadata = {
         "matched_count": len(rightmove_email_matched_ids),

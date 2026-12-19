@@ -7,7 +7,7 @@ from pathlib import Path
 
 import rightmove
 from flathunt.defs.resources import SmtpResource
-from flathunt.models import FinalProperty, parse_display_size_sqm
+from flathunt.models import FinalProperty
 
 NOTIFIED_IDS_DB = "notified_properties.db"
 
@@ -78,13 +78,8 @@ def property_key(prop: FinalProperty) -> str:
 
 
 def _format_size(prop: FinalProperty) -> str:
-    sqm = (
-        parse_display_size_sqm(prop.display_size)
-        if prop.display_size
-        else prop.extracted_sqm
-    )
-    if sqm is not None:
-        return f"{sqm:.0f} sqm"
+    if prop.size_sqm is not None:
+        return f"{prop.size_sqm:.0f} sqm"
     return "—"
 
 

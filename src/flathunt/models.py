@@ -74,6 +74,7 @@ class FinalProperty(pydantic.BaseModel):
 
     # Size information
     display_size: str | None = None
+    detail_sqm: float | None = None
     extracted_sqm: float | None = None
     extracted_sqm_breakdown: str | None = None
 
@@ -114,3 +115,16 @@ class FinalProperty(pydantic.BaseModel):
 
     # Source identifier for notification DB namespacing
     source: str = "rightmove"
+
+    @property
+    def size_sqm(self) -> float | None:
+        """Best known floor area in square metres, or None if genuinely unknown.
+
+        Prefers a parseable ``display_size``, then the listing detail page's
+        size, then the size extracted from the floor plan. A ``display_size``
+        that cannot be parsed counts as missing.
+        """
+        for sqm in (parse_display_size_sqm(self.display_size), self.detail_sqm):
+            if sqm is not None:
+                return sqm
+        return self.extracted_sqm

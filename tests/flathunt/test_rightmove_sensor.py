@@ -6,9 +6,9 @@ from unittest.mock import MagicMock, patch
 import dagster as dg
 import pytest
 
+from flathunt.alert_inbox import RawAlertEmail
 from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.rightmove_email.alerts import rightmove_email_sensor
-from rightmove.imap import RightmoveRawEmail
 
 _FIXTURES = Path(__file__).parent.parent / "rightmove" / "fixtures"
 
@@ -29,8 +29,8 @@ def fake_cache(tmp_path: Path) -> CacheResource:
 
 
 @pytest.fixture
-def raw_email() -> RightmoveRawEmail:
-    return RightmoveRawEmail(
+def raw_email() -> RawAlertEmail:
+    return RawAlertEmail(
         uid="42",
         message_id="<abc123@mail.rightmove.co.uk>",
         subject="Cemlyn, we've found you 15 properties in London",
@@ -42,8 +42,8 @@ def raw_email() -> RightmoveRawEmail:
 
 
 @pytest.fixture
-def mock_checker() -> Callable[[list[RightmoveRawEmail]], MagicMock]:
-    def _make_checker(emails: list[RightmoveRawEmail]) -> MagicMock:
+def mock_checker() -> Callable[[list[RawAlertEmail]], MagicMock]:
+    def _make_checker(emails: list[RawAlertEmail]) -> MagicMock:
         checker = MagicMock()
         checker.__enter__ = MagicMock(return_value=checker)
         checker.__exit__ = MagicMock(return_value=False)
@@ -58,11 +58,11 @@ class TestRightmoveEmailSensor:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        mock_checker: Callable[[list[RightmoveRawEmail]], MagicMock],
+        mock_checker: Callable[[list[RawAlertEmail]], MagicMock],
     ) -> None:
         checker = mock_checker([])
         with patch(
-            "flathunt.defs.rightmove_email.alerts.RightmoveImapChecker",
+            "flathunt.defs.rightmove_email.alerts.AlertInboxChecker",
             return_value=checker,
         ):
             ctx = dg.build_sensor_context(
@@ -77,8 +77,8 @@ class TestRightmoveEmailSensor:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        raw_email: RightmoveRawEmail,
-        mock_checker: Callable[[list[RightmoveRawEmail]], MagicMock],
+        raw_email: RawAlertEmail,
+        mock_checker: Callable[[list[RawAlertEmail]], MagicMock],
     ) -> None:
         # Given: a single unseen email
         # When: the sensor emits a run request
@@ -86,7 +86,7 @@ class TestRightmoveEmailSensor:
         #       rightmove_property_alerts op
         checker = mock_checker([raw_email])
         with patch(
-            "flathunt.defs.rightmove_email.alerts.RightmoveImapChecker",
+            "flathunt.defs.rightmove_email.alerts.AlertInboxChecker",
             return_value=checker,
         ):
             ctx = dg.build_sensor_context(
@@ -106,12 +106,12 @@ class TestRightmoveEmailSensor:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        raw_email: RightmoveRawEmail,
-        mock_checker: Callable[[list[RightmoveRawEmail]], MagicMock],
+        raw_email: RawAlertEmail,
+        mock_checker: Callable[[list[RawAlertEmail]], MagicMock],
     ) -> None:
         checker = mock_checker([raw_email])
         with patch(
-            "flathunt.defs.rightmove_email.alerts.RightmoveImapChecker",
+            "flathunt.defs.rightmove_email.alerts.AlertInboxChecker",
             return_value=checker,
         ):
             ctx = dg.build_sensor_context(
