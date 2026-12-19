@@ -1,12 +1,18 @@
 """Conversion of each site's own data to the common listing model."""
 
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
 import rightmove.models
-from flathunt.listings.convert import from_rightmove_email
+from flathunt.listings.convert import (
+    from_rightmove_email,
+    from_rightmove_map,
+    from_zoopla,
+    with_rightmove_details,
+)
 from rightmove.email_models import RightmoveProperty
+from zoopla.models import ZooplaListingDetail
 
 _PAGE: dict[str, Any] = {
     "id": "1",
@@ -107,4 +113,112 @@ class TestRightmoveEmail:
             "source": "rightmove",
             "display_address": "",
             "property_url": "/properties/1",
+        }
+
+
+class TestRightmoveSearch:
+    _PROP = rightmove.models.MapProperty.model_construct(
+        id=1,
+        display_address="1 Test Street",
+        property_url="/properties/1#/?channel=RES_BUY",
+        price=rightmove.models.Price(amount=500_000, frequency="not specified"),
+        number_of_images=12,
+        number_of_floorplans=0,
+        location=rightmove.models.Location(latitude=51.5, longitude=-0.1),
+        display_size="1,000 sq. ft.",
+    )
+    _EXPECTED: ClassVar[dict[str, Any]] = {
+        "id": 1,
+        "source": "rightmove",
+        "display_address": "1 Test Street",
+        "property_url": "/properties/1#/?channel=RES_BUY",
+        "price_gbp": 500_000,
+        "photo_count": 12,
+        "floorplan_count": 0,
+        "latitude": 51.5,
+        "longitude": -0.1,
+        "display_size": "1,000 sq. ft.",
+    }
+
+    def test_map_result(self) -> None:
+        listing = from_rightmove_map(self._PROP)
+
+        assert listing.model_dump(exclude_defaults=True) == self._EXPECTED
+
+    def test_detail_page_adds_only_what_the_map_does_not_state(self) -> None:
+        """Its size is exact; its bedrooms and bathrooms are not used."""
+        listing = with_rightmove_details(from_rightmove_map(self._PROP), _fetched())
+
+        assert listing.model_dump(exclude_defaults=True) == {
+            **self._EXPECTED,
+            "detail_sqm": 74.6,
+            **_PAGE_ONLY,
+        }
+
+    @pytest.mark.parametrize("is_delisted", [False, True])
+    def test_without_a_page_the_map_result_stays(self, is_delisted: bool) -> None:
+        listing = with_rightmove_details(
+            from_rightmove_map(self._PROP),
+            rightmove.models.PropertyDetailsFetchResult(is_delisted=is_delisted),
+        )
+
+        assert listing.is_delisted is is_delisted
+        assert (
+            listing.model_dump(exclude_defaults=True, exclude={"is_delisted"})
+            == self._EXPECTED
+        )
+
+
+def _zoopla(**overrides: Any) -> ZooplaListingDetail:
+    fields: dict[str, Any] = dict.fromkeys(ZooplaListingDetail.model_fields) | {
+        "listing_id": "1",
+        "url": "https://www.zoopla.co.uk/for-sale/details/1/",
+        "key_features": [],
+        "image_urls": [],
+        "floorplan_urls": [],
+    }
+    return ZooplaListingDetail(**(fields | overrides))
+
+
+class TestZoopla:
+    def test_detail_page(self) -> None:
+        listing = from_zoopla(
+            _zoopla(
+                address="1 Test Street",
+                price_gbp=500_000,
+                bedrooms=2,
+                bathrooms=1,
+                floor_area_sqft=1_000,
+                tenure="leasehold",
+                council_tax_band="C",
+                image_urls=["a", "b", "c"],
+                floorplan_urls=["d"],
+                latitude=51.5,
+                longitude=-0.1,
+            )
+        )
+
+        assert listing.model_dump(exclude_defaults=True) == {
+            "id": 1,
+            "source": "zoopla",
+            "display_address": "1 Test Street",
+            "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
+            "price_gbp": 500_000,
+            "photo_count": 3,
+            "bedrooms": 2,
+            "bathrooms": 1,
+            "latitude": 51.5,
+            "longitude": -0.1,
+            "detail_sqm": pytest.approx(92.90304),
+            "tenure_type": "leasehold",
+            "council_tax_band": "C",
+        }
+
+    def test_empty_page_counts_as_having_no_photos(self) -> None:
+        assert from_zoopla(_zoopla()).model_dump(exclude_defaults=True) == {
+            "id": 1,
+            "source": "zoopla",
+            "display_address": "",
+            "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
+            "photo_count": 0,
         }

@@ -1,17 +1,24 @@
 import html
+import math
 import smtplib
 from datetime import UTC, datetime
 from email.message import EmailMessage
 
 import rightmove
 from flathunt.defs.resources import SmtpResource
-from flathunt.listings.model import Listing
+from flathunt.listings.model import Listing, Source
+
+# The other source's sizes are shown to the nearest square metre.
+_SIZE_ROUNDED_DOWN: frozenset[Source] = frozenset({"zoopla"})
 
 
 def _format_size(prop: Listing) -> str:
-    if prop.size_sqm is not None:
-        return f"{prop.size_sqm:.0f} sqm"
-    return "—"
+    sqm = prop.size_sqm
+    if sqm is None:
+        return "—"
+    if prop.source in _SIZE_ROUNDED_DOWN:
+        sqm = math.floor(sqm)
+    return f"{sqm:.0f} sqm"
 
 
 def _format_price(prop: Listing) -> str:

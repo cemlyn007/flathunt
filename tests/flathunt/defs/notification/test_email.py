@@ -80,6 +80,15 @@ def test_size_follows_the_shared_precedence(sizes: dict[str, Any], shown: str) -
 
 
 @pytest.mark.parametrize(
+    ("source", "shown"), [("rightmove", "76 sqm"), ("zoopla", "75 sqm")]
+)
+def test_only_zoopla_sizes_are_rounded_down(source: str, shown: str) -> None:
+    body = build_html_email([_prop(source=source, detail_sqm=75.6)])
+
+    assert f"&#9634; {shown}</span>" in body
+
+
+@pytest.mark.parametrize(
     ("count", "heading"), [(1, "1 new property found"), (2, "2 new properties found")]
 )
 def test_one_card_per_property(count: int, heading: str) -> None:
