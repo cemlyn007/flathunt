@@ -76,12 +76,11 @@ def test_rightmove_email_matched_ids_skips_when_empty(tmp_path: Path) -> None:
     assert obs[0].metadata["matched_count"].value == 0
 
 
-def test_rightmove_email_matched_properties_skips_when_empty(tmp_path: Path) -> None:
+def test_rightmove_email_matched_properties_skips_when_empty() -> None:
     value, obs = drain_gate(
         rightmove_email_matched_properties(
             context=dg.build_asset_context(),
             search_criteria=_criteria(),
-            cache=_cache(tmp_path),
             rightmove_email_matched_ids=[],
             rightmove_email_candidate_properties=[],
             rightmove_email_extracted_attributes={},

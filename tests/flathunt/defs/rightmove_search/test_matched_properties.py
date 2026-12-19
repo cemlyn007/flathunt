@@ -180,6 +180,52 @@ class TestMatchedProperties:
         assert result[0].extracted_sqm is None
 
 
+class TestSizePrecedence:
+    """Parseable display_size, then detail-page size, then extracted_sqm."""
+
+    @pytest.mark.parametrize(
+        ("display_size", "detail_sqm", "extracted_sqm", "kept"),
+        [
+            pytest.param(None, 40.0, None, False, id="detail-too-small"),
+            pytest.param(None, 80.0, None, True, id="detail-big-enough"),
+            pytest.param(None, 40.0, 90.0, False, id="detail-beats-extracted"),
+            pytest.param(
+                "approx 430 sq ft", None, 40.0, False, id="unparseable-uses-extracted"
+            ),
+            pytest.param(
+                "approx 430 sq ft", 40.0, None, False, id="unparseable-uses-detail"
+            ),
+            pytest.param(
+                "approx 430 sq ft", None, None, True, id="unparseable-only-is-unknown"
+            ),
+            pytest.param("80 sqm", 40.0, 40.0, True, id="display-size-wins-when-big"),
+            pytest.param(
+                "40 sqm", 80.0, 80.0, False, id="display-size-wins-when-small"
+            ),
+        ],
+    )
+    def test_size_filter(
+        self,
+        display_size: str | None,
+        detail_sqm: float | None,
+        extracted_sqm: float | None,
+        kept: bool,
+    ):
+        result = _run(
+            [MatchedProperty(property_id=1, commute_durations=[20])],
+            [_map_property(id=1, display_size=display_size)],
+            {1: _details(id="1", size_sqm=detail_sqm)},
+            {
+                "1": ExtractedAttributes(
+                    floor_plan=FloorPlanResult(total_sqm=extracted_sqm)
+                )
+            },
+            min_sqm=75.0,
+        )
+
+        assert [p.id for p in result] == ([1] if kept else [])
+
+
 class TestDelistedFilter:
     def test_confirmed_delisted_excluded(self):
         """A listing Rightmove confirmed gone (404/410) is dropped, not blanked."""

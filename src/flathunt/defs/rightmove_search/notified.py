@@ -1,6 +1,4 @@
 import logging
-import sqlite3
-from datetime import UTC, datetime
 from pathlib import Path
 
 import dagster as dg
@@ -17,8 +15,6 @@ from flathunt.defs.resources import CacheResource, SmtpResource
 from flathunt.models import FinalProperty
 
 logger = logging.getLogger(__name__)
-
-_SEARCH_MATCHES_DB = "rightmove_search_matches.db"
 
 
 @dg.asset(group_name="notification")
@@ -69,24 +65,6 @@ def notified_properties(
 
     save_notified_ids(db_path, [property_key(p) for p in new_properties])
     context.log.info("Recorded %d new IDs in %s.", len(new_properties), db_path)
-
-    # Record all matched IDs (not just new ones) for pipeline comparison
-    rightmove_ids = [str(p.id) for p in matched_properties if p.source == "rightmove"]
-    if rightmove_ids:
-        now = int(datetime.now(tz=UTC).timestamp())
-        search_db_path = Path(cache.data_dir) / _SEARCH_MATCHES_DB
-        search_db_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(search_db_path) as conn:
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS search_matches ("
-                "  property_id TEXT PRIMARY KEY,"
-                "  found_at INTEGER NOT NULL"
-                ")"
-            )
-            conn.executemany(
-                "INSERT OR IGNORE INTO search_matches (property_id, found_at) VALUES (?, ?)",
-                [(pid, now) for pid in rightmove_ids],
-            )
 
     context.add_output_metadata({
         "total_count": len(matched_properties),

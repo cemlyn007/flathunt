@@ -12,7 +12,7 @@ import dagster as dg
 import rightmove.models
 from flathunt.anthropic_extraction import ExtractedAttributes
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.models import FinalProperty, MatchedProperty, parse_display_size_sqm
+from flathunt.models import FinalProperty, MatchedProperty
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +56,7 @@ def _to_final_property(
         bedrooms=bedrooms,
         bathrooms=bathrooms,
         display_size=prop.display_size,
+        detail_sqm=structured.size_sqm if structured else None,
         extracted_sqm=extracted_sqm,
         extracted_sqm_breakdown=extracted_sqm_breakdown,
         property_url=prop.property_url,
@@ -141,11 +142,7 @@ def matched_properties(
         if search_criteria.exclude_below_ground and fp.is_below_ground is True:
             below_ground_excluded += 1
             continue
-        sqm = (
-            parse_display_size_sqm(fp.display_size)
-            if fp.display_size
-            else fp.extracted_sqm
-        )
+        sqm = fp.size_sqm
         if sqm is None or sqm >= search_criteria.min_square_meters:
             result.append(fp)
 
