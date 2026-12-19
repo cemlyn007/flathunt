@@ -4,10 +4,10 @@ import dagster as dg
 from shapely.geometry.polygon import Polygon
 
 from flathunt.defs.resources import SearchCriteriaResource
-from flathunt.listings.convert import from_zoopla
+from flathunt.listings.convert import from_zoopla, unique_cards
 from flathunt.listings.filters import filter_candidates
 from flathunt.listings.model import Listing
-from zoopla.models import ZooplaListingDetail
+from zoopla.models import ZooplaListingDetail, ZooplaPropertyAlert
 
 __all__ = ["zoopla_candidate_properties"]
 
@@ -16,6 +16,7 @@ __all__ = ["zoopla_candidate_properties"]
 def zoopla_candidate_properties(
     context: dg.AssetExecutionContext,
     search_criteria: SearchCriteriaResource,
+    zoopla_property_alerts: list[ZooplaPropertyAlert],
     zoopla_enriched_properties: list[ZooplaListingDetail],
     isochrone_intersection: list[Polygon],
 ) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
@@ -26,15 +27,21 @@ def zoopla_candidate_properties(
     Args:
         context: Dagster execution context.
         search_criteria: Budget, feature and size criteria.
-        zoopla_enriched_properties: The parsed detail pages.
+        zoopla_property_alerts: The alert emails. A listing whose page could not
+            be read is judged on its card alone.
+        zoopla_enriched_properties: The advert pages that could be read.
         isochrone_intersection: BNG polygons defining the reachable area.
 
     Yields:
         The listings kept, or an observation when there are none so that
         downstream steps are skipped.
     """
+    pages = {page.listing_id: page for page in zoopla_enriched_properties}
     candidates, counts = filter_candidates(
-        list(map(from_zoopla, zoopla_enriched_properties)),
+        [
+            from_zoopla(card, pages.get(listing_id))
+            for listing_id, card in unique_cards(zoopla_property_alerts).items()
+        ],
         search_criteria,
         isochrone_intersection,
         context.log,

@@ -55,7 +55,12 @@ from flathunt.defs.zoopla import (
 )
 from flathunt.notified_store import property_key
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
-from zoopla.models import ZooplaListingDetail
+from zoopla.models import (
+    AlertType,
+    ZooplaListingDetail,
+    ZooplaProperty,
+    ZooplaPropertyAlert,
+)
 
 # A small area around 51.5, -0.1, in British National Grid metres.
 _REACHABLE = box(531_000, 179_000, 533_000, 181_000)
@@ -170,6 +175,22 @@ def _zoopla_detail(case: Case) -> ZooplaListingDetail:
     )
 
 
+def _zoopla_card(case: Case) -> ZooplaProperty:
+    return ZooplaProperty(
+        listing_id=str(case.id),
+        url=f"https://www.zoopla.co.uk/for-sale/details/{case.id}/",
+        image_url=None,
+        price_gbp=case.price,
+        price_text="",
+        reduction_gbp=None,
+        reduction_text=None,
+        property_type=None,
+        address=f"{case.id} Test Street",
+        agent_logo_url=None,
+        agent_phone=None,
+    )
+
+
 def _email_card(case: Case) -> RightmoveProperty:
     return RightmoveProperty(
         listing_id=str(case.id),
@@ -226,7 +247,18 @@ _ZOOPLA = Pipeline(
     source="zoopla",
     assets=(zoopla_candidate_properties, zoopla_matched_ids, zoopla_matched_properties),
     stubs=lambda cases: {
-        "zoopla_enriched_properties": [_zoopla_detail(c) for c in cases],
+        "zoopla_property_alerts": [
+            ZooplaPropertyAlert(
+                message_id="msg-1",
+                subject="Alert",
+                received_at=datetime(2026, 5, 24, 9, 0, 0),
+                alert_type=AlertType.NEW_LISTING,
+                properties=[_zoopla_card(c) for c in cases],
+            )
+        ],
+        "zoopla_enriched_properties": [
+            _zoopla_detail(c) for c in cases if c.page_fetched
+        ],
         "zoopla_extracted_attributes": _by_listing_id(cases),
     },
     candidates="zoopla_candidate_properties",
@@ -576,27 +608,50 @@ def test_must_be_inside_the_reachable_area(pipeline: Pipeline, tmp_path: Path) -
     assert outcome.candidates == [1, 3]
 
 
-@rightmove_pipelines
-def test_confirmed_delisted_is_excluded_but_a_failed_fetch_is_not(
+@all_pipelines
+def test_unreadable_page_leaves_a_listing_with_unknown_values(
     pipeline: Pipeline, tmp_path: Path
 ) -> None:
-    outcome = _run(
-        pipeline, [Case(1, delisted=True), Case(2, page_fetched=False)], tmp_path
-    )
+    """Nothing the page would have shown can reject it, and the email still goes out."""
+    unread = Case(1, price=512_345, floorplans=0, page_sqm=9, page_fetched=False)
+    outcome = _run(pipeline, [unread], tmp_path)
 
-    assert outcome.final == [2]
-
-
-# ---------------------------------------------------------------------------
-# Known differences between the pipelines
-# ---------------------------------------------------------------------------
+    assert outcome.final == [1]
+    assert outcome.keys == [f"{pipeline.source}:1"]
+    assert outcome.emails[1].startswith("1 Test Street £512,345 ")
 
 
-@rightmove_pipelines
-def test_rightmove_keeps_an_unknown_photo_count(
+@email_pipelines
+def test_unreadable_page_is_still_held_to_the_budget(
     pipeline: Pipeline, tmp_path: Path
 ) -> None:
-    assert _run(pipeline, [Case(1, photos=None)], tmp_path).final == [1]
+    cases = [
+        Case(1, price=600_001, page_fetched=False),
+        Case(2, price=None, page_fetched=False),
+    ]
+
+    assert _run(pipeline, cases, tmp_path).final == [2]
+
+
+# A Zoopla alert email states neither photos nor floor plans.
+@rightmove_pipelines
+def test_card_and_map_counts_are_used_when_the_page_is_unreadable(
+    pipeline: Pipeline, tmp_path: Path
+) -> None:
+    cases = [
+        Case(1, card_floorplans=0, page_fetched=False),
+        Case(2, card_floorplans=1, page_fetched=False),
+        Case(3, photos=2, page_fetched=False),
+        Case(4, photos=None, page_fetched=False),
+    ]
+
+    assert _run(pipeline, cases, tmp_path).final == [2, 4]
+
+
+# Zoopla does not tell us that a listing is gone.
+@rightmove_pipelines
+def test_confirmed_delisted_is_excluded(pipeline: Pipeline, tmp_path: Path) -> None:
+    assert _run(pipeline, [Case(1, delisted=True), Case(2)], tmp_path).final == [2]
 
 
 def test_rightmove_search_does_not_check_the_price_itself(tmp_path: Path) -> None:

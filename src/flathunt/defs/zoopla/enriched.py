@@ -8,10 +8,11 @@ import dagster as dg
 from flathunt.cache import ModelCache
 from flathunt.defs.guards import details_filled_result
 from flathunt.defs.resources import CacheResource, SmtpResource, ZooplaResource
+from flathunt.listings.convert import unique_cards
 from flathunt.parse_guard import FillReport, evaluate_fill
 from flathunt.property_search import DEFAULT_JOURNEY_CACHE_TTL
 from zoopla.client import ZooplaClient
-from zoopla.models import ZooplaListingDetail, ZooplaProperty, ZooplaPropertyAlert
+from zoopla.models import ZooplaListingDetail, ZooplaPropertyAlert
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,8 @@ _DETAIL_CACHE_TTL = DEFAULT_JOURNEY_CACHE_TTL
 
 def _looks_unparsed(detail: ZooplaListingDetail) -> bool:
     # Pages served behind a bot wall or that fail to settle yield a detail with
-    # no address and no coordinates. Treat these as transient parse failures.
+    # no address and no coordinates. Such a page counts as not read: it says
+    # nothing about the listing, not even that it has no photos.
     return (
         detail.latitude is None and detail.longitude is None and detail.address is None
     )
@@ -35,11 +37,12 @@ def zoopla_enriched_properties(
     zoopla: ZooplaResource,
     zoopla_property_alerts: list[ZooplaPropertyAlert],
 ) -> list[ZooplaListingDetail]:
-    deduped_props: dict[str, ZooplaProperty] = {}
-    for alert in zoopla_property_alerts:
-        for prop in alert.properties:
-            deduped_props.setdefault(prop.listing_id, prop)
-    properties = list(deduped_props.values())
+    """Read the advert page of every listing in the alerts, once per listing.
+
+    Pages are cached for 7 days. A page that raised or came back empty is left
+    out and not cached, so a later run that meets the listing tries it again.
+    """
+    properties = list(unique_cards(zoopla_property_alerts).values())
 
     if not properties:
         context.log.info("No properties across alerts; skipping detail fetch.")
@@ -98,11 +101,10 @@ def zoopla_enriched_properties(
                     except Exception:
                         # One malformed page must not fail the whole run. A
                         # delisted listing can redirect to a search page whose
-                        # payload breaks a parser assumption; log it, skip this
-                        # listing, and let the next run retry it (it is never
-                        # cached, so nothing is lost).
+                        # payload breaks a parser assumption. The listing goes
+                        # on with what its email card states.
                         context.log.exception(
-                            "Listing %s (%s) raised while fetching/parsing; skipping.",
+                            "Listing %s (%s) raised while fetching/parsing.",
                             prop.listing_id,
                             prop.url,
                         )
@@ -112,41 +114,33 @@ def zoopla_enriched_properties(
                             "Listing %s returned unparsed after retry (no address/coords).",
                             prop.listing_id,
                         )
-                    else:
-                        context.log.info(
-                            "Listing %s parsed OK (address=%r, coords=(%s, %s)).",
-                            prop.listing_id,
-                            detail.address,
-                            detail.latitude,
-                            detail.longitude,
-                        )
+                        continue
+                    context.log.info(
+                        "Listing %s parsed OK (address=%r, coords=(%s, %s)).",
+                        prop.listing_id,
+                        detail.address,
+                        detail.latitude,
+                        detail.longitude,
+                    )
                     fetched.append(detail)
             return fetched
 
         fetched_details = asyncio.run(_fetch_all())
-        cacheable = [d for d in fetched_details if not _looks_unparsed(d)]
-        unparsed_ids = sorted(
-            d.listing_id for d in fetched_details if _looks_unparsed(d)
-        )
-        if unparsed_ids:
-            context.log.warning(
-                "Skipping cache for %d listing(s) that returned no address or coordinates (e.g. %s).",
-                len(unparsed_ids),
-                unparsed_ids[0],
-            )
-        detail_cache.update((d.listing_id, d) for d in cacheable)
+        detail_cache.update((d.listing_id, d) for d in fetched_details)
         for detail in fetched_details:
             results[detail.listing_id] = detail
 
     ordered = [results[p.listing_id] for p in properties if p.listing_id in results]
+    unread_count = len(properties) - len(ordered)
+    if unread_count:
+        context.log.warning(
+            "%d listing(s) have no readable page; using their email cards.",
+            unread_count,
+        )
     # Listings where the page parsed (address present, so not bot-walled per
     # _looks_unparsed) but coordinate extraction still failed. A non-zero count
     # here points at a parser regression against Zoopla's RSC payload shape.
-    missing_coords = [
-        d
-        for d in ordered
-        if not _looks_unparsed(d) and (d.latitude is None or d.longitude is None)
-    ]
+    missing_coords = [d for d in ordered if d.latitude is None or d.longitude is None]
     if missing_coords:
         context.log.warning(
             "%d listing(s) parsed but missing coordinates (e.g. %s).",
@@ -157,7 +151,8 @@ def zoopla_enriched_properties(
     context.add_output_metadata({
         "alert_count": len(zoopla_property_alerts),
         "total_count": len(ordered),
-        "cache_hit_count": len(results) - len(to_fetch),
+        "unread_count": unread_count,
+        "cache_hit_count": len(properties) - len(to_fetch),
         "fetched_count": len(to_fetch),
         "missing_coords_count": len(missing_coords),
     })
@@ -169,15 +164,16 @@ def zoopla_fill_report(
 ) -> FillReport:
     """Measure how completely the alerts' detail pages were fetched and parsed.
 
-    A listing counts as failed when its page raised, or came back with neither
-    an address nor coordinates (a bot wall, or a payload the parser no longer
-    understands). Core fields are then measured over the pages that did parse.
+    A listing counts as failed when its page is not among the details: it
+    raised, or came back with neither an address nor coordinates (a bot wall, or
+    a payload the parser no longer understands). Core fields are then measured
+    over the pages that did parse.
     """
     wanted = {prop.listing_id for alert in alerts for prop in alert.properties}
-    parsed = [d for d in details if d.listing_id in wanted and not _looks_unparsed(d)]
+    parsed = [d for d in details if d.listing_id in wanted]
     return evaluate_fill(
         attempted=len(wanted),
-        failed=len(wanted) - len({d.listing_id for d in parsed}),
+        failed=len(wanted) - len(parsed),
         missing={
             "address": sum(d.address is None for d in parsed),
             "coordinates": sum(

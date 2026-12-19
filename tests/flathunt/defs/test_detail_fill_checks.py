@@ -104,18 +104,6 @@ def _zoopla_detail(listing_id: str, **overrides: Any) -> ZooplaListingDetail:
     return ZooplaListingDetail(**fields)
 
 
-def _unparsed_zoopla(listing_id: str) -> ZooplaListingDetail:
-    return _zoopla_detail(
-        listing_id,
-        address=None,
-        latitude=None,
-        longitude=None,
-        price_gbp=None,
-        bedrooms=None,
-        description=None,
-    )
-
-
 _IDS = [str(i) for i in range(1, 11)]
 
 
@@ -141,38 +129,23 @@ class TestZooplaFillReport:
 
         assert report.attempted == 3
 
-    def test_one_bot_walled_page_in_a_small_batch_passes(self) -> None:
-        report = zoopla_fill_report(
-            [_zoopla_alert(["1", "2"])], [_zoopla_detail("1"), _unparsed_zoopla("2")]
-        )
+    def test_one_unread_page_in_a_small_batch_passes(self) -> None:
+        report = zoopla_fill_report([_zoopla_alert(["1", "2"])], [_zoopla_detail("1")])
 
         assert report.passed
         assert report.failed == 1
 
-    def test_mostly_unparsed_batch_fails(self) -> None:
-        # Given  ten listings, six of which came back empty
-        details = [_zoopla_detail(i) for i in _IDS[:4]] + [
-            _unparsed_zoopla(i) for i in _IDS[4:]
-        ]
+    def test_mostly_unread_batch_fails(self) -> None:
+        # Given  ten listings, six of whose pages could not be read
+        details = [_zoopla_detail(i) for i in _IDS[:4]]
 
         # When   the batch is measured
         report = zoopla_fill_report([_zoopla_alert(_IDS)], details)
 
-        # Then   it fails on the unparsed share alone
+        # Then   it fails on the unread share alone
         assert report.problems == [
             "6 of 10 detail pages could not be fetched or parsed"
         ]
-
-    def test_pages_that_raised_count_as_failed(self) -> None:
-        # Given  ten listings, five of which raised and so are absent
-        details = [_zoopla_detail(i) for i in _IDS[:5]]
-
-        # When   the batch is measured
-        report = zoopla_fill_report([_zoopla_alert(_IDS)], details)
-
-        # Then   the absent ones are counted as failed
-        assert report.failed == 5
-        assert not report.passed
 
     @pytest.mark.parametrize(
         ("field", "overrides"),

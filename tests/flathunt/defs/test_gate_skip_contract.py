@@ -95,6 +95,7 @@ def test_zoopla_candidates_skips_when_empty() -> None:
         zoopla_candidate_properties(
             context=dg.build_asset_context(),
             search_criteria=_criteria(),
+            zoopla_property_alerts=[],
             zoopla_enriched_properties=[],
             isochrone_intersection=[],
         )

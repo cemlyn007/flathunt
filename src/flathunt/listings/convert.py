@@ -4,41 +4,76 @@ Sites may only differ here, in what they let us know about a listing. What to do
 with that knowledge is decided for all of them in ``flathunt.listings.filters``.
 """
 
-from typing import Any
+from collections.abc import Iterable, Sequence
+from typing import Any, Protocol
 
 import rightmove.models
 from flathunt.listings.model import Listing
 from flathunt.models import SQFT_TO_SQM
 from rightmove.email_models import RightmoveProperty
-from zoopla.models import ZooplaListingDetail
+from zoopla.models import ZooplaListingDetail, ZooplaProperty
 
 __all__ = [
     "from_rightmove_email",
     "from_rightmove_map",
     "from_zoopla",
+    "unique_cards",
     "with_rightmove_details",
 ]
 
 
-def from_zoopla(detail: ZooplaListingDetail) -> Listing:
-    """Convert a Zoopla detail page."""
+class _Card(Protocol):
+    @property
+    def listing_id(self) -> str: ...
+
+
+class _Alert[C: _Card](Protocol):
+    @property
+    def properties(self) -> Sequence[C]: ...
+
+
+def unique_cards[C: _Card](alerts: Iterable[_Alert[C]]) -> dict[str, C]:
+    """Return the cards of the alert emails by listing ID, the first of each."""
+    cards: dict[str, C] = {}
+    for alert in alerts:
+        for card in alert.properties:
+            cards.setdefault(card.listing_id, card)
+    return cards
+
+
+def from_zoopla(card: ZooplaProperty, page: ZooplaListingDetail | None) -> Listing:
+    """Convert a card of a Zoopla alert email and the listing's advert page.
+
+    Args:
+        card: The listing as the alert email shows it.
+        page: The advert page, or None if it could not be read. Everything the
+            card does not state is then unknown.
+    """
+    if page is None:
+        return Listing(
+            id=int(card.listing_id),
+            source="zoopla",
+            display_address=card.address or "",
+            property_url=card.url,
+            price_gbp=card.price_gbp,
+        )
     return Listing(
-        id=int(detail.listing_id),
+        id=int(page.listing_id),
         source="zoopla",
-        display_address=detail.address or "",
-        property_url=detail.url,
-        price_gbp=detail.price_gbp,
-        bedrooms=detail.bedrooms,
-        bathrooms=detail.bathrooms,
-        photo_count=len(detail.image_urls),
-        floorplan_count=len(detail.floorplan_urls),
-        latitude=detail.latitude,
-        longitude=detail.longitude,
+        display_address=page.address or "",
+        property_url=page.url,
+        price_gbp=page.price_gbp,
+        bedrooms=page.bedrooms,
+        bathrooms=page.bathrooms,
+        photo_count=len(page.image_urls),
+        floorplan_count=len(page.floorplan_urls),
+        latitude=page.latitude,
+        longitude=page.longitude,
         detail_sqm=None
-        if detail.floor_area_sqft is None
-        else detail.floor_area_sqft * SQFT_TO_SQM,
-        council_tax_band=detail.council_tax_band,
-        tenure_type=detail.tenure,
+        if page.floor_area_sqft is None
+        else page.floor_area_sqft * SQFT_TO_SQM,
+        council_tax_band=page.council_tax_band,
+        tenure_type=page.tenure,
     )
 
 
