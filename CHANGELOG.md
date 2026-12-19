@@ -1,6 +1,31 @@
 # CHANGELOG
 
 
+## v0.20.2 (2026-12-19)
+
+### Bug Fixes
+
+- Bump uv.lock in the release commit ([#25](https://github.com/cemlyn007/flathunt/pull/25),
+  [`3a25340`](https://github.com/cemlyn007/flathunt/commit/3a25340294f3ee12126dd8a62e04a075fce36a9a))
+
+* fix: bump uv.lock in the release commit
+
+semantic-release bumped the version in pyproject.toml but left the flathunt entry in uv.lock at the
+  old version, so the lock was stale after every release. Re-lock in build_command (which runs after
+  the version is written and before the commit) and stage uv.lock via assets. Also bring uv.lock up
+  to 0.20.1.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+
+* ci: fail the test job on a stale uv.lock
+
+* ci: sync the publish job with --locked
+
+---------
+
+Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+
+
 ## v0.20.1 (2026-12-18)
 
 ### Performance Improvements
