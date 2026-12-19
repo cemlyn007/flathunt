@@ -1,6 +1,10 @@
-"""The parsing guards must actually run: a check outside every job is silent."""
+"""What the deployed definitions contain, and what loading them costs.
+
+The parsing guards must actually run: a check outside every job is silent.
+"""
 
 import importlib
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -75,3 +79,24 @@ def test_email_sensors_can_reach_the_guard_state(definitions: ModuleType) -> Non
     for name in ("zoopla_email_sensor", "rightmove_email_sensor"):
         sensor = definitions.defs.resolve_sensor_def(name)
         assert {"imap", "cache"} <= set(sensor.required_resource_keys)
+
+
+def test_definitions_load_no_heavy_modules(tmp_path: Path) -> None:
+    """Every Dagster process loads them, dozens of times a day on a Raspberry Pi."""
+    (tmp_path / "resources.yaml").write_text(
+        _RESOURCES_YAML.format(data_dir=tmp_path / "cache")
+    )
+    code = (
+        "import pathlib, sys, flathunt.defs.paths;"
+        "flathunt.defs.paths.REPO_ROOT = pathlib.Path(sys.argv[1]);"
+        "import flathunt.definitions;"
+        "print({'anthropic', 'geopandas', 'pandas'} & set(sys.modules))"
+    )
+    loaded = subprocess.run(
+        [sys.executable, "-c", code, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert loaded.stdout.strip() == "set()"

@@ -22,8 +22,9 @@ def zoopla_enriched_properties(
 ) -> dict[str, ZooplaListingFetchResult]:
     """Read the advert page of every listing in the alerts, once per listing.
 
-    See :func:`flathunt.sources.zoopla.details.fetch_listing_details` for which
-    pages are cached and what a page that could not be read gives.
+    Pages are cached for 7 days. A page that raised or came back empty gives an
+    empty result, and a removed listing is marked as delisted. Neither is cached,
+    so a later run that meets the listing tries it again.
     """
     properties = list(unique_cards(zoopla_property_alerts).values())
 
