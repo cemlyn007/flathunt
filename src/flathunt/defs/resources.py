@@ -4,6 +4,7 @@ from typing import Literal
 import dagster as dg
 from pydantic import Field
 
+from flathunt.coords import CommuteDest
 from flathunt.defs.config import CommuteDestConfig
 
 _DEFAULT_CACHE_DIR = str(Path(__file__).resolve().parent.parent.parent.parent / "cache")
@@ -19,6 +20,13 @@ class CacheResource(dg.ConfigurableResource):
 
 class QueriesResource(dg.ConfigurableResource):
     queries: list[CommuteDestConfig] = Field(default_factory=list)
+
+    def commute_dests(self) -> list[CommuteDest]:
+        """Return the configured destinations as plain ``CommuteDest`` values."""
+        return [
+            CommuteDest(lon=q.lon, lat=q.lat, max_duration=q.max_duration)
+            for q in self.queries
+        ]
 
 
 class SmtpResource(dg.ConfigurableResource):

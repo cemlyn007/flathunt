@@ -3,7 +3,7 @@ import logging
 import os
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 import geopandas as gpd
 import pandas as pd
@@ -14,6 +14,7 @@ from shapely import GeometryCollection, Point, Polygon
 
 import rightmove.models
 from flathunt.cache import ModelCache
+from flathunt.commute.journey_cache import JOURNEY_CACHE_FILENAME, open_journey_cache
 from flathunt.coords import CommuteDest
 from flathunt.filters import (
     filter_by_commute,
@@ -28,7 +29,6 @@ from flathunt.isochrone import (
     load_graph,
 )
 from flathunt.property_search import (
-    DEFAULT_JOURNEY_CACHE_TTL,
     DEFAULT_PROPERTY_TILE_CACHE_RETENTION_TTL,
     fetch_properties_within_optimal_regions,
     get_commute_durations,
@@ -63,9 +63,11 @@ def get_property_ids_in_area_cache() -> ModelCache[list[rightmove.models.MapProp
     Returns:
         A ``ModelCache`` storing lists of ``MapProperty`` objects keyed by tile.
     """
-    return _get_road_and_transport_dependent_cache(
+    cache_path = data_dir / "property_locations_cache.db"
+    _delete_if_older_than_graph(cache_path)
+    return ModelCache(
         list[rightmove.models.MapProperty],
-        data_dir / "property_locations_cache.db",
+        cache_path,
         ttl=DEFAULT_PROPERTY_TILE_CACHE_RETENTION_TTL,
     )
 
@@ -80,35 +82,24 @@ def get_journey_cache() -> ModelCache[int | None]:
     Returns:
         A ``ModelCache`` storing journey durations (minutes) or ``None``.
     """
-    return _get_road_and_transport_dependent_cache(
-        int | None,
-        data_dir / "journey_cache.db",
-        ttl=DEFAULT_JOURNEY_CACHE_TTL,
-    )
+    _delete_if_older_than_graph(data_dir / JOURNEY_CACHE_FILENAME)
+    return open_journey_cache(data_dir)
 
 
-def _get_road_and_transport_dependent_cache[T](
-    t: Any, cache: Path, ttl: int = 86400
-) -> ModelCache[T]:
-    """Create a ModelCache that is invalidated when the roads-and-transport graph changes.
+def _delete_if_older_than_graph(cache_path: Path) -> None:
+    """Delete a cache file that predates the roads-and-transport graph.
 
-    If the cache file is older than the Dagster roads-and-transport asset it is
-    deleted so that stale data is not served.
+    This stops data computed from an older graph being served.
 
     Args:
-        t: The type parameter used to construct the ``ModelCache``.
-        cache: Path to the JSON cache file.
-
-    Returns:
-        A fresh or loaded ``ModelCache[T]``.
+        cache_path: Path to the SQLite cache file, which may not exist.
     """
     if (
-        cache.exists()
+        cache_path.exists()
         and GRAPH_PATH.exists()
-        and cache.stat().st_mtime < GRAPH_PATH.stat().st_mtime
+        and cache_path.stat().st_mtime < GRAPH_PATH.stat().st_mtime
     ):
-        cache.unlink()
-    return ModelCache(t, cache, ttl=ttl)
+        cache_path.unlink()
 
 
 # ==============================================================================
@@ -265,6 +256,26 @@ def render_map_section() -> None:
         st.plotly_chart(fig, use_container_width=True)
 
 
+def _filter_by_commute_time(
+    properties: Sequence[rightmove.models.MapProperty],
+    queries: Sequence[CommuteDest],
+) -> list[tuple[rightmove.models.MapProperty, Sequence[int | None]]]:
+    """Look up commute durations and keep the properties within every limit.
+
+    Args:
+        properties: Properties to filter.
+        queries: Commute destinations with their time limits.
+
+    Returns:
+        ``(property, durations)`` pairs for the properties kept.
+    """
+    origins = [(p.location.longitude, p.location.latitude) for p in properties]
+    durations = asyncio.run(
+        get_commute_durations(origins, queries, get_journey_cache(), tfl_api_key)
+    )
+    return filter_by_commute(properties, durations, queries)
+
+
 def render_property_search_section() -> None:
     """Render the Streamlit section for fetching and filtering properties by commute."""
     if "intersection_polys" not in st.session_state:
@@ -302,12 +313,7 @@ def render_property_search_section() -> None:
         property_locations = asyncio.run(_collect_properties())
         st.write(f"Found {len(property_locations)} unfiltered properties in the area.")
         queries = st.session_state["queries"]
-        durations = asyncio.run(
-            get_commute_durations(
-                property_locations, queries, get_journey_cache(), tfl_api_key
-            )
-        )
-        filtered = filter_by_commute(property_locations, durations, queries)
+        filtered = _filter_by_commute_time(property_locations, queries)
         st.write(
             f"Found {len(filtered)} properties in the area within commute criteria."
         )
@@ -366,10 +372,7 @@ def render_results_section() -> None:
             channel,
         )
         queries = st.session_state["queries"]
-        durations = asyncio.run(
-            get_commute_durations(candidates, queries, get_journey_cache(), tfl_api_key)
-        )
-        filtered = filter_by_commute(candidates, durations, queries)
+        filtered = _filter_by_commute_time(candidates, queries)
         st.write(f"{len(filtered)} properties match the criteria.")
         render_property_table(filtered)
 

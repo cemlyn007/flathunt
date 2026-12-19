@@ -283,36 +283,42 @@ async def get_properties_journey_duration_cached(
 
 
 async def get_commute_durations(
-    properties: Sequence[rightmove.models.MapProperty],
+    origins: Sequence[tuple[float, float]],
     queries: Sequence[CommuteDest],
     cache: ModelCache[int | None],
     tfl_api_key: str,
+    *,
+    log: logging.Logger = logger,
 ) -> list[list[int | None]]:
-    """Compute TfL commute durations from each property to each query destination.
+    """Compute TfL commute durations from each origin to each query destination.
 
     Args:
-        properties: List of properties whose commute times are required.
+        origins: ``(lon, lat)`` pairs whose commute times are required.
         queries: List of ``CommuteDest`` values defining commute destinations.
         cache: Persistent cache for journey durations.
         tfl_api_key: TfL API application key.
+        log: Logger for progress messages.
 
     Returns:
-        A list aligned with ``properties``. Each element is a list of durations
+        A list aligned with ``origins``. Each element is a list of durations
         (minutes) aligned with ``queries``. ``None`` indicates an unavailable
         journey.
     """
     flat_to_froms: list[tuple[float, float, float, float]] = [
-        (prop.location.longitude, prop.location.latitude, query.lon, query.lat)
-        for prop in properties
-        for query in queries
+        (lon, lat, query.lon, query.lat) for lon, lat in origins for query in queries
     ]
-    results: list[int | None] = [None] * len(flat_to_froms)
+    total = len(flat_to_froms)
+    results: list[int | None] = [None] * total
+    received = 0
     async for idx, duration in get_properties_journey_duration_cached(
         flat_to_froms, cache, tfl_api_key
     ):
         results[idx] = duration
+        received += 1
+        if received % 10 == 0 or received == total:
+            log.info("Journey results: %d / %d.", received, total)
     n = len(queries)
-    return [results[i * n : (i + 1) * n] for i in range(len(properties))]
+    return [results[i * n : (i + 1) * n] for i in range(len(origins))]
 
 
 async def fetch_properties_within_optimal_regions(
