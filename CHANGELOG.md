@@ -2,6 +2,46 @@
 
 <!-- version list -->
 
+## v0.21.2 (2026-12-19)
+
+### Bug Fixes
+
+- Tolerate new fields in Rightmove responses ([#39](https://github.com/cemlyn007/flathunt/pull/39),
+  [`a7e8c5a`](https://github.com/cemlyn007/flathunt/commit/a7e8c5a00607b0a197ac141e89e7027ee2d374fa))
+
+### Build System
+
+- Upgrade Python dependencies ([#31](https://github.com/cemlyn007/flathunt/pull/31),
+  [`57c2bfa`](https://github.com/cemlyn007/flathunt/commit/57c2bfa49f63f48a7931f736d1eeada5084e05ca))
+
+- Upgrade the Rust toolchain to 1.100.1 ([#32](https://github.com/cemlyn007/flathunt/pull/32),
+  [`1bca6b0`](https://github.com/cemlyn007/flathunt/commit/1bca6b01cfc415f827563dabd3c18d1f0472cc2b))
+
+### Continuous Integration
+
+- Upgrade GitHub Actions to their latest majors
+  ([#33](https://github.com/cemlyn007/flathunt/pull/33),
+  [`0e5c4ad`](https://github.com/cemlyn007/flathunt/commit/0e5c4ad6b86c9ef984054f711706a82ff3868100))
+
+### Refactoring
+
+- Share one commute-matching stage across the three pipelines
+  ([#35](https://github.com/cemlyn007/flathunt/pull/35),
+  [`1c7e268`](https://github.com/cemlyn007/flathunt/commit/1c7e268a32f6b9799fa0c3cd06cdbee64c5f2780))
+
+- Share one notification stage between the three pipelines
+  ([#34](https://github.com/cemlyn007/flathunt/pull/34),
+  [`0c6c7e5`](https://github.com/cemlyn007/flathunt/commit/0c6c7e54667e35f467ad08a36da9332f2e905685))
+
+- Share the alert-email stage between Rightmove and Zoopla
+  ([#37](https://github.com/cemlyn007/flathunt/pull/37),
+  [`fcad03f`](https://github.com/cemlyn007/flathunt/commit/fcad03f43eff80c30c4fed7810d33cc7e6f33445))
+
+- Share the Rightmove detail-page and extraction stages
+  ([#36](https://github.com/cemlyn007/flathunt/pull/36),
+  [`f1b5185`](https://github.com/cemlyn007/flathunt/commit/f1b51850e29ef4b27d2e39171a8534ca4809a968))
+
+
 ## v0.21.1 (2026-12-19)
 
 ### Bug Fixes
