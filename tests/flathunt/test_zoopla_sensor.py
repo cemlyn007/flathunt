@@ -7,13 +7,13 @@ from unittest.mock import MagicMock, call, patch
 import dagster as dg
 import pytest
 
+from flathunt.alert_inbox import RawAlertEmail
 from flathunt.defs.resources import CacheResource, ImapResource
 from flathunt.defs.zoopla.alerts import (
     ZooplaAlertsConfig,
     zoopla_email_sensor,
     zoopla_property_alerts,
 )
-from zoopla.imap import ZooplaRawEmail
 from zoopla.models import AlertType, ZooplaPropertyAlert
 
 _FIXTURES = Path(__file__).parent.parent / "zoopla" / "fixtures"
@@ -35,8 +35,8 @@ def fake_cache(tmp_path: Path) -> CacheResource:
 
 
 @pytest.fixture
-def raw_email() -> ZooplaRawEmail:
-    return ZooplaRawEmail(
+def raw_email() -> RawAlertEmail:
+    return RawAlertEmail(
         uid="42",
         message_id="<abc123@mail.zoopla.co.uk>",
         subject="New listings alert",
@@ -46,8 +46,8 @@ def raw_email() -> ZooplaRawEmail:
 
 
 @pytest.fixture
-def second_raw_email() -> ZooplaRawEmail:
-    return ZooplaRawEmail(
+def second_raw_email() -> RawAlertEmail:
+    return RawAlertEmail(
         uid="43",
         message_id="<def456@mail.zoopla.co.uk>",
         subject="New listings alert",
@@ -58,9 +58,9 @@ def second_raw_email() -> ZooplaRawEmail:
 
 @pytest.fixture
 def mock_checker(
-    raw_email: ZooplaRawEmail,
-) -> Callable[[list[ZooplaRawEmail]], MagicMock]:
-    def _make_checker(emails: list[ZooplaRawEmail]) -> MagicMock:
+    raw_email: RawAlertEmail,
+) -> Callable[[list[RawAlertEmail]], MagicMock]:
+    def _make_checker(emails: list[RawAlertEmail]) -> MagicMock:
         checker = MagicMock()
         checker.__enter__ = MagicMock(return_value=checker)
         checker.__exit__ = MagicMock(return_value=False)
@@ -80,14 +80,14 @@ class TestZooplaEmailSensor:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        mock_checker: Callable[[list[ZooplaRawEmail]], MagicMock],
+        mock_checker: Callable[[list[RawAlertEmail]], MagicMock],
     ) -> None:
         # Given: no unseen emails are available
         # When: the sensor runs
         # Then: no run requests are generated
         checker = mock_checker([])
         with patch(
-            "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
+            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
         ):
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
@@ -101,15 +101,15 @@ class TestZooplaEmailSensor:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        raw_email: ZooplaRawEmail,
-        mock_checker: Callable[[list[ZooplaRawEmail]], MagicMock],
+        raw_email: RawAlertEmail,
+        mock_checker: Callable[[list[RawAlertEmail]], MagicMock],
     ) -> None:
         # Given: a new unseen email is available
         # When: the sensor runs
         # Then: a single run request is created with the email's message ID in the batch
         checker = mock_checker([raw_email])
         with patch(
-            "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
+            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
         ):
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
@@ -128,16 +128,16 @@ class TestZooplaEmailSensor:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        raw_email: ZooplaRawEmail,
-        second_raw_email: ZooplaRawEmail,
-        mock_checker: Callable[[list[ZooplaRawEmail]], MagicMock],
+        raw_email: RawAlertEmail,
+        second_raw_email: RawAlertEmail,
+        mock_checker: Callable[[list[RawAlertEmail]], MagicMock],
     ) -> None:
         # Given: two new unseen emails are available in a single tick
         # When: the sensor runs
         # Then: exactly one run request is emitted, batching both message_ids
         checker = mock_checker([raw_email, second_raw_email])
         with patch(
-            "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
+            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
         ):
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
@@ -159,15 +159,15 @@ class TestZooplaEmailSensor:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        raw_email: ZooplaRawEmail,
-        mock_checker: Callable[[list[ZooplaRawEmail]], MagicMock],
+        raw_email: RawAlertEmail,
+        mock_checker: Callable[[list[RawAlertEmail]], MagicMock],
     ) -> None:
         # Given: a new unseen email is available
         # When: the sensor processes it
         # Then: the email is marked as seen in the IMAP server
         checker = mock_checker([raw_email])
         with patch(
-            "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
+            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
         ):
             ctx = dg.build_sensor_context(
                 resources={"imap": fake_imap, "cache": fake_cache}
@@ -201,7 +201,7 @@ class TestZooplaPropertyAlertsAsset:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        raw_email: ZooplaRawEmail,
+        raw_email: RawAlertEmail,
     ) -> None:
         # Given: a list with one valid message ID in the config
         # When: the asset is executed
@@ -214,7 +214,7 @@ class TestZooplaPropertyAlertsAsset:
         ctx = dg.build_asset_context()
         config = ZooplaAlertsConfig(message_ids=[raw_email.message_id])
         with patch(
-            "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
+            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
         ):
             alerts = cast(
                 list[ZooplaPropertyAlert],
@@ -232,8 +232,8 @@ class TestZooplaPropertyAlertsAsset:
         self,
         fake_imap: ImapResource,
         fake_cache: CacheResource,
-        raw_email: ZooplaRawEmail,
-        second_raw_email: ZooplaRawEmail,
+        raw_email: RawAlertEmail,
+        second_raw_email: RawAlertEmail,
     ) -> None:
         # Given: a list with two message IDs in the config
         # When: the asset is executed
@@ -248,7 +248,7 @@ class TestZooplaPropertyAlertsAsset:
             message_ids=[raw_email.message_id, second_raw_email.message_id]
         )
         with patch(
-            "flathunt.defs.zoopla.alerts.ZooplaImapChecker", return_value=checker
+            "flathunt.defs.zoopla.alerts.AlertInboxChecker", return_value=checker
         ):
             alerts = cast(
                 list[ZooplaPropertyAlert],

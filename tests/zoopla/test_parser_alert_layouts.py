@@ -17,12 +17,12 @@ import pytest
 
 from flathunt.defs.resources import CacheResource, SmtpResource
 from flathunt.defs.zoopla.alerts import zoopla_alerts_fully_parsed
-from zoopla.models import AlertType, ZooplaPropertyAlert
-from zoopla.parser import (
+from zoopla.alert_parser import (
     _declared_count,
     parse_zoopla_alert_email,
     parse_zoopla_alert_html,
 )
+from zoopla.models import AlertType, ZooplaPropertyAlert
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 

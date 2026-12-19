@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
+from zoopla.alert_parser import parse_zoopla_alert_email
 from zoopla.models import AlertType
-from zoopla.parser import parse_zoopla_alert_email
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 

@@ -4,8 +4,10 @@ from datetime import datetime
 import dagster as dg
 from pydantic import Field
 
+import zoopla.alert_parser
+import zoopla.listing_id
 import zoopla.models
-import zoopla.parser
+from flathunt.alert_inbox import AlertInboxChecker
 from flathunt.defs.guards import (
     alerts_fully_parsed_result,
     alerts_yield_listings_result,
@@ -14,9 +16,8 @@ from flathunt.defs.guards import (
 )
 from flathunt.defs.resources import CacheResource, ImapResource, SmtpResource
 from flathunt.parse_guard import source_fingerprint
-from zoopla.imap import ZooplaImapChecker
+from zoopla.alert_parser import parse_zoopla_alert_email
 from zoopla.models import AlertType, ZooplaPropertyAlert
-from zoopla.parser import parse_zoopla_alert_email
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +30,13 @@ __all__ = [
 
 _SENSOR_INTERVAL = 300  # seconds
 _SOURCE = "zoopla"
+# Part of the From address that identifies this site's alert emails.
+_ALERT_SENDER = "propertyalerts"
 # Changes whenever the alert-email parser does, which is when emails it could
-# not read are worth another attempt.
-_PARSER_FINGERPRINT = source_fingerprint(zoopla.parser, zoopla.models)
+# not read are worth another attempt. Lists every module that parser uses, and
+# not the listing-page parser, which has no say in how emails are read.
+_PARSER_MODULES = (zoopla.alert_parser, zoopla.listing_id, zoopla.models)
+_PARSER_FINGERPRINT = source_fingerprint(*_PARSER_MODULES)
 
 
 def _unreadable_alert(
@@ -66,8 +71,13 @@ def zoopla_property_alerts(
 
     alerts: list[ZooplaPropertyAlert] = []
     unavailable_ids: set[str] = set()
-    with ZooplaImapChecker(
-        imap.host, imap.port, imap.username, imap.password, imap.mailbox
+    with AlertInboxChecker(
+        imap.host,
+        imap.port,
+        imap.username,
+        imap.password,
+        imap.mailbox,
+        sender=_ALERT_SENDER,
     ) as checker:
         for message_id in config.message_ids:
             try:
@@ -192,8 +202,13 @@ def zoopla_email_sensor(
     """
     run_requests: list[dg.RunRequest] = []
 
-    with ZooplaImapChecker(
-        imap.host, imap.port, imap.username, imap.password, imap.mailbox
+    with AlertInboxChecker(
+        imap.host,
+        imap.port,
+        imap.username,
+        imap.password,
+        imap.mailbox,
+        sender=_ALERT_SENDER,
     ) as checker:
         raw_emails = checker.fetch_unseen_alerts()
         for raw_email in raw_emails:

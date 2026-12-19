@@ -6,6 +6,7 @@ from pydantic import Field
 
 import rightmove.email_models
 import rightmove.email_parser
+from flathunt.alert_inbox import AlertInboxChecker
 from flathunt.defs.guards import (
     alerts_fully_parsed_result,
     alerts_yield_listings_result,
@@ -16,7 +17,6 @@ from flathunt.defs.resources import CacheResource, ImapResource, SmtpResource
 from flathunt.parse_guard import source_fingerprint
 from rightmove.email_models import RightmovePropertyAlert
 from rightmove.email_parser import parse_rightmove_alert_email
-from rightmove.imap import RightmoveImapChecker
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +29,8 @@ __all__ = [
 
 _SENSOR_INTERVAL = 300  # seconds
 _SOURCE = "rightmove"
+# Part of the From address that identifies this site's alert emails.
+_ALERT_SENDER = "alert.rightmove.co.uk"
 # Changes whenever the alert-email parser does, which is when emails it could
 # not read are worth another attempt.
 _PARSER_FINGERPRINT = source_fingerprint(rightmove.email_parser, rightmove.email_models)
@@ -65,8 +67,13 @@ def rightmove_property_alerts(
 
     alerts: list[RightmovePropertyAlert] = []
     unavailable_ids: set[str] = set()
-    with RightmoveImapChecker(
-        imap.host, imap.port, imap.username, imap.password, imap.mailbox
+    with AlertInboxChecker(
+        imap.host,
+        imap.port,
+        imap.username,
+        imap.password,
+        imap.mailbox,
+        sender=_ALERT_SENDER,
     ) as checker:
         for message_id in config.message_ids:
             try:
@@ -191,8 +198,13 @@ def rightmove_email_sensor(
     """
     run_requests: list[dg.RunRequest] = []
 
-    with RightmoveImapChecker(
-        imap.host, imap.port, imap.username, imap.password, imap.mailbox
+    with AlertInboxChecker(
+        imap.host,
+        imap.port,
+        imap.username,
+        imap.password,
+        imap.mailbox,
+        sender=_ALERT_SENDER,
     ) as checker:
         raw_emails = checker.fetch_unseen_alerts()
         for raw_email in raw_emails:
