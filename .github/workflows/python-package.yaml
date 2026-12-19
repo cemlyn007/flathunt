@@ -45,7 +45,10 @@ jobs:
             target
           key: cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - name: Install dependencies
-        run: uv sync --all-groups --all-extras
+        # --locked fails the job when uv.lock is out of step with pyproject.toml
+        # (for example a release that bumped the version but not the lock)
+        # instead of silently re-locking on the runner.
+        run: uv sync --locked --all-groups --all-extras
       - uses: actions/cache@v3
         with:
           path: ~/.cache/pre-commit/
@@ -80,6 +83,6 @@ jobs:
             rm -rf ~/.rustup/toolchains ~/.rustup/update-hashes
             rustup toolchain install
           }
-          pip install uv && uv sync --all-groups --all-extras
+          pip install uv && uv sync --locked --all-groups --all-extras
           uv run semantic-release -vv version --vcs-release
           uv run semantic-release -vv publish
