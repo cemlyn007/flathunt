@@ -4,6 +4,7 @@ import logging
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, NamedTuple
 
+from flathunt.commute.matching import MatchedProperty
 from flathunt.extraction.models import ExtractedAttributes
 from flathunt.listings.filters import (
     Criteria,
@@ -14,7 +15,6 @@ from flathunt.listings.filters import (
     check_size,
 )
 from flathunt.listings.model import Listing
-from flathunt.models import MatchedProperty
 
 __all__ = ["FinalMatches", "final_matches"]
 

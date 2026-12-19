@@ -23,6 +23,7 @@ from flathunt.commute.isochrone import (
     load_graph,
 )
 from flathunt.commute.journey_cache import JOURNEY_CACHE_FILENAME, open_journey_cache
+from flathunt.commute.journeys import get_commute_durations
 from flathunt.filters import (
     filter_by_commute,
     filter_properties_by_budget_and_features,
@@ -30,7 +31,6 @@ from flathunt.filters import (
 from flathunt.property_search import (
     DEFAULT_PROPERTY_TILE_CACHE_RETENTION_TTL,
     fetch_properties_within_optimal_regions,
-    get_commute_durations,
 )
 from flathunt.storage.cache import ModelCache
 

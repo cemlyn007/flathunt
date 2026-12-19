@@ -7,9 +7,9 @@ import dagster as dg
 import pytest
 
 import rightmove.models
+from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.rightmove_search.extracted_attributes import extracted_attributes
 from flathunt.listings.model import Listing
-from flathunt.models import MatchedProperty
 from tests.rightmove.payloads import living_costs
 
 

@@ -3,10 +3,13 @@ from collections.abc import Iterator
 import dagster as dg
 
 from flathunt.commute.journey_cache import open_journey_cache
-from flathunt.commute.matching import CommuteCandidate, match_by_commute
+from flathunt.commute.matching import (
+    CommuteCandidate,
+    MatchedProperty,
+    match_by_commute,
+)
 from flathunt.defs.resources import CacheResource, QueriesResource, TflResource
 from flathunt.listings.model import Listing
-from flathunt.models import MatchedProperty
 
 
 @dg.asset(group_name="rightmove_search", output_required=False)

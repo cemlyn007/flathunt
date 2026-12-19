@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import dagster as dg
 import pytest
 
+from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.zoopla.extracted_attributes import zoopla_extracted_attributes
-from flathunt.models import MatchedProperty
 from zoopla.models import ZooplaListingDetail, ZooplaListingFetchResult
 
 

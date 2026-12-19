@@ -1,5 +1,3 @@
-import pydantic
-
 SQFT_TO_SQM = 0.09290304
 
 # ============================================================================
@@ -36,15 +34,3 @@ def parse_display_size_sqm(display_size: str | None) -> float | None:
             return None
 
     return None
-
-
-# ============================================================================
-# Intermediate Models
-# ============================================================================
-
-
-class MatchedProperty(pydantic.BaseModel):
-    """A property that passed the commute filter, with its per-destination durations."""
-
-    property_id: int
-    commute_durations: list[int | None]

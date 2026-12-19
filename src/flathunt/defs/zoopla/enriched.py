@@ -9,7 +9,6 @@ from flathunt.defs.guards import details_filled_result
 from flathunt.defs.resources import CacheResource, SmtpResource, ZooplaResource
 from flathunt.listings.convert import from_zoopla_alerts, unique_cards
 from flathunt.listings.fill import listing_fill_report
-from flathunt.property_search import DEFAULT_JOURNEY_CACHE_TTL
 from flathunt.storage.cache import ModelCache
 from zoopla.client import ListingRemovedError, ZooplaClient
 from zoopla.models import (
@@ -22,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = ["zoopla_details_filled", "zoopla_enriched_properties"]
 
-_DETAIL_CACHE_TTL = DEFAULT_JOURNEY_CACHE_TTL
+_DETAIL_CACHE_TTL = 7 * 24 * 3600  # 7 days
 
 
 def _looks_unparsed(detail: ZooplaListingDetail) -> bool:

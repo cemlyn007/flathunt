@@ -9,9 +9,9 @@ import httpx
 import pytest
 
 import rightmove.models
+from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.rightmove_search.details import rightmove_property_details
 from flathunt.listings.model import Listing
-from flathunt.models import MatchedProperty
 from tests.rightmove.payloads import living_costs
 
 _DAY = 24 * 3600

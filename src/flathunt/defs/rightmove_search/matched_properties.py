@@ -3,12 +3,12 @@ from collections.abc import Iterator
 import dagster as dg
 
 import rightmove.models
+from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.resources import SearchCriteriaResource
 from flathunt.extraction.models import ExtractedAttributes
 from flathunt.listings.convert import with_rightmove_details
 from flathunt.listings.final import final_matches
 from flathunt.listings.model import Listing
-from flathunt.models import MatchedProperty
 
 
 @dg.asset(

@@ -1,5 +1,4 @@
 import asyncio
-import datetime
 import logging
 from collections.abc import Callable
 from typing import Literal
@@ -9,16 +8,11 @@ from shapely.geometry.polygon import LinearRing, Polygon
 
 import rightmove.api
 import rightmove.models
-import tfl.api
-import tfl.exceptions
-import tfl.models
 from flathunt.commute.coords import LatLon
 from flathunt.commute.isochrone import find_min_simplify_tolerance
 
 logger = logging.getLogger(__name__)
 
-COMMUTE_ARRIVAL_TIME = datetime.time(9, 0, 0, tzinfo=datetime.UTC)
-COMMUTE_LOOKAHEAD_WEEKDAYS = 1
 MAX_RIGHTMOVE_POLYLINE_POINTS = 1000
 
 
@@ -127,70 +121,6 @@ def _subdivide_exterior(
 # ============================================================================
 # API Functions
 # ============================================================================
-
-
-async def fetch_journey_results(
-    client: tfl.api.Tfl, lon: float, lat: float, query_lon: float, query_lat: float
-) -> int | None:
-    """Fetch the minimum TfL journey duration from a property to a destination.
-
-    Args:
-        client: An authenticated TfL API client.
-        lon: Longitude of the origin (property location) in WGS84.
-        lat: Latitude of the origin (property location) in WGS84.
-        query_lon: Longitude of the destination in WGS84.
-        query_lat: Latitude of the destination in WGS84.
-
-    Returns:
-        The minimum journey duration in minutes, or ``None`` if the journey
-        could not be determined (disambiguation result or API error).
-    """
-    try:
-        arrival_datetime = tfl.api.get_next_datetime(COMMUTE_ARRIVAL_TIME)
-        try:
-            journey_results = await client.get_journey_results(
-                from_location=(lat, lon),
-                to_location=(query_lat, query_lon),
-                arrival_datetime=arrival_datetime,
-                modes=[
-                    tfl.models.ModeId.TUBE,
-                    tfl.models.ModeId.OVERGROUND,
-                    tfl.models.ModeId.DLR,
-                    tfl.models.ModeId.ELIZABETH_LINE,
-                    tfl.models.ModeId.WALKING,
-                ],
-                use_multi_modal_call=False,
-            )
-        except tfl.exceptions.JourneyNotFoundError:
-            logger.info(
-                "No journey found at %s from (%s, %s) to (%s, %s).",
-                arrival_datetime.isoformat(),
-                lon,
-                lat,
-                query_lon,
-                query_lat,
-            )
-            return None
-
-        if isinstance(journey_results, tfl.models.DisambiguationResult):
-            logger.error(
-                "Disambiguation result for journey from (%s, %s) to (%s, %s)",
-                lon,
-                lat,
-                query_lon,
-                query_lat,
-            )
-            return None
-        return min(journey.duration for journey in journey_results.journeys)
-    except Exception:
-        logger.exception(
-            "Exception fetching journey from (%s, %s) to (%s, %s)",
-            lon,
-            lat,
-            query_lon,
-            query_lat,
-        )
-        return None
 
 
 async def get_property_ids_in_area(

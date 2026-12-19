@@ -3,12 +3,12 @@
 import dagster as dg
 
 import rightmove.models
+from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.resources import CacheResource
 from flathunt.extraction.batch import extract_attributes
 from flathunt.extraction.caches import open_extraction_caches
 from flathunt.extraction.models import ExtractedAttributes
 from flathunt.listings.extraction import rightmove_extraction_input
-from flathunt.models import MatchedProperty
 
 __all__ = ["rightmove_email_extracted_attributes"]
 

@@ -7,10 +7,10 @@ import dagster as dg
 import pytest
 
 import rightmove.models
+from flathunt.commute.matching import MatchedProperty
 from flathunt.defs.rightmove_email.extracted_attributes import (
     rightmove_email_extracted_attributes,
 )
-from flathunt.models import MatchedProperty
 from tests.rightmove.payloads import living_costs
 
 

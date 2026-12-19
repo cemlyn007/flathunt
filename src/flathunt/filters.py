@@ -4,6 +4,7 @@ from typing import Literal
 import rightmove.models
 import rightmove.price
 from flathunt.commute.coords import CommuteDest
+from flathunt.commute.matching import within_commute_limits
 from flathunt.listings.convert import from_rightmove_map
 from flathunt.listings.filters import MIN_PHOTOS, check_size
 
@@ -53,25 +54,6 @@ def filter_properties_by_budget_and_features(
         and ((p.number_of_images or 0) >= MIN_PHOTOS or not has_images)
         and ((p.number_of_floorplans or 0) > 0 or not has_floorplans)
     ]
-
-
-def within_commute_limits(
-    durations: Sequence[int | None], queries: Sequence[CommuteDest]
-) -> bool:
-    """Check whether no known commute duration exceeds its query's maximum.
-
-    Args:
-        durations: Commute durations (minutes) aligned with ``queries``.
-            ``None`` indicates an unknown duration, which never fails the check.
-        queries: Commute destinations with their time limits.
-
-    Returns:
-        ``False`` if any known duration is over its limit, otherwise ``True``.
-    """
-    return not any(
-        d is not None and d > query.max_duration
-        for d, query in zip(durations, queries, strict=True)
-    )
 
 
 def filter_by_commute(
