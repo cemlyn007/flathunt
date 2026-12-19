@@ -240,9 +240,10 @@ def hold_back_unread(
     """
     now = time.time() if now is None else now
     unread = [str(listing.id) for listing in candidates if not listing.page_read]
-    if not unread:
-        return list(candidates)
     with open_guard_store(cache) as store:
+        store.clear_page_retries(source, [alert.message_id for alert in alerts])
+        if not unread:
+            return list(candidates)
         held = store.hold_unread(source, unread, now)
         store.schedule_page_retry(
             source,

@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS page_retries (
     source     TEXT NOT NULL,
     message_id TEXT NOT NULL,
     retry_at   REAL NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (source, message_id)
 );
 CREATE TABLE IF NOT EXISTS notifications (
@@ -213,12 +214,14 @@ class ParseGuardStore:
     ) -> None:
         """Record that these emails have been handed to a run.
 
-        That run also makes the page retry an email was waiting for.
+        A page retry an email was waiting for stays scheduled until that run
+        reports back through ``clear_page_retries``, in case the run fails.
         """
         message_ids = list(message_ids)
         self._conn.executemany(
-            "DELETE FROM page_retries WHERE source = ? AND message_id = ?",
-            [(source, m) for m in message_ids],
+            "UPDATE page_retries SET retry_at = ?, attempts = attempts + 1"
+            " WHERE source = ? AND message_id = ?",
+            [(now + PAGE_RETRY_INTERVAL, source, m) for m in message_ids],
         )
         self._conn.executemany(
             "INSERT INTO alert_emails"
@@ -304,12 +307,25 @@ class ParseGuardStore:
         )
         self._conn.commit()
 
+    def clear_page_retries(self, source: str, message_ids: Iterable[str]) -> None:
+        """Forget the page retries of these emails: a run has made them."""
+        self._conn.executemany(
+            "DELETE FROM page_retries WHERE source = ? AND message_id = ?",
+            [(source, message_id) for message_id in message_ids],
+        )
+        self._conn.commit()
+
     def due_page_retries(self, source: str, now: float) -> list[str]:
-        """Emails to queue again because of an unread page, longest due first."""
+        """Emails to queue again because of an unread page, longest due first.
+
+        An email is given up after MAX_QUEUE_ATTEMPTS runs that never reported
+        back.
+        """
         rows = self._conn.execute(
             "SELECT message_id FROM page_retries"
-            " WHERE source = ? AND retry_at <= ? ORDER BY retry_at, message_id",
-            (source, now),
+            " WHERE source = ? AND retry_at <= ? AND attempts < ?"
+            " ORDER BY retry_at, message_id",
+            (source, now, MAX_QUEUE_ATTEMPTS),
         ).fetchall()
         return [row[0] for row in rows]
 

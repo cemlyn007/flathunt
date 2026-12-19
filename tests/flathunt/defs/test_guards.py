@@ -507,6 +507,21 @@ class TestHoldBackUnread:
         # and a later email about it does not make it wait again
         assert self._hold(cache, {"b": [1]}, {1}, 5 * _HOUR) == [1]
 
+    def test_retry_survives_a_run_that_fails(self, cache: CacheResource) -> None:
+        """Even if the run had already settled the email itself."""
+        assert self._hold(cache, {"a": [1]}, {1}, 0.0) == []
+
+        # Given  retry runs that read the email and then fail
+        for hour in (1, 2, 3):
+            batch = _plan(cache, [], now=hour * _HOUR)
+            assert batch is not None
+            assert batch.message_ids == ["a"]
+            _settle(cache, [_Alert("a")], now=hour * _HOUR)
+            assert _plan(cache, [], now=(hour + 0.9) * _HOUR) is None
+
+        # Then   the email is given up after three of them
+        assert _plan(cache, [], now=4 * _HOUR) is None
+
     def test_a_page_is_tried_again_however_late(self, cache: CacheResource) -> None:
         """The wait may be over by the time the next run gets to it."""
         assert self._hold(cache, {"a": [1]}, {1}, 0.0) == []
