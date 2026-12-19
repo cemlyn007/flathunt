@@ -1,7 +1,6 @@
 import asyncio
 import logging
-import sqlite3
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 
 import dagster as dg
@@ -19,11 +18,14 @@ from flathunt.sources.rightmove.map_search import (
     count_tiles,
     fetch_properties_within_optimal_regions,
 )
+from flathunt.sources.rightmove.seen_ids import (
+    SEEN_IDS_DB,
+    load_seen_ids,
+    save_seen_ids,
+)
 from flathunt.storage.cache import ModelCache
 
 logger = logging.getLogger(__name__)
-
-_SEEN_IDS_DB = "seen_property_ids.db"
 
 
 def _is_candidate(
@@ -36,30 +38,6 @@ def _is_candidate(
     return prop.property_url is not None and has_required_features(
         from_rightmove_map(prop), search_criteria
     )
-
-
-def _open_seen_ids_db(path: Path) -> sqlite3.Connection:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS seen_ids (property_id INTEGER PRIMARY KEY)"
-    )
-    conn.commit()
-    return conn
-
-
-def _load_seen_ids(path: Path) -> frozenset[int]:
-    with _open_seen_ids_db(path) as conn:
-        rows = conn.execute("SELECT property_id FROM seen_ids").fetchall()
-    return frozenset(row[0] for row in rows)
-
-
-def _save_seen_ids(path: Path, ids: Iterable[int]) -> None:
-    with _open_seen_ids_db(path) as conn:
-        conn.executemany(
-            "INSERT OR IGNORE INTO seen_ids (property_id) VALUES (?)",
-            [(pid,) for pid in ids],
-        )
 
 
 @dg.asset(group_name="rightmove_search", output_required=False)
@@ -110,8 +88,8 @@ def candidate_properties(
         list[rightmove.models.MapProperty], cache_path
     )
 
-    seen_ids_path = Path(cache.data_dir) / _SEEN_IDS_DB
-    seen_ids = _load_seen_ids(seen_ids_path)
+    seen_ids_path = Path(cache.data_dir) / SEEN_IDS_DB
+    seen_ids = load_seen_ids(seen_ids_path)
     logger.info("Loaded %d previously seen property ID(s).", len(seen_ids))
 
     def predicate(p: rightmove.models.MapProperty) -> bool:
@@ -155,7 +133,7 @@ def candidate_properties(
     properties = asyncio.run(_fetch())
     logger.info("Retrieved %d propert(ies) after filtering.", len(properties))
 
-    _save_seen_ids(seen_ids_path, (p.id for p in properties))
+    save_seen_ids(seen_ids_path, (p.id for p in properties))
     logger.info("Updated seen property IDs in %s.", seen_ids_path)
 
     metadata = {"property_count": len(properties)}

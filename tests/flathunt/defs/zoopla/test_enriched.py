@@ -62,8 +62,8 @@ def get_listing_detail() -> Iterator[AsyncMock]:
     client.__aexit__ = AsyncMock(return_value=None)
     client.get_listing_detail = AsyncMock()
     with (
-        patch("flathunt.defs.zoopla.enriched.ZooplaClient", return_value=client),
-        patch("flathunt.defs.zoopla.enriched.asyncio.sleep", new=AsyncMock()),
+        patch("flathunt.sources.zoopla.details.ZooplaClient", return_value=client),
+        patch("flathunt.sources.zoopla.details.asyncio.sleep", new=AsyncMock()),
     ):
         yield client.get_listing_detail
 
