@@ -99,7 +99,7 @@ def test_zoopla_candidates_skips_when_empty(tmp_path: Path) -> None:
             search_criteria=_criteria(),
             cache=_cache(tmp_path),
             zoopla_property_alerts=[],
-            zoopla_enriched_properties=[],
+            zoopla_enriched_properties={},
             isochrone_intersection=[],
         )
     )

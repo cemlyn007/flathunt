@@ -8,7 +8,7 @@ from flathunt.defs.resources import CacheResource, SearchCriteriaResource
 from flathunt.listings.convert import from_zoopla_alerts
 from flathunt.listings.filters import filter_candidates
 from flathunt.listings.model import Listing
-from zoopla.models import ZooplaListingDetail, ZooplaPropertyAlert
+from zoopla.models import ZooplaListingFetchResult, ZooplaPropertyAlert
 
 __all__ = ["zoopla_candidate_properties"]
 
@@ -19,7 +19,7 @@ def zoopla_candidate_properties(
     search_criteria: SearchCriteriaResource,
     cache: CacheResource,
     zoopla_property_alerts: list[ZooplaPropertyAlert],
-    zoopla_enriched_properties: list[ZooplaListingDetail],
+    zoopla_enriched_properties: dict[str, ZooplaListingFetchResult],
     isochrone_intersection: list[Polygon],
 ) -> Iterator[dg.Output[list[Listing]] | dg.AssetObservation]:
     """Convert the Zoopla listings and apply the cheap filters.
@@ -34,7 +34,7 @@ def zoopla_candidate_properties(
         cache: Locates the database of held-back listings.
         zoopla_property_alerts: The alert emails. A listing whose page could not
             be read is judged on its card alone.
-        zoopla_enriched_properties: The advert pages that could be read.
+        zoopla_enriched_properties: Outcome of fetching each advert page.
         isochrone_intersection: BNG polygons defining the reachable area.
 
     Yields:

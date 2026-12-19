@@ -71,8 +71,8 @@ class Listing(pydantic.BaseModel):
     # Whether the advert page was read. If not, only the email card or search
     # result is known.
     page_read: bool = False
-    # The site confirmed that the listing is gone (HTTP 404/410). A page that
-    # merely could not be fetched leaves this False.
+    # The site confirmed that the listing is gone. A page that merely could not be
+    # read leaves this False.
     is_delisted: bool = False
 
     @property

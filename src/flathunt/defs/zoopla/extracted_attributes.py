@@ -10,7 +10,7 @@ from flathunt.anthropic_extraction import (
 from flathunt.defs.resources import CacheResource
 from flathunt.listings.extraction import open_extraction_caches
 from flathunt.models import MatchedProperty
-from zoopla.models import ZooplaListingDetail
+from zoopla.models import ZooplaListingFetchResult
 
 __all__ = ["zoopla_extracted_attributes"]
 
@@ -20,15 +20,14 @@ async def zoopla_extracted_attributes(
     context: dg.AssetExecutionContext,
     cache: CacheResource,
     zoopla_matched_ids: list[MatchedProperty],
-    zoopla_enriched_properties: list[ZooplaListingDetail],
+    zoopla_enriched_properties: dict[str, ZooplaListingFetchResult],
 ) -> dict[str, ExtractedAttributes]:
-    detail_by_id = {d.listing_id: d for d in zoopla_enriched_properties}
     caches = open_extraction_caches(cache.data_dir, prefix="zoopla_")
 
     inputs: list[ListingExtractionInput] = []
     for matched in zoopla_matched_ids:
-        detail = detail_by_id.get(str(matched.property_id))
-        if detail is None:
+        fetched = zoopla_enriched_properties.get(str(matched.property_id))
+        if fetched is None or (detail := fetched.detail) is None:
             continue
         inputs.append(
             ListingExtractionInput(

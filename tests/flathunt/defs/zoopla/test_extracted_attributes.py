@@ -8,7 +8,7 @@ import pytest
 
 from flathunt.defs.zoopla.extracted_attributes import zoopla_extracted_attributes
 from flathunt.models import MatchedProperty
-from zoopla.models import ZooplaListingDetail
+from zoopla.models import ZooplaListingDetail, ZooplaListingFetchResult
 
 
 def _listing(
@@ -98,7 +98,10 @@ def _run(listings, batch_results, tmp_path, *, expect_submit=True):
                     context=dg.build_asset_context(),
                     cache=cache,
                     zoopla_matched_ids=matched,
-                    zoopla_enriched_properties=listings,
+                    zoopla_enriched_properties={
+                        listing.listing_id: ZooplaListingFetchResult(detail=listing)
+                        for listing in listings
+                    },
                 ),
             )
         )

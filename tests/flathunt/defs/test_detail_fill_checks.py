@@ -18,6 +18,7 @@ from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 from zoopla.models import (
     AlertType,
     ZooplaListingDetail,
+    ZooplaListingFetchResult,
     ZooplaProperty,
     ZooplaPropertyAlert,
 )
@@ -160,9 +161,6 @@ def _rightmove_result(
     )
 
 
-_FAILED = rightmove.models.PropertyDetailsFetchResult()
-
-
 # ---------------------------------------------------------------------------
 # The checks
 # ---------------------------------------------------------------------------
@@ -176,7 +174,8 @@ class Outcome:
 
 
 # Runs a site's check on ten listings. ``lost`` is a field none of the pages
-# has, and ``unread`` the listings whose page could not be read.
+# has, ``unread`` the listings whose page could not be read, and ``delisted`` those
+# the site confirmed to be gone.
 type Check = Callable[..., Outcome]
 
 
@@ -186,6 +185,7 @@ def _zoopla_check(
     *,
     lost: str | None = None,
     unread: Sequence[str] = (),
+    delisted: Sequence[str] = (),
 ) -> Outcome:
     without: dict[str | None, dict[str, Any]] = {
         None: {},
@@ -201,9 +201,12 @@ def _zoopla_check(
             dg.build_asset_check_context(),
             cache=cache,
             smtp=smtp,
-            zoopla_enriched_properties=[
-                _zoopla_detail(i, **without[lost]) for i in _IDS if i not in unread
-            ],
+            zoopla_enriched_properties={
+                i: ZooplaListingFetchResult(is_delisted=i in delisted)
+                if i in unread or i in delisted
+                else ZooplaListingFetchResult(detail=_zoopla_detail(i, **without[lost]))
+                for i in _IDS
+            },
             zoopla_property_alerts=[_zoopla_alert(_IDS)],
         )
     return _outcome(result, send)
@@ -215,6 +218,7 @@ def _rightmove_check(
     *,
     lost: str | None = None,
     unread: Sequence[str] = (),
+    delisted: Sequence[str] = (),
 ) -> Outcome:
     on_card: dict[str | None, dict[str, Any]] = {
         "address": {"address": None},
@@ -232,8 +236,10 @@ def _rightmove_check(
             cache=cache,
             smtp=smtp,
             rightmove_email_property_details={
-                i: _FAILED
-                if i in unread
+                i: rightmove.models.PropertyDetailsFetchResult(
+                    is_delisted=i in delisted
+                )
+                if i in unread or i in delisted
                 else _rightmove_result(i, without=on_page.get(lost, ()))
                 for i in _IDS
             },
@@ -311,3 +317,14 @@ def test_one_unread_page_passes(
 
     assert outcome.passed, name
     assert outcome.counts["failed_count"] == 1
+
+
+@both_sites
+def test_delisted_listings_are_left_out(
+    check: Check, name: str, cache: CacheResource, smtp: SmtpResource
+) -> None:
+    outcome = check(cache, smtp, delisted=_IDS[:8])
+
+    assert outcome.passed, name
+    assert outcome.counts["attempted_count"] == 2
+    assert outcome.counts["failed_count"] == 0

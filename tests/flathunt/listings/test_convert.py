@@ -14,7 +14,7 @@ from flathunt.listings.convert import (
     with_rightmove_details,
 )
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
-from zoopla.models import ZooplaListingDetail, ZooplaProperty
+from zoopla.models import ZooplaListingDetail, ZooplaListingFetchResult, ZooplaProperty
 
 _PAGE: dict[str, Any] = {
     "id": "1",
@@ -201,7 +201,7 @@ class TestRightmoveSearch:
         )
 
 
-def _zoopla(**overrides: Any) -> ZooplaListingDetail:
+def _zoopla(**overrides: Any) -> ZooplaListingFetchResult:
     fields: dict[str, Any] = dict.fromkeys(ZooplaListingDetail.model_fields) | {
         "listing_id": "1",
         "url": "https://www.zoopla.co.uk/for-sale/details/1/",
@@ -209,7 +209,7 @@ def _zoopla(**overrides: Any) -> ZooplaListingDetail:
         "image_urls": [],
         "floorplan_urls": [],
     }
-    return ZooplaListingDetail(**(fields | overrides))
+    return ZooplaListingFetchResult(detail=ZooplaListingDetail(**(fields | overrides)))
 
 
 def _zoopla_card(**overrides: Any) -> ZooplaProperty:
@@ -275,15 +275,26 @@ class TestZoopla:
             "page_read": True,
         }
 
-    def test_unread_page_leaves_everything_but_the_card_unknown(self) -> None:
+    @pytest.mark.parametrize("fetched", [None, ZooplaListingFetchResult()])
+    def test_unread_page_leaves_everything_but_the_card_unknown(
+        self, fetched: ZooplaListingFetchResult | None
+    ) -> None:
         """Photos and floor plans are unknown then, not zero."""
-        assert from_zoopla(_zoopla_card(), None).model_dump(exclude_defaults=True) == {
+        assert from_zoopla(_zoopla_card(), fetched).model_dump(
+            exclude_defaults=True
+        ) == {
             "id": 1,
             "source": "zoopla",
             "display_address": "Test Street, London",
             "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
             "price_gbp": 495_000,
         }
+
+    def test_removed_advert_is_delisted(self) -> None:
+        gone = ZooplaListingFetchResult(is_delisted=True)
+
+        assert from_zoopla(_zoopla_card(), gone).is_delisted
+        assert not from_zoopla(_zoopla_card(), _zoopla()).is_delisted
 
     def test_card_without_address_or_price(self) -> None:
         listing = from_zoopla(_zoopla_card(address=None, price_gbp=None), None)

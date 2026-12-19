@@ -11,8 +11,12 @@ from flathunt.defs.resources import CacheResource, SmtpResource, ZooplaResource
 from flathunt.listings.convert import from_zoopla_alerts, unique_cards
 from flathunt.listings.fill import listing_fill_report
 from flathunt.property_search import DEFAULT_JOURNEY_CACHE_TTL
-from zoopla.client import ZooplaClient
-from zoopla.models import ZooplaListingDetail, ZooplaPropertyAlert
+from zoopla.client import ListingRemovedError, ZooplaClient
+from zoopla.models import (
+    ZooplaListingDetail,
+    ZooplaListingFetchResult,
+    ZooplaPropertyAlert,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,17 +40,18 @@ def zoopla_enriched_properties(
     cache: CacheResource,
     zoopla: ZooplaResource,
     zoopla_property_alerts: list[ZooplaPropertyAlert],
-) -> list[ZooplaListingDetail]:
+) -> dict[str, ZooplaListingFetchResult]:
     """Read the advert page of every listing in the alerts, once per listing.
 
-    Pages are cached for 7 days. A page that raised or came back empty is left
-    out and not cached, so a later run that meets the listing tries it again.
+    Pages are cached for 7 days. A page that raised or came back empty gives an
+    empty result, and a removed listing is marked as delisted. Neither is cached,
+    so a later run that meets the listing tries it again.
     """
     properties = list(unique_cards(zoopla_property_alerts).values())
 
     if not properties:
         context.log.info("No properties across alerts; skipping detail fetch.")
-        return []
+        return {}
 
     cache_path = Path(cache.data_dir) / "zoopla_detail_cache.db"
     detail_cache: ModelCache[ZooplaListingDetail] = ModelCache(
@@ -54,7 +59,8 @@ def zoopla_enriched_properties(
     )
 
     to_fetch = []
-    results: dict[str, ZooplaListingDetail] = {}
+    # In the order of the alerts, and empty for a page that is not read below.
+    results = {p.listing_id: ZooplaListingFetchResult() for p in properties}
 
     for prop in properties:
         try:
@@ -69,7 +75,7 @@ def zoopla_enriched_properties(
             )
             to_fetch.append(prop)
         else:
-            results[prop.listing_id] = cached
+            results[prop.listing_id].detail = cached
             context.log.info("Cache hit for listing %s.", prop.listing_id)
 
     if to_fetch:
@@ -77,8 +83,7 @@ def zoopla_enriched_properties(
             "Fetching details for %d listing(s) via Playwright.", len(to_fetch)
         )
 
-        async def _fetch_all() -> list[ZooplaListingDetail]:
-            fetched: list[ZooplaListingDetail] = []
+        async def _fetch_all() -> None:
             async with ZooplaClient(
                 page_load_timeout_ms=zoopla.page_load_timeout_ms,
                 data_ready_timeout_ms=zoopla.data_ready_timeout_ms,
@@ -98,11 +103,17 @@ def zoopla_enriched_properties(
                             )
                             await asyncio.sleep(backoff)
                             detail = await client.get_listing_detail(prop.url)
+                    except ListingRemovedError as exc:
+                        results[prop.listing_id].is_delisted = True
+                        context.log.info(
+                            "Listing %s confirmed delisted by Zoopla (%s).",
+                            prop.listing_id,
+                            exc,
+                        )
+                        continue
                     except Exception:
-                        # One malformed page must not fail the whole run. A
-                        # delisted listing can redirect to a search page whose
-                        # payload breaks a parser assumption. The listing goes
-                        # on with what its email card states.
+                        # One malformed page must not fail the whole run. The
+                        # listing goes on with what its email card states.
                         context.log.exception(
                             "Listing %s (%s) raised while fetching/parsing.",
                             prop.listing_id,
@@ -122,16 +133,18 @@ def zoopla_enriched_properties(
                         detail.latitude,
                         detail.longitude,
                     )
-                    fetched.append(detail)
-            return fetched
+                    results[prop.listing_id].detail = detail
 
-        fetched_details = asyncio.run(_fetch_all())
-        detail_cache.update((d.listing_id, d) for d in fetched_details)
-        for detail in fetched_details:
-            results[detail.listing_id] = detail
+        asyncio.run(_fetch_all())
+        detail_cache.update(
+            (prop.listing_id, detail)
+            for prop in to_fetch
+            if (detail := results[prop.listing_id].detail) is not None
+        )
 
-    ordered = [results[p.listing_id] for p in properties if p.listing_id in results]
-    unread_count = len(properties) - len(ordered)
+    read = [r.detail for r in results.values() if r.detail is not None]
+    delisted_count = sum(r.is_delisted for r in results.values())
+    unread_count = len(results) - len(read) - delisted_count
     if unread_count:
         context.log.warning(
             "%d listing(s) have no readable page; using their email cards.",
@@ -140,23 +153,24 @@ def zoopla_enriched_properties(
     # Listings where the page parsed (address present, so not bot-walled per
     # _looks_unparsed) but coordinate extraction still failed. A non-zero count
     # here points at a parser regression against Zoopla's RSC payload shape.
-    missing_coords = [d for d in ordered if d.latitude is None or d.longitude is None]
+    missing_coords = [d for d in read if d.latitude is None or d.longitude is None]
     if missing_coords:
         context.log.warning(
             "%d listing(s) parsed but missing coordinates (e.g. %s).",
             len(missing_coords),
             missing_coords[0].listing_id,
         )
-    context.log.info("Returning %d enriched Zoopla listing(s).", len(ordered))
+    context.log.info("Read the pages of %d Zoopla listing(s).", len(read))
     context.add_output_metadata({
         "alert_count": len(zoopla_property_alerts),
-        "total_count": len(ordered),
+        "total_count": len(read),
+        "delisted_count": delisted_count,
         "unread_count": unread_count,
         "cache_hit_count": len(properties) - len(to_fetch),
         "fetched_count": len(to_fetch),
         "missing_coords_count": len(missing_coords),
     })
-    return ordered
+    return results
 
 
 @dg.asset_check(
@@ -167,7 +181,7 @@ def zoopla_details_filled(
     context: dg.AssetCheckExecutionContext,
     cache: CacheResource,
     smtp: SmtpResource,
-    zoopla_enriched_properties: list[ZooplaListingDetail],
+    zoopla_enriched_properties: dict[str, ZooplaListingFetchResult],
     zoopla_property_alerts: list[ZooplaPropertyAlert],
 ) -> dg.AssetCheckResult:
     """Fail when Zoopla detail pages stop yielding their core fields.

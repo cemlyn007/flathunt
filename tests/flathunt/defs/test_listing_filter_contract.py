@@ -58,6 +58,7 @@ from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
 from zoopla.models import (
     AlertType,
     ZooplaListingDetail,
+    ZooplaListingFetchResult,
     ZooplaProperty,
     ZooplaPropertyAlert,
 )
@@ -142,6 +143,12 @@ def _fetch_result(case: Case) -> rightmove.models.PropertyDetailsFetchResult:
     return rightmove.models.PropertyDetailsFetchResult(
         details=rightmove.models.PropertyDetails.model_validate(page)
     )
+
+
+def _zoopla_fetch_result(case: Case) -> ZooplaListingFetchResult:
+    if case.delisted or not case.page_fetched:
+        return ZooplaListingFetchResult(is_delisted=case.delisted)
+    return ZooplaListingFetchResult(detail=_zoopla_detail(case))
 
 
 def _zoopla_detail(case: Case) -> ZooplaListingDetail:
@@ -256,9 +263,9 @@ _ZOOPLA = Pipeline(
                 properties=[_zoopla_card(c) for c in cases],
             )
         ],
-        "zoopla_enriched_properties": [
-            _zoopla_detail(c) for c in cases if c.page_fetched
-        ],
+        "zoopla_enriched_properties": {
+            str(c.id): _zoopla_fetch_result(c) for c in cases
+        },
         "zoopla_extracted_attributes": _by_listing_id(cases),
     },
     candidates="zoopla_candidate_properties",
@@ -686,10 +693,15 @@ def test_card_and_map_counts_are_used_when_the_page_is_unreadable(
     assert _run(pipeline, cases, tmp_path).final == [2, 4]
 
 
-# Zoopla does not tell us that a listing is gone.
-@rightmove_pipelines
+@all_pipelines
 def test_confirmed_delisted_is_excluded(pipeline: Pipeline, tmp_path: Path) -> None:
-    assert _run(pipeline, [Case(1, delisted=True), Case(2)], tmp_path).final == [2]
+    """It is dropped at once, not held back to try its page again."""
+    outcome = _run(
+        pipeline, [Case(1, delisted=True), Case(2)], tmp_path, unread_hold=3600
+    )
+
+    assert outcome.final == [2]
+    assert outcome.candidate_metadata.get("held_back_count", 0) == 0
 
 
 def test_rightmove_search_does_not_check_the_price_itself(tmp_path: Path) -> None:
@@ -713,26 +725,9 @@ _ONE_FAILURE_PER_FILTER = [
 ]
 
 
-def test_zoopla_metadata(tmp_path: Path) -> None:
-    outcome = _run(_ZOOPLA, _ONE_FAILURE_PER_FILTER, tmp_path)
-
-    assert outcome.candidate_metadata == {
-        "total_count": 8,
-        # A delisted Zoopla page is not recognised, so this one is kept.
-        "after_delisted": 8,
-        "after_price": 7,
-        "after_floorplans": 6,
-        "after_photos": 5,
-        "after_isochrone": 4,
-        "after_size": 3,
-        "candidate_count": 3,
-        "held_back_count": 0,
-    }
-    assert outcome.final_metadata == {"total_count": 3, "matched_count": 2}
-
-
-def test_rightmove_email_metadata(tmp_path: Path) -> None:
-    outcome = _run(_RIGHTMOVE_EMAIL, _ONE_FAILURE_PER_FILTER, tmp_path)
+@email_pipelines
+def test_email_pipeline_metadata(pipeline: Pipeline, tmp_path: Path) -> None:
+    outcome = _run(pipeline, _ONE_FAILURE_PER_FILTER, tmp_path)
 
     assert outcome.candidate_metadata == {
         "total_count": 8,
@@ -745,7 +740,14 @@ def test_rightmove_email_metadata(tmp_path: Path) -> None:
         "candidate_count": 2,
         "held_back_count": 0,
     }
-    assert outcome.final_metadata == {"matched_count": 2, "final_count": 1}
+    # Each asset keeps its own names for the matches before and after the filter.
+    names = {
+        "zoopla": ("total_count", "matched_count"),
+        "rightmove": ("matched_count", "final_count"),
+    }
+    assert outcome.final_metadata == dict(
+        zip(names[pipeline.source], (2, 1), strict=True)
+    )
 
 
 def test_rightmove_search_metadata(tmp_path: Path) -> None:

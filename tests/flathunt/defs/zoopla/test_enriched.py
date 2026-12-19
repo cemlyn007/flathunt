@@ -12,6 +12,7 @@ import pytest
 from flathunt.cache import ModelCache
 from flathunt.defs.resources import CacheResource, ZooplaResource
 from flathunt.defs.zoopla import zoopla_enriched_properties
+from zoopla.client import ListingRemovedError
 from zoopla.models import (
     AlertType,
     ZooplaListingDetail,
@@ -69,7 +70,8 @@ def get_listing_detail() -> Iterator[AsyncMock]:
 
 def _run(
     tmp_path: Path, *alerts: ZooplaPropertyAlert
-) -> tuple[list[str], dict[str, Any]]:
+) -> tuple[dict[str, str], dict[str, Any]]:
+    """Return what became of each listing's page, and the asset's metadata."""
     context = dg.build_asset_context()
     pages = zoopla_enriched_properties(
         context,
@@ -77,30 +79,41 @@ def _run(
         zoopla=ZooplaResource(),
         zoopla_property_alerts=list(alerts),
     )
-    assert isinstance(pages, list)
+    assert isinstance(pages, dict)
     metadata = context.get_output_metadata("result")
     assert metadata is not None
-    return [page.listing_id for page in pages], dict(metadata)
+    outcomes = {
+        listing_id: "read"
+        if fetched.detail is not None
+        else "delisted"
+        if fetched.is_delisted
+        else "unread"
+        for listing_id, fetched in pages.items()
+    }
+    return outcomes, dict(metadata)
 
 
-def test_only_pages_that_could_be_read_are_returned_and_cached(
+def test_only_pages_that_could_be_read_are_cached(
     tmp_path: Path, get_listing_detail: AsyncMock
 ) -> None:
-    # Given  one readable page, one that raises, and one that stays empty
+    # Given  a readable page, one that raises, one that stays empty, and a removed
+    #        advert
     get_listing_detail.side_effect = [
         _page("1", address="1 Test Street"),
         ValueError("unexpected payload"),
         _page("3"),
         _page("3"),
+        ListingRemovedError("status 404"),
     ]
 
     # When   the pages are fetched
-    read, metadata = _run(tmp_path, _alert("1", "2"), _alert("2", "3"))
+    outcomes, metadata = _run(tmp_path, _alert("1", "2"), _alert("2", "3", "4"))
 
-    # Then   only the first is returned, and the others are counted
-    assert read == ["1"]
+    # Then   only a confirmed removal counts as delisted
+    assert outcomes == {"1": "read", "2": "unread", "3": "unread", "4": "delisted"}
     assert metadata["total_count"] == 1
     assert metadata["unread_count"] == 2
+    assert metadata["delisted_count"] == 1
     assert metadata["cache_hit_count"] == 0
 
     # And    only the first was cached, so the others are tried again
@@ -110,14 +123,16 @@ def test_only_pages_that_could_be_read_are_returned_and_cached(
     get_listing_detail.side_effect = [
         _page("2", address="2 Test Street"),
         _page("3", latitude=51.5, longitude=-0.1),
+        _page("4", address="4 Test Street"),
     ]
-    read, metadata = _run(tmp_path, _alert("1", "2", "3"))
-    assert read == ["1", "2", "3"]
+    outcomes, metadata = _run(tmp_path, _alert("1", "2", "3", "4"))
+    assert outcomes == dict.fromkeys(["1", "2", "3", "4"], "read")
     assert metadata["unread_count"] == 0
     assert metadata["cache_hit_count"] == 1
     assert [call.args[0] for call in get_listing_detail.call_args_list] == [
         _url("2"),
         _url("3"),
+        _url("4"),
     ]
 
 
@@ -126,4 +141,4 @@ def test_an_empty_page_is_tried_twice(
 ) -> None:
     get_listing_detail.side_effect = [_page("1"), _page("1", address="1 Test Street")]
 
-    assert _run(tmp_path, _alert("1"))[0] == ["1"]
+    assert _run(tmp_path, _alert("1"))[0] == {"1": "read"}

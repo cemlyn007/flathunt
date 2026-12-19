@@ -11,7 +11,7 @@ import rightmove.models
 from flathunt.listings.model import Listing
 from flathunt.models import SQFT_TO_SQM
 from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
-from zoopla.models import ZooplaListingDetail, ZooplaProperty, ZooplaPropertyAlert
+from zoopla.models import ZooplaListingFetchResult, ZooplaProperty, ZooplaPropertyAlert
 
 __all__ = [
     "from_rightmove_alerts",
@@ -44,36 +44,39 @@ def unique_cards[C: _Card](alerts: Iterable[_Alert[C]]) -> dict[str, C]:
 
 
 def from_zoopla_alerts(
-    alerts: Iterable[ZooplaPropertyAlert], pages: Iterable[ZooplaListingDetail]
+    alerts: Iterable[ZooplaPropertyAlert],
+    fetched: Mapping[str, ZooplaListingFetchResult],
 ) -> list[Listing]:
     """Convert the listings of the Zoopla alerts, once per listing.
 
     Args:
         alerts: The alert emails.
-        pages: The advert pages that could be read.
+        fetched: Outcome of fetching each advert page, by listing ID.
     """
-    page_by_id = {page.listing_id: page for page in pages}
     return [
-        from_zoopla(card, page_by_id.get(listing_id))
+        from_zoopla(card, fetched.get(listing_id))
         for listing_id, card in unique_cards(alerts).items()
     ]
 
 
-def from_zoopla(card: ZooplaProperty, page: ZooplaListingDetail | None) -> Listing:
+def from_zoopla(
+    card: ZooplaProperty, fetched: ZooplaListingFetchResult | None
+) -> Listing:
     """Convert a card of a Zoopla alert email and the listing's advert page.
 
     Args:
         card: The listing as the alert email shows it.
-        page: The advert page, or None if it could not be read. Everything the
-            card does not state is then unknown.
+        fetched: Outcome of fetching the advert page, if it was attempted. If the
+            page could not be read, everything the card does not state is unknown.
     """
-    if page is None:
+    if fetched is None or (page := fetched.detail) is None:
         return Listing(
             id=int(card.listing_id),
             source="zoopla",
             display_address=card.address or "",
             property_url=card.url,
             price_gbp=card.price_gbp,
+            is_delisted=fetched is not None and fetched.is_delisted,
         )
     return Listing(
         id=int(page.listing_id),
