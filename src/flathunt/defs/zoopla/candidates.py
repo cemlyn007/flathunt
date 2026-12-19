@@ -7,7 +7,7 @@ from flathunt.defs.guards import hold_back_unread
 from flathunt.defs.resources import CacheResource, SearchCriteriaResource
 from flathunt.listings.filters import filter_candidates
 from flathunt.listings.model import Listing
-from flathunt.sources.rightmove.convert import from_zoopla_alerts
+from flathunt.sources.zoopla.convert import from_zoopla_alerts
 from zoopla.models import ZooplaListingFetchResult, ZooplaPropertyAlert
 
 __all__ = ["zoopla_candidate_properties"]

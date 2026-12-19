@@ -1,8 +1,6 @@
-SQFT_TO_SQM = 0.09290304
+"""Floor areas, always in square metres."""
 
-# ============================================================================
-# Utility Functions
-# ============================================================================
+SQFT_TO_SQM = 0.09290304
 
 
 def parse_display_size_sqm(display_size: str | None) -> float | None:

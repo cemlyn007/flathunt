@@ -1,3 +1,9 @@
+"""Rightmove's map search: every property inside a set of polygons.
+
+The area is cut into fixed tiles, so that a tile's results can be cached and
+reused. ``area_search`` fetches a tile that is not cached.
+"""
+
 import asyncio
 import json
 import logging

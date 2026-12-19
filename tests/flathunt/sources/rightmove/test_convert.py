@@ -1,6 +1,5 @@
-"""Conversion of each site's own data to the common listing model."""
+"""Conversion of Rightmove's own data to the common listing model."""
 
-from datetime import UTC, datetime
 from typing import Any, ClassVar
 
 import pytest
@@ -9,13 +8,10 @@ import rightmove.models
 from flathunt.sources.rightmove.convert import (
     from_rightmove_email,
     from_rightmove_map,
-    from_zoopla,
-    unique_cards,
     with_rightmove_details,
 )
-from rightmove.email_models import RightmoveProperty, RightmovePropertyAlert
+from rightmove.email_models import RightmoveProperty
 from tests.rightmove.payloads import living_costs
-from zoopla.models import ZooplaListingDetail, ZooplaListingFetchResult, ZooplaProperty
 
 _PAGE: dict[str, Any] = {
     "id": "1",
@@ -200,122 +196,3 @@ class TestRightmoveSearch:
             listing.model_dump(exclude_defaults=True, exclude={"is_delisted"})
             == self._EXPECTED
         )
-
-
-def _zoopla(**overrides: Any) -> ZooplaListingFetchResult:
-    fields: dict[str, Any] = dict.fromkeys(ZooplaListingDetail.model_fields) | {
-        "listing_id": "1",
-        "url": "https://www.zoopla.co.uk/for-sale/details/1/",
-        "key_features": [],
-        "image_urls": [],
-        "floorplan_urls": [],
-    }
-    return ZooplaListingFetchResult(detail=ZooplaListingDetail(**(fields | overrides)))
-
-
-def _zoopla_card(**overrides: Any) -> ZooplaProperty:
-    fields: dict[str, Any] = dict.fromkeys(ZooplaProperty.model_fields) | {
-        "listing_id": "1",
-        "url": "https://www.zoopla.co.uk/for-sale/details/1/",
-        "price_text": "£495,000",
-        "price_gbp": 495_000,
-        "address": "Test Street, London",
-    }
-    return ZooplaProperty(**(fields | overrides))
-
-
-class TestZoopla:
-    def test_the_page_is_used_when_it_was_read(self) -> None:
-        listing = from_zoopla(
-            _zoopla_card(),
-            _zoopla(
-                address="1 Test Street",
-                price_gbp=500_000,
-                bedrooms=2,
-                bathrooms=1,
-                floor_area_sqft=1_000,
-                tenure="leasehold",
-                council_tax_band="C",
-                description="A bright flat.",
-                image_urls=["a", "b", "c"],
-                floorplan_urls=["d"],
-                latitude=51.5,
-                longitude=-0.1,
-            ),
-        )
-
-        assert listing.model_dump(exclude_defaults=True) == {
-            "id": 1,
-            "source": "zoopla",
-            "display_address": "1 Test Street",
-            "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
-            "price_gbp": 500_000,
-            "photo_count": 3,
-            "floorplan_count": 1,
-            "bedrooms": 2,
-            "bathrooms": 1,
-            "latitude": 51.5,
-            "longitude": -0.1,
-            "detail_sqm": pytest.approx(92.90304),
-            "tenure_type": "leasehold",
-            "council_tax_band": "C",
-            "description": "A bright flat.",
-            "page_read": True,
-        }
-
-    def test_page_without_photos_or_floor_plans_is_known_to_have_none(self) -> None:
-        assert from_zoopla(_zoopla_card(), _zoopla()).model_dump(
-            exclude_defaults=True
-        ) == {
-            "id": 1,
-            "source": "zoopla",
-            "display_address": "",
-            "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
-            "photo_count": 0,
-            "floorplan_count": 0,
-            "page_read": True,
-        }
-
-    @pytest.mark.parametrize("fetched", [None, ZooplaListingFetchResult()])
-    def test_unread_page_leaves_everything_but_the_card_unknown(
-        self, fetched: ZooplaListingFetchResult | None
-    ) -> None:
-        """Photos and floor plans are unknown then, not zero."""
-        assert from_zoopla(_zoopla_card(), fetched).model_dump(
-            exclude_defaults=True
-        ) == {
-            "id": 1,
-            "source": "zoopla",
-            "display_address": "Test Street, London",
-            "property_url": "https://www.zoopla.co.uk/for-sale/details/1/",
-            "price_gbp": 495_000,
-        }
-
-    def test_removed_advert_is_delisted(self) -> None:
-        gone = ZooplaListingFetchResult(is_delisted=True)
-
-        assert from_zoopla(_zoopla_card(), gone).is_delisted
-        assert not from_zoopla(_zoopla_card(), _zoopla()).is_delisted
-
-    def test_card_without_address_or_price(self) -> None:
-        listing = from_zoopla(_zoopla_card(address=None, price_gbp=None), None)
-
-        assert listing.display_address == ""
-        assert listing.price_gbp is None
-
-
-def test_unique_cards_keeps_the_first_card_of_each_listing() -> None:
-    def alert(*cards: RightmoveProperty) -> RightmovePropertyAlert:
-        return RightmovePropertyAlert(
-            message_id="",
-            subject="",
-            received_at=datetime(2026, 1, 1, tzinfo=UTC),
-            properties=list(cards),
-        )
-
-    first, other, repeat = _card(), _card(listing_id="2"), _card(price_gbp=1)
-
-    assert unique_cards([alert(first, other), alert(repeat)]) == {
-        "1": first,
-        "2": other,
-    }

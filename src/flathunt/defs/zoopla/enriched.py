@@ -8,7 +8,8 @@ import dagster as dg
 from flathunt.defs.guards import details_filled_result
 from flathunt.defs.resources import CacheResource, SmtpResource, ZooplaResource
 from flathunt.listings.fill import listing_fill_report
-from flathunt.sources.rightmove.convert import from_zoopla_alerts, unique_cards
+from flathunt.sources.alert_cards import unique_cards
+from flathunt.sources.zoopla.convert import from_zoopla_alerts
 from flathunt.storage.cache import ModelCache
 from zoopla.client import ListingRemovedError, ZooplaClient
 from zoopla.models import (

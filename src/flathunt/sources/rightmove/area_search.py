@@ -1,3 +1,9 @@
+"""Fetching every property inside one polygon from Rightmove.
+
+Rightmove limits both the points of a search polygon and the number of results,
+so a polygon that exceeds either is split and searched in parts.
+"""
+
 import asyncio
 import logging
 from collections.abc import Callable
