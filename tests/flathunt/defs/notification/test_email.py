@@ -99,14 +99,33 @@ def test_one_card_per_property(count: int, heading: str) -> None:
 
 
 @pytest.mark.parametrize("source", ["rightmove", "zoopla"])
-def test_listing_whose_page_was_not_read_is_marked(source: str) -> None:
-    note = (
-        "Advert page could not be read: size, photos, floor plan and travel time "
-        "may not have been checked."
-    )
+def test_only_a_listing_whose_page_was_not_read_is_marked(source: str) -> None:
     read = _prop(source=source, page_read=True)
     unread = _prop(source=source, page_read=False)
+    note = "Advert page could not be read."
 
     assert note not in build_html_email([read])
-    # Only the card it applies to carries it.
     assert build_html_email([read, unread, read]).count(note) == 1
+
+
+_SIZE = {"display_size": "80 sqm"}
+_COUNTS = {"photo_count": 5, "floorplan_count": 1}
+_PLACE = {"latitude": 51.5, "longitude": -0.1}
+
+
+@pytest.mark.parametrize(
+    ("known", "note"),
+    [
+        ({}, " Not checked: size, photos, floor plan, travel time.</div>"),
+        (_COUNTS, " Not checked: size, travel time.</div>"),
+        (_COUNTS | _PLACE, " Not checked: size.</div>"),
+        (_SIZE | _COUNTS | _PLACE, "</div>"),
+    ],
+    ids=["zoopla-card", "rightmove-card", "map-result", "map-result-with-size"],
+)
+def test_unread_page_note_names_only_what_is_unknown(
+    known: dict[str, Any], note: str
+) -> None:
+    body = build_html_email([_prop(page_read=False, **known)])
+
+    assert f"Advert page could not be read.{note}" in body

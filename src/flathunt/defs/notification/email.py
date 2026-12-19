@@ -43,10 +43,22 @@ def _format_tenure(prop: Listing) -> str:
     return label
 
 
-_UNREAD_PAGE_NOTE = (
-    "Advert page could not be read: size, photos, floor plan and travel time "
-    "may not have been checked."
-)
+def _unread_page_note(prop: Listing) -> str:
+    """Say that the advert page was not read, and which criteria that left open.
+
+    The alert email or search result may have stated some of these facts itself.
+    """
+    unknown = {
+        "size": prop.size_sqm is None,
+        "photos": prop.photo_count is None,
+        "floor plan": prop.floorplan_count is None,
+        "travel time": prop.latitude is None or prop.longitude is None,
+    }
+    note = "Advert page could not be read."
+    if any(unknown.values()):
+        unchecked = ", ".join(name for name, missing in unknown.items() if missing)
+        note += f" Not checked: {unchecked}."
+    return note
 
 
 def _property_card(prop: Listing, index: int) -> str:
@@ -96,7 +108,7 @@ def _property_card(prop: Listing, index: int) -> str:
         note = (
             '<div style="margin: 8px 0 4px; padding: 8px 12px; background: #fff4e0; '
             "border-left: 3px solid #e09a2b; border-radius: 3px; font-size: 13px; "
-            f'color: #6b4a10;">{_UNREAD_PAGE_NOTE}</div>'
+            f'color: #6b4a10;">{_unread_page_note(prop)}</div>'
         )
 
     border_color = "#00aeef" if index % 2 == 0 else "#e05c5c"
